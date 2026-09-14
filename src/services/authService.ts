@@ -50,16 +50,20 @@ export const isLoggedIn = async (): Promise<boolean> => {
   }
 };
 
-export const loginWithEmail = async (email: string, password: string) => {
+export const loginWithEmail = async (email: string, password: string, rememberMe = false) => {
   console.log(`Attempting to log in with email: ${email}`);
 
-  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  // Going through Better Auth directly (rather than signInWithPassword) to pass rememberMe:
+  // false gives the session cookie no max-age, so it dies when the browser closes.
+  const betterAuth = supabase.auth.getBetterAuthInstance();
+
+  const { data, error } = await betterAuth.signIn.email({ email, password, rememberMe });
   if (error) {
     console.error('Error logging in:', error);
-    throw error;
+    throw new Error(error.message || 'Invalid email or password');
   }
 
-  const userId = (data as { session?: { user?: { id?: string } } })?.session?.user?.id;
+  const userId = (data as { user?: { id?: string } })?.user?.id;
   if (userId) localStorage.setItem(USER_ID_KEY, userId);
 
   console.log('Login successful');
@@ -132,4 +136,54 @@ export const migrateAnonymousTools = async (): Promise<boolean> => {
     console.error('Error migrating anonymous tools:', error);
     return false;
   }
+};
+
+export const loginWithGoogle = async () => {
+  console.log('Starting Google sign-in...');
+
+  // Going through the Better Auth client directly (rather than signInWithOAuth) is the
+  // only way to set errorCallbackURL — without it a failed OAuth round trip redirects to
+  // Neon's own error page and the app never learns why sign-in did not happen.
+  const betterAuth = supabase.auth.getBetterAuthInstance();
+
+  const { error } = await betterAuth.signIn.social({
+    provider: 'google',
+    callbackURL: `${window.location.origin}/`,
+    errorCallbackURL: `${window.location.origin}/login`,
+    newUserCallbackURL: `${window.location.origin}/`,
+  });
+  if (error) {
+    console.error('Error starting Google sign-in:', error);
+    throw new Error(error.message || 'Could not start Google sign-in');
+  }
+
+  // On success the browser is redirected to Google; nothing below this runs.
+};
+
+export const sendPasswordReset = async (email: string) => {
+  console.log(`Requesting password reset for: ${email}`);
+
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: `${window.location.origin}/login`,
+  });
+  if (error) {
+    console.error('Error requesting password reset:', error);
+    throw error;
+  }
+};
+
+// Completes the reset: the emailed link bounces back to /login?token=... and that
+// token is what authorises the new password.
+export const resetPasswordWithToken = async (token: string, newPassword: string) => {
+  console.log('Setting a new password from reset token...');
+
+  const betterAuth = supabase.auth.getBetterAuthInstance();
+
+  const { error } = await betterAuth.resetPassword({ token, newPassword });
+  if (error) {
+    console.error('Error resetting password:', error);
+    throw new Error(error.message || 'Could not reset the password');
+  }
+
+  console.log('Password reset successful');
 };

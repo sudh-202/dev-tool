@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { loginWithEmail, signUpWithEmail } from '@/services/authService';
+import { useEffect, useState } from 'react';
+import { loginWithEmail, signUpWithEmail, loginWithGoogle, sendPasswordReset, resetPasswordWithToken } from '@/services/authService';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -9,7 +9,9 @@ import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { Logo } from '@/components/Logo';
 
 export default function Login() {
-  const [mode, setMode] = useState<'login' | 'signup'>('login');
+  const [mode, setMode] = useState<'login' | 'signup' | 'reset'>('login');
+  const [resetToken, setResetToken] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -17,7 +19,71 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [signupMsg, setSignupMsg] = useState('');
+  const [googleLoading, setGoogleLoading] = useState(false);
   const navigate = useNavigate();
+
+  // A failed OAuth round trip comes back here as ?error=... — show it instead of
+  // silently landing the user back on an empty login form.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+
+    // Arriving from the password-reset email: ?token=... is what authorises a new password.
+    const token = params.get('token');
+    if (token) {
+      setResetToken(token);
+      setMode('reset');
+      params.delete('token');
+      const rest = params.toString();
+      window.history.replaceState({}, '', `${window.location.pathname}${rest ? `?${rest}` : ''}`);
+      return;
+    }
+
+    const oauthError = params.get('error');
+    if (!oauthError) return;
+
+    const description = params.get('error_description');
+    console.error('OAuth sign-in failed:', oauthError, description ?? '');
+    setError(
+      oauthError === 'account_not_linked'
+        ? 'This email already has a password account, so Google sign-in is blocked for it. Sign in with your password — use Forgot Password if you need to set a new one.'
+        : description || `Google sign-in failed: ${oauthError}`
+    );
+
+    params.delete('error');
+    params.delete('error_description');
+    const query = params.toString();
+    window.history.replaceState({}, '', `${window.location.pathname}${query ? `?${query}` : ''}`);
+  }, []);
+
+  const handleGoogle = async () => {
+    setGoogleLoading(true);
+    setError('');
+    setSignupMsg('');
+
+    try {
+      await loginWithGoogle();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Google sign-in failed');
+      setGoogleLoading(false);
+    }
+  };
+
+  const handleForgotPassword = async () => {
+    if (!email) {
+      setError('Enter your email above first, then click Forgot Password.');
+      return;
+    }
+
+    setError('');
+
+    try {
+      await sendPasswordReset(email);
+      setSignupMsg(`Password reset link sent to ${email}. Check your inbox.`);
+      toast({ title: 'Reset link sent', description: 'Check your email to set a new password.' });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not send the reset email');
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -26,7 +92,16 @@ export default function Login() {
     setSignupMsg('');
 
     try {
-      if (mode === 'login') {
+      if (mode === 'reset') {
+        if (password !== confirmPassword) throw new Error('The two passwords do not match');
+        await resetPasswordWithToken(resetToken, password);
+        setMode('login');
+        setResetToken('');
+        setPassword('');
+        setConfirmPassword('');
+        setSignupMsg('Password updated. Sign in with your new password.');
+        toast({ title: 'Password updated', description: 'Sign in with your new password.' });
+      } else if (mode === 'login') {
         await loginWithEmail(email, password);
         toast({ title: 'Welcome back!' });
         navigate('/');
@@ -94,11 +169,13 @@ export default function Login() {
           {/* Heading */}
           <div className="w-full max-w-sm text-center mb-8">
             <h1 className="text-3xl font-serif font-bold text-gray-900 mb-2">
-              {mode === 'login' ? 'Welcome Back' : 'Create Account'}
+              {mode === 'login' ? 'Welcome Back' : mode === 'reset' ? 'Set a New Password' : 'Create Account'}
             </h1>
             <p className="text-sm text-gray-500">
               {mode === 'login'
                 ? 'Enter your email and password to access your account'
+                : mode === 'reset'
+                ? 'Choose a new password for your account'
                 : 'Fill in the details below to get started'}
             </p>
           </div>
@@ -118,22 +195,26 @@ export default function Login() {
             )}
 
             {/* Email */}
-            <div className="space-y-1.5">
-              <Label htmlFor="email" className="text-sm font-medium text-gray-700">Email</Label>
-              <Input
-                id="email"
-                type="email"
-                placeholder="Enter your email"
-                value={email}
-                onChange={e => setEmail(e.target.value)}
-                required
-                className="h-12 rounded-xl bg-gray-50 border-gray-200 placeholder:text-gray-400 focus:bg-white transition-colors"
-              />
-            </div>
+            {mode !== 'reset' && (
+              <div className="space-y-1.5">
+                <Label htmlFor="email" className="text-sm font-medium text-gray-700">Email</Label>
+                <Input
+                  id="email"
+                  type="email"
+                  placeholder="Enter your email"
+                  value={email}
+                  onChange={e => setEmail(e.target.value)}
+                  required
+                  className="h-12 rounded-xl bg-gray-50 border-gray-200 placeholder:text-gray-400 focus:bg-white transition-colors"
+                />
+              </div>
+            )}
 
             {/* Password */}
             <div className="space-y-1.5">
-              <Label htmlFor="password" className="text-sm font-medium text-gray-700">Password</Label>
+              <Label htmlFor="password" className="text-sm font-medium text-gray-700">
+                {mode === 'reset' ? 'New Password' : 'Password'}
+              </Label>
               <div className="relative">
                 <Input
                   id="password"
@@ -155,6 +236,24 @@ export default function Login() {
               </div>
             </div>
 
+            {/* Confirm new password (reset only) */}
+            {mode === 'reset' && (
+              <div className="space-y-1.5">
+                <Label htmlFor="confirmPassword" className="text-sm font-medium text-gray-700">
+                  Confirm New Password
+                </Label>
+                <Input
+                  id="confirmPassword"
+                  type={showPassword ? 'text' : 'password'}
+                  placeholder="Re-enter your new password"
+                  value={confirmPassword}
+                  onChange={e => setConfirmPassword(e.target.value)}
+                  required
+                  className="h-12 rounded-xl bg-gray-50 border-gray-200 placeholder:text-gray-400 focus:bg-white transition-colors"
+                />
+              </div>
+            )}
+
             {/* Remember + Forgot (login only) */}
             {mode === 'login' && (
               <div className="flex items-center justify-between">
@@ -167,7 +266,11 @@ export default function Login() {
                   />
                   <span className="text-sm text-gray-600 select-none">Remember me</span>
                 </label>
-                <button type="button" className="text-sm text-gray-700 hover:text-black font-medium transition-colors">
+                <button
+                  type="button"
+                  onClick={handleForgotPassword}
+                  className="text-sm text-gray-700 hover:text-black font-medium transition-colors"
+                >
                   Forgot Password
                 </button>
               </div>
@@ -180,21 +283,27 @@ export default function Login() {
               className="w-full h-12 rounded-xl bg-black text-white font-semibold text-sm hover:bg-gray-900 active:scale-[0.98] transition-all flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed mt-2"
             >
               {loading && <Loader2 className="w-4 h-4 animate-spin" />}
-              {mode === 'login' ? 'Sign In' : 'Create Account'}
+              {mode === 'login' ? 'Sign In' : mode === 'reset' ? 'Update Password' : 'Create Account'}
             </button>
 
             {/* Divider */}
-            <div className="relative flex items-center gap-3">
-              <div className="flex-1 h-px bg-gray-200" />
-              <span className="text-xs text-gray-400">or</span>
-              <div className="flex-1 h-px bg-gray-200" />
-            </div>
+            {mode !== 'reset' && (
+              <div className="relative flex items-center gap-3">
+                <div className="flex-1 h-px bg-gray-200" />
+                <span className="text-xs text-gray-400">or</span>
+                <div className="flex-1 h-px bg-gray-200" />
+              </div>
+            )}
 
             {/* Google */}
+            {mode !== 'reset' && (
             <button
               type="button"
-              className="w-full h-12 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 active:scale-[0.98] transition-all flex items-center justify-center gap-3 text-sm font-medium text-gray-700"
+              onClick={handleGoogle}
+              disabled={googleLoading}
+              className="w-full h-12 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 active:scale-[0.98] transition-all flex items-center justify-center gap-3 text-sm font-medium text-gray-700 disabled:opacity-60 disabled:cursor-not-allowed"
             >
+              {googleLoading && <Loader2 className="w-4 h-4 animate-spin" />}
               <svg className="w-5 h-5" viewBox="0 0 24 24">
                 <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
                 <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
@@ -203,10 +312,11 @@ export default function Login() {
               </svg>
               Sign In with Google
             </button>
+            )}
           </form>
 
           {/* Toggle mode */}
-          <p className="mt-8 text-sm text-gray-500">
+          <p className="mt-8 text-sm text-gray-500" hidden={mode === 'reset'}>
             {mode === 'login' ? "Don't have an account? " : 'Already have an account? '}
             <button
               type="button"
