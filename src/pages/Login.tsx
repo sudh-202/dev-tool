@@ -1,5 +1,14 @@
 import { useEffect, useState } from 'react';
-import { loginWithEmail, signUpWithEmail, loginWithGoogle, sendPasswordReset, resetPasswordWithToken } from '@/services/authService';
+import {
+  loginWithEmail,
+  signUpWithEmail,
+  loginWithGoogle,
+  sendPasswordReset,
+  resetPasswordWithToken,
+  getRememberedEmail,
+  setRememberedEmail,
+  clearRememberedEmail,
+} from '@/services/authService';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -12,10 +21,10 @@ export default function Login() {
   const [mode, setMode] = useState<'login' | 'signup' | 'reset'>('login');
   const [resetToken, setResetToken] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(() => getRememberedEmail());
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [remember, setRemember] = useState(false);
+  const [remember, setRemember] = useState(() => !!getRememberedEmail());
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [signupMsg, setSignupMsg] = useState('');
@@ -102,7 +111,9 @@ export default function Login() {
         setSignupMsg('Password updated. Sign in with your new password.');
         toast({ title: 'Password updated', description: 'Sign in with your new password.' });
       } else if (mode === 'login') {
-        await loginWithEmail(email, password);
+        await loginWithEmail(email, password, remember);
+        if (remember) setRememberedEmail(email);
+        else clearRememberedEmail();
         toast({ title: 'Welcome back!' });
         navigate('/');
       } else {
@@ -204,6 +215,7 @@ export default function Login() {
                   placeholder="Enter your email"
                   value={email}
                   onChange={e => setEmail(e.target.value)}
+                  autoComplete="username"
                   required
                   className="h-12 rounded-xl bg-gray-50 border-gray-200 placeholder:text-gray-400 focus:bg-white transition-colors"
                 />
@@ -222,6 +234,7 @@ export default function Login() {
                   placeholder="Enter your password"
                   value={password}
                   onChange={e => setPassword(e.target.value)}
+                  autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
                   required
                   className="h-12 rounded-xl bg-gray-50 border-gray-200 placeholder:text-gray-400 focus:bg-white transition-colors pr-12"
                 />

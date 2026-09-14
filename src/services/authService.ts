@@ -3,6 +3,18 @@ import { v4 as uuidv4 } from 'uuid';
 
 const USER_ID_KEY = 'neon-auth-user-id';
 const DEVICE_ID_KEY = 'dev-dashboard-device-id';
+const REMEMBERED_EMAIL_KEY = 'dev-dashboard-remembered-email';
+
+// "Remember me" stores the email address only — the password is never written to disk.
+export const getRememberedEmail = (): string => localStorage.getItem(REMEMBERED_EMAIL_KEY) || '';
+
+export const setRememberedEmail = (email: string): void => {
+  localStorage.setItem(REMEMBERED_EMAIL_KEY, email);
+};
+
+export const clearRememberedEmail = (): void => {
+  localStorage.removeItem(REMEMBERED_EMAIL_KEY);
+};
 
 // Warm the user ID cache from an active session on app start.
 export const initAuth = async (): Promise<void> => {
