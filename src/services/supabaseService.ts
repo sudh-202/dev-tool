@@ -446,11 +446,33 @@ export const updateToolUsage = async (id: string): Promise<void> => {
 
   try {
     const nowIso = new Date().toISOString();
-    await supabase
+    const userId = getUserId();
+
+    // The Data API has no "usage_count = usage_count + 1" expression, so read the
+    // stored count first and write back the incremented value. Without this read the
+    // count only ever lived in localStorage and reset to 0 on the next load from Neon.
+    const { data: current, error: readError } = await supabase
       .from('tools')
-      .update({ updated_at: nowIso })
+      .select('usage_count')
       .eq('id', id)
-      .eq('user_id', getUserId());
+      .eq('user_id', userId)
+      .single();
+
+    if (readError) {
+      console.error(`Error reading usage count for tool with ID ${id}:`, readError);
+    }
+
+    const nextCount = ((current as { usage_count?: number | null } | null)?.usage_count ?? 0) + 1;
+
+    const { error: writeError } = await supabase
+      .from('tools')
+      .update({ usage_count: nextCount, last_used: nowIso, updated_at: nowIso })
+      .eq('id', id)
+      .eq('user_id', userId);
+
+    if (writeError) {
+      console.error(`Error updating usage for tool with ID ${id}:`, writeError);
+    }
 
     const tools = getLocalTools();
     saveLocalTools(tools.map(tool => {
