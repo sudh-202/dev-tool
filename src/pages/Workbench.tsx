@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { supabase } from '@/integrations/supabase/client';
+import { neon } from '@/integrations/neon/client';
 import { getUserId } from '@/services/authService';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { toast } from '@/hooks/use-toast';
@@ -14,7 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@/components/ui/badge';
 import { ArrowLeft, ClipboardCopy, Download, Eraser, Image as ImageIcon, PenTool, Plus, Trash2, Upload } from 'lucide-react';
 
-type StorageMode = 'supabase' | 'local';
+type StorageMode = 'neon' | 'local';
 
 type StrokePoint = { x: number; y: number };
 type Stroke = { color: string; width: number; points: StrokePoint[] };
@@ -152,15 +152,15 @@ export default function Workbench() {
   const refreshObjects = useCallback(async () => {
     try {
       setLoadingList(true);
-      const { data, error } = await supabase.storage.from(bucketName).list(safeImageFolder, { limit: 100 });
+      const { data, error } = await neon.storage.from(bucketName).list(safeImageFolder, { limit: 100 });
       if (error) throw error;
       setListedObjects((data || []).filter((o) => o.name).map((o) => `${safeImageFolder}/${o.name}`));
     } catch (err) {
       const desc = isBucketNotFoundError(err)
-        ? `Bucket "${bucketName}" not found. Create it in Supabase → Storage → Buckets, or change the bucket name here.`
+        ? `Bucket "${bucketName}" not found. Create it in Neon → Storage → Buckets, or change the bucket name here.`
         : formatUnknownError(err);
       toast({
-        title: 'Supabase Storage not ready',
+        title: 'Neon Storage not ready',
         description: desc,
         variant: 'destructive',
       });
@@ -182,7 +182,7 @@ export default function Workbench() {
       for (const file of imageFiles) {
         const safeName = sanitizeStorageSegment(file.name).split('/').join('_');
         const path = `${safeImageFolder}/${Date.now()}-${safeName}`;
-        const { error } = await supabase.storage.from(bucketName).upload(path, file, {
+        const { error } = await neon.storage.from(bucketName).upload(path, file, {
           upsert: false,
           contentType: file.type,
         });
@@ -193,7 +193,7 @@ export default function Workbench() {
       await refreshObjects();
     } catch (err) {
       const desc = isBucketNotFoundError(err)
-        ? `Bucket "${bucketName}" not found. Create it in Supabase → Storage → Buckets, or change the bucket name here.`
+        ? `Bucket "${bucketName}" not found. Create it in Neon → Storage → Buckets, or change the bucket name here.`
         : formatUnknownError(err);
       toast({
         title: 'Upload failed',
@@ -207,7 +207,7 @@ export default function Workbench() {
 
   const downloadFromStorage = async (path: string) => {
     try {
-      const { data, error } = await supabase.storage.from(bucketName).createSignedUrl(path, 60);
+      const { data, error } = await neon.storage.from(bucketName).createSignedUrl(path, 60);
       if (error) throw error;
       const resp = await fetch(data.signedUrl);
       if (!resp.ok) throw new Error(`Download failed (${resp.status})`);
@@ -225,7 +225,7 @@ export default function Workbench() {
 
   const openPreviewFromStorage = async (path: string) => {
     try {
-      const { data, error } = await supabase.storage.from(bucketName).createSignedUrl(path, 60);
+      const { data, error } = await neon.storage.from(bucketName).createSignedUrl(path, 60);
       if (error) throw error;
       window.open(data.signedUrl, '_blank', 'noopener,noreferrer');
     } catch (err) {
@@ -470,7 +470,7 @@ export default function Workbench() {
     const load = async () => {
       try {
         const userId = getUserId();
-        const { data, error } = await supabase
+        const { data, error } = await neon
           .from('snippets')
           .select('*')
           .eq('user_id', userId)
@@ -482,7 +482,7 @@ export default function Workbench() {
               setSnippetMode('local');
               toast({
                 title: 'Code vault is saving locally',
-                description: 'Supabase table "snippets" is missing. Run the setup SQL to enable sync.',
+                description: 'Neon table "snippets" is missing. Run the setup SQL to enable sync.',
                 variant: 'destructive',
               });
             }
@@ -502,7 +502,7 @@ export default function Workbench() {
         }));
 
         if (!cancelled) {
-          setSnippetMode('supabase');
+          setSnippetMode('neon');
           setSnippets(mapped);
           setSelectedSnippetId((prev) => prev ?? mapped[0]?.id ?? null);
         }
@@ -510,7 +510,7 @@ export default function Workbench() {
         if (!cancelled) {
           setSnippetMode('local');
           toast({
-            title: 'Supabase sync unavailable',
+            title: 'Neon sync unavailable',
             description: formatUnknownError(err),
             variant: 'destructive',
           });
@@ -536,9 +536,9 @@ export default function Workbench() {
 
   const addSnippet = async () => {
     const now = new Date().toISOString();
-    if (snippetMode === 'supabase') {
+    if (snippetMode === 'neon') {
       try {
-        const { data, error } = await supabase
+        const { data, error } = await neon
           .from('snippets')
           .insert({
             title: 'Untitled',
@@ -566,7 +566,7 @@ export default function Workbench() {
         return;
       } catch (err) {
         toast({
-          title: 'Failed to create in Supabase',
+          title: 'Failed to create in Neon',
           description: formatUnknownError(err),
           variant: 'destructive',
         });
@@ -589,13 +589,13 @@ export default function Workbench() {
 
   const deleteSnippet = async () => {
     if (!selectedSnippet) return;
-    if (snippetMode === 'supabase') {
+    if (snippetMode === 'neon') {
       try {
-        const { error } = await supabase.from('snippets').delete().eq('id', selectedSnippet.id).eq('user_id', getUserId());
+        const { error } = await neon.from('snippets').delete().eq('id', selectedSnippet.id).eq('user_id', getUserId());
         if (error) throw error;
       } catch (err) {
         toast({
-          title: 'Failed to delete from Supabase',
+          title: 'Failed to delete from Neon',
           description: formatUnknownError(err),
           variant: 'destructive',
         });
@@ -611,9 +611,9 @@ export default function Workbench() {
     const now = new Date().toISOString();
     const updated: CodeSnippet = { ...selectedSnippet, ...patch, updatedAt: now };
     setSnippets((prev) => prev.map((s) => (s.id === updated.id ? updated : s)));
-    if (snippetMode !== 'supabase') return;
+    if (snippetMode !== 'neon') return;
     try {
-      const { error } = await supabase
+      const { error } = await neon
         .from('snippets')
         .update({
           title: updated.title,
@@ -627,7 +627,7 @@ export default function Workbench() {
       if (error) throw error;
     } catch (err) {
       toast({
-        title: 'Failed to save to Supabase',
+        title: 'Failed to save to Neon',
         description: formatUnknownError(err),
         variant: 'destructive',
       });
@@ -746,7 +746,7 @@ export default function Workbench() {
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <ImageIcon className="h-5 w-5" />
-                  Upload / Download (Supabase Storage)
+                  Upload / Download (Neon Storage)
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-5">
@@ -755,7 +755,7 @@ export default function Workbench() {
                     <Label>Bucket name</Label>
                     <Input value={bucketName} onChange={(e) => setBucketName(e.target.value)} placeholder="dev-tool-media" />
                     <p className="text-xs text-muted-foreground">
-                      Create this bucket in Supabase Storage. Files are saved under folder: <span className="font-mono">{safeImageFolder}/</span>
+                      Create this bucket in Neon Storage. Files are saved under folder: <span className="font-mono">{safeImageFolder}/</span>
                     </p>
                   </div>
                   <div className="space-y-2">
@@ -784,7 +784,7 @@ export default function Workbench() {
                 <div className="border rounded-md">
                   <div className="px-4 py-3 flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <Badge variant="secondary">Supabase</Badge>
+                      <Badge variant="secondary">Neon</Badge>
                       <span className="text-sm font-medium">Files</span>
                     </div>
                     {loadingList && <span className="text-xs text-muted-foreground">Loading…</span>}
@@ -1002,7 +1002,7 @@ export default function Workbench() {
               <CardHeader>
                 <CardTitle className="flex items-center justify-between gap-3">
                   <span>Code Vault</span>
-                  <Badge variant="secondary">{snippetMode === 'supabase' ? 'Saved to Supabase' : 'Saved locally'}</Badge>
+                  <Badge variant="secondary">{snippetMode === 'neon' ? 'Saved to Neon' : 'Saved locally'}</Badge>
                 </CardTitle>
               </CardHeader>
               <CardContent className="grid grid-cols-1 md:grid-cols-[280px_1fr] gap-5">

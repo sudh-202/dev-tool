@@ -1,7 +1,7 @@
-import { createMultipleTools, getAllTools } from '@/services/supabaseService';
+import { createMultipleTools, getAllTools } from '@/services/neonService';
 
 /**
- * Check if migration from localStorage to Supabase is needed
+ * Check if migration from localStorage to Neon is needed
  * @returns Promise<boolean> - true if migration is needed, false otherwise
  */
 export const checkMigrationNeeded = async (): Promise<boolean> => {
@@ -26,19 +26,19 @@ export const checkMigrationNeeded = async (): Promise<boolean> => {
       return false;
     }
     
-    // Check if we have tools in Supabase
-    const supabaseTools = await getAllTools();
+    // Check if we have tools in Neon
+    const neonTools = await getAllTools();
     
-    // If we have at least as many tools in Supabase as in localStorage,
+    // If we have at least as many tools in Neon as in localStorage,
     // we can assume migration is already done
-    if (supabaseTools.length >= localTools.length) {
+    if (neonTools.length >= localTools.length) {
       console.log('Tools appear to be already migrated');
       localStorage.setItem('migration-completed', 'true');
       return false;
     }
     
     // If we reach here, we need to migrate
-    console.log(`Migration needed: ${localTools.length} tools in localStorage, ${supabaseTools.length} in Supabase`);
+    console.log(`Migration needed: ${localTools.length} tools in localStorage, ${neonTools.length} in Neon`);
     return true;
   } catch (error) {
     console.error('Error checking migration status:', error);
@@ -48,11 +48,11 @@ export const checkMigrationNeeded = async (): Promise<boolean> => {
 };
 
 /**
- * Migrate tools from localStorage to Supabase
+ * Migrate tools from localStorage to Neon
  * Handles duplicate detection and sets migration-completed flag
  * @returns Promise with migration results
  */
-export const migrateLocalStorageToSupabase = async (): Promise<{ 
+export const migrateLocalStorageToNeon = async (): Promise<{ 
   success: boolean; 
   count?: number; 
   error?: string;
@@ -70,11 +70,11 @@ export const migrateLocalStorageToSupabase = async (): Promise<{
       return { success: true, count: 0 };
     }
     
-    // Get existing tools from Supabase to avoid duplicates
+    // Get existing tools from Neon to avoid duplicates
     const existingTools = await getAllTools();
     const existingUrls = new Set(existingTools.map(tool => tool.url));
     
-    // Filter out tools that already exist in Supabase (based on URL)
+    // Filter out tools that already exist in Neon (based on URL)
     const toolsToMigrate = tools.filter(tool => !existingUrls.has(tool.url));
     
     if (toolsToMigrate.length === 0) {
@@ -84,7 +84,7 @@ export const migrateLocalStorageToSupabase = async (): Promise<{
     }
     
     // Prepare tools for migration
-    const toolsForSupabase = toolsToMigrate.map(tool => ({
+    const toolsForNeon = toolsToMigrate.map(tool => ({
       name: tool.name,
       url: tool.url,
       description: tool.description || '',
@@ -100,7 +100,7 @@ export const migrateLocalStorageToSupabase = async (): Promise<{
     }));
     
     // Migrate tools using batch operation
-    await createMultipleTools(toolsForSupabase);
+    await createMultipleTools(toolsForNeon);
     
     // Create a backup of original localStorage data
     localStorage.setItem('dev-dashboard-tools-backup', localStorageTools);

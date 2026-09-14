@@ -1,14 +1,14 @@
-import { supabase } from '@/integrations/supabase/client';
+import { neon } from '@/integrations/neon/client';
 import { Tool } from '@/types';
-import { Tables, TablesInsert, TablesUpdate } from '@/integrations/supabase/types';
+import { Tables, TablesInsert, TablesUpdate } from '@/integrations/neon/types';
 import { v4 as uuidv4 } from 'uuid';
 import { getUserId } from './authService';
 
 let isDbAvailable = true;
 
-export const checkSupabaseAvailability = async (): Promise<boolean> => {
+export const checkNeonAvailability = async (): Promise<boolean> => {
   try {
-    const { error } = await supabase.from('tools').select('id').limit(1);
+    const { error } = await neon.from('tools').select('id').limit(1);
     if (error) {
       if (error.code === '42P01') {
         console.log('Neon: tools table does not exist yet — falling back to localStorage');
@@ -47,10 +47,10 @@ const saveLocalTools = (tools: Tool[]): void => {
   }
 };
 
-// Type for mapping between application Tool and Supabase tool
-type SupabaseTool = Tables<'tools'>;
+// Type for mapping between application Tool and Neon tool
+type NeonTool = Tables<'tools'>;
 
-type SupabaseToolRow = SupabaseTool & {
+type NeonToolRow = NeonTool & {
   tags?: string[] | null;
   categories?: string[] | string | null;
   notes?: string | null;
@@ -60,8 +60,8 @@ type SupabaseToolRow = SupabaseTool & {
   usage_count?: number | null;
 };
 
-// Function to convert Supabase tool to application Tool
-const mapFromSupabase = (tool: SupabaseToolRow): Tool => {
+// Function to convert Neon tool to application Tool
+const mapFromNeon = (tool: NeonToolRow): Tool => {
   // Return a properly formatted Tool with categories as an array
   const categories = (() => {
     const raw = tool.categories;
@@ -99,8 +99,8 @@ const mapFromSupabase = (tool: SupabaseToolRow): Tool => {
   };
 };
 
-// Function to convert application Tool to Supabase format for insert
-const mapToSupabaseInsert = (tool: Omit<Tool, 'id' | 'createdAt' | 'updatedAt'>): TablesInsert<'tools'> => {
+// Function to convert application Tool to Neon format for insert
+const mapToNeonInsert = (tool: Omit<Tool, 'id' | 'createdAt' | 'updatedAt'>): TablesInsert<'tools'> => {
   // Base fields that are in the schema
   const baseFields: TablesInsert<'tools'> = {
     title: tool.name,
@@ -128,8 +128,8 @@ const mapToSupabaseInsert = (tool: Omit<Tool, 'id' | 'createdAt' | 'updatedAt'>)
   } as TablesInsert<'tools'>;
 };
 
-// Function to convert application Tool to Supabase format for update
-const mapToSupabaseUpdate = (tool: Tool): TablesInsert<'tools'> & Record<string, unknown> => {
+// Function to convert application Tool to Neon format for update
+const mapToNeonUpdate = (tool: Tool): TablesInsert<'tools'> & Record<string, unknown> => {
   // Base fields that are in the schema
   const baseFields: TablesInsert<'tools'> = {
     id: tool.id,
@@ -164,14 +164,14 @@ const mapToSupabaseUpdate = (tool: Tool): TablesInsert<'tools'> & Record<string,
 
 // Get all tools
 export const getAllTools = async (): Promise<Tool[]> => {
-  // First check if Supabase is available
-  if (!(await checkSupabaseAvailability())) {
-    console.log('Supabase unavailable, using localStorage fallback');
+  // First check if Neon is available
+  if (!(await checkNeonAvailability())) {
+    console.log('Neon unavailable, using localStorage fallback');
     return getLocalTools();
   }
 
   try {
-    const { data, error } = await supabase
+    const { data, error } = await neon
       .from('tools')
       .select('*')
       .eq('user_id', getUserId());
@@ -182,7 +182,7 @@ export const getAllTools = async (): Promise<Tool[]> => {
       return getLocalTools();
     }
 
-    return (data || []).map(mapFromSupabase);
+    return (data || []).map(mapFromNeon);
   } catch (error) {
     console.error('Exception fetching tools:', error);
     // Fall back to localStorage
@@ -192,15 +192,15 @@ export const getAllTools = async (): Promise<Tool[]> => {
 
 // Get tool by ID
 export const getToolById = async (id: string): Promise<Tool | null> => {
-  // First check if Supabase is available
-  if (!(await checkSupabaseAvailability())) {
-    console.log('Supabase unavailable, using localStorage fallback');
+  // First check if Neon is available
+  if (!(await checkNeonAvailability())) {
+    console.log('Neon unavailable, using localStorage fallback');
     const tools = getLocalTools();
     return tools.find(tool => tool.id === id) || null;
   }
 
   try {
-    const { data, error } = await supabase
+    const { data, error } = await neon
       .from('tools')
       .select('*')
       .eq('id', id)
@@ -214,7 +214,7 @@ export const getToolById = async (id: string): Promise<Tool | null> => {
       return tools.find(tool => tool.id === id) || null;
     }
 
-    return data ? mapFromSupabase(data) : null;
+    return data ? mapFromNeon(data) : null;
   } catch (error) {
     console.error(`Exception fetching tool with ID ${id}:`, error);
     // Fall back to localStorage
@@ -225,9 +225,9 @@ export const getToolById = async (id: string): Promise<Tool | null> => {
 
 // Create a new tool
 export const createTool = async (tool: Omit<Tool, 'id' | 'createdAt' | 'updatedAt'>): Promise<Tool> => {
-  // First check if Supabase is available
-  if (!(await checkSupabaseAvailability())) {
-    console.log('Supabase unavailable, using localStorage fallback');
+  // First check if Neon is available
+  if (!(await checkNeonAvailability())) {
+    console.log('Neon unavailable, using localStorage fallback');
     const newTool: Tool = {
       ...tool,
       id: uuidv4(),
@@ -240,11 +240,11 @@ export const createTool = async (tool: Omit<Tool, 'id' | 'createdAt' | 'updatedA
   }
 
   try {
-    const supabaseTool = mapToSupabaseInsert(tool);
+    const neonTool = mapToNeonInsert(tool);
     
-    const { data, error } = await supabase
+    const { data, error } = await neon
       .from('tools')
-      .insert(supabaseTool)
+      .insert(neonTool)
       .select()
       .single();
 
@@ -262,7 +262,7 @@ export const createTool = async (tool: Omit<Tool, 'id' | 'createdAt' | 'updatedA
       return newTool;
     }
 
-    return mapFromSupabase(data);
+    return mapFromNeon(data);
   } catch (error) {
     console.error('Exception creating tool:', error);
     // Fall back to localStorage
@@ -282,9 +282,9 @@ export const createTool = async (tool: Omit<Tool, 'id' | 'createdAt' | 'updatedA
 export const createMultipleTools = async (
   tools: Array<Omit<Tool, 'id' | 'createdAt' | 'updatedAt'>>
 ): Promise<Tool[]> => {
-  // First check if Supabase is available
-  if (!(await checkSupabaseAvailability())) {
-    console.log('Supabase unavailable, using localStorage fallback');
+  // First check if Neon is available
+  if (!(await checkNeonAvailability())) {
+    console.log('Neon unavailable, using localStorage fallback');
     const newTools: Tool[] = tools.map(tool => ({
       ...tool,
       id: uuidv4(),
@@ -297,11 +297,11 @@ export const createMultipleTools = async (
   }
 
   try {
-    const supabaseTools = tools.map(mapToSupabaseInsert);
+    const neonTools = tools.map(mapToNeonInsert);
     
-    const { data, error } = await supabase
+    const { data, error } = await neon
       .from('tools')
-      .insert(supabaseTools)
+      .insert(neonTools)
       .select();
 
     if (error) {
@@ -318,7 +318,7 @@ export const createMultipleTools = async (
       return newTools;
     }
 
-    return (data || []).map(mapFromSupabase);
+    return (data || []).map(mapFromNeon);
   } catch (error) {
     console.error('Exception creating multiple tools:', error);
     // Fall back to localStorage
@@ -336,9 +336,9 @@ export const createMultipleTools = async (
 
 // Update a tool
 export const updateTool = async (tool: Tool): Promise<Tool> => {
-  // First check if Supabase is available
-  if (!(await checkSupabaseAvailability())) {
-    console.log('Supabase unavailable, using localStorage fallback');
+  // First check if Neon is available
+  if (!(await checkNeonAvailability())) {
+    console.log('Neon unavailable, using localStorage fallback');
     const updatedTool = { ...tool, updatedAt: new Date() };
     const tools = getLocalTools();
     saveLocalTools(tools.map(t => t.id === tool.id ? updatedTool : t));
@@ -346,13 +346,13 @@ export const updateTool = async (tool: Tool): Promise<Tool> => {
   }
 
   try {
-    const supabaseTool = mapToSupabaseUpdate(tool);
+    const neonTool = mapToNeonUpdate(tool);
     
-    console.log('Updating tool with data:', JSON.stringify(supabaseTool, null, 2));
+    console.log('Updating tool with data:', JSON.stringify(neonTool, null, 2));
     
-    const { data, error } = await supabase
+    const { data, error } = await neon
       .from('tools')
-      .update(supabaseTool)
+      .update(neonTool)
       .eq('id', tool.id)
       .eq('user_id', getUserId())
       .select()
@@ -367,7 +367,7 @@ export const updateTool = async (tool: Tool): Promise<Tool> => {
       return updatedTool;
     }
 
-    return mapFromSupabase(data);
+    return mapFromNeon(data);
   } catch (error) {
     console.error(`Exception updating tool with ID ${tool.id}:`, error);
     // Fall back to localStorage
@@ -380,9 +380,9 @@ export const updateTool = async (tool: Tool): Promise<Tool> => {
 
 // Toggle pin status
 export const toggleToolPin = async (id: string, isPinned: boolean): Promise<void> => {
-  // First check if Supabase is available
-  if (!(await checkSupabaseAvailability())) {
-    console.log('Supabase unavailable, using localStorage fallback');
+  // First check if Neon is available
+  if (!(await checkNeonAvailability())) {
+    console.log('Neon unavailable, using localStorage fallback');
     const tools = getLocalTools();
     saveLocalTools(tools.map(tool => {
       if (tool.id === id) {
@@ -394,7 +394,7 @@ export const toggleToolPin = async (id: string, isPinned: boolean): Promise<void
   }
 
   try {
-    const { error } = await supabase
+    const { error } = await neon
       .from('tools')
       .update({ is_favorite: isPinned, updated_at: new Date().toISOString() })
       .eq('id', id)
@@ -426,9 +426,9 @@ export const toggleToolPin = async (id: string, isPinned: boolean): Promise<void
 
 // Update tool usage count
 export const updateToolUsage = async (id: string): Promise<void> => {
-  // First check if Supabase is available
-  if (!(await checkSupabaseAvailability())) {
-    console.log('Supabase unavailable, using localStorage fallback');
+  // First check if Neon is available
+  if (!(await checkNeonAvailability())) {
+    console.log('Neon unavailable, using localStorage fallback');
     const tools = getLocalTools();
     saveLocalTools(tools.map(tool => {
       if (tool.id === id) {
@@ -451,7 +451,7 @@ export const updateToolUsage = async (id: string): Promise<void> => {
     // The Data API has no "usage_count = usage_count + 1" expression, so read the
     // stored count first and write back the incremented value. Without this read the
     // count only ever lived in localStorage and reset to 0 on the next load from Neon.
-    const { data: current, error: readError } = await supabase
+    const { data: current, error: readError } = await neon
       .from('tools')
       .select('usage_count')
       .eq('id', id)
@@ -464,7 +464,7 @@ export const updateToolUsage = async (id: string): Promise<void> => {
 
     const nextCount = ((current as { usage_count?: number | null } | null)?.usage_count ?? 0) + 1;
 
-    const { error: writeError } = await supabase
+    const { error: writeError } = await neon
       .from('tools')
       .update({ usage_count: nextCount, last_used: nowIso, updated_at: nowIso })
       .eq('id', id)
@@ -506,16 +506,16 @@ export const updateToolUsage = async (id: string): Promise<void> => {
 
 // Delete a tool
 export const deleteTool = async (id: string): Promise<void> => {
-  // First check if Supabase is available
-  if (!(await checkSupabaseAvailability())) {
-    console.log('Supabase unavailable, using localStorage fallback');
+  // First check if Neon is available
+  if (!(await checkNeonAvailability())) {
+    console.log('Neon unavailable, using localStorage fallback');
     const tools = getLocalTools();
     saveLocalTools(tools.filter(tool => tool.id !== id));
     return;
   }
 
   try {
-    const { error } = await supabase
+    const { error } = await neon
       .from('tools')
       .delete()
       .eq('id', id)
@@ -537,9 +537,9 @@ export const deleteTool = async (id: string): Promise<void> => {
 
 // Add a tool to a category directly
 export const addToolToCategory = async (toolId: string, category: string): Promise<void> => {
-  // First check if Supabase is available
-  if (!(await checkSupabaseAvailability())) {
-    console.log('Supabase unavailable, using localStorage fallback');
+  // First check if Neon is available
+  if (!(await checkNeonAvailability())) {
+    console.log('Neon unavailable, using localStorage fallback');
     const tools = getLocalTools();
     const tool = tools.find(t => t.id === toolId);
     if (!tool) return;
@@ -568,7 +568,7 @@ export const addToolToCategory = async (toolId: string, category: string): Promi
     console.log(`Starting to add tool ${toolId} to category ${category}`);
     
     // First get the current tool to get its categories
-    const { data: toolData, error: getError } = await supabase
+    const { data: toolData, error: getError } = await neon
       .from('tools')
       .select('*')
       .eq('id', toolId)
@@ -580,7 +580,7 @@ export const addToolToCategory = async (toolId: string, category: string): Promi
       throw getError;
     }
 
-    const toolRow = toolData as SupabaseToolRow;
+    const toolRow = toolData as NeonToolRow;
     console.log('Tool data retrieved:', toolRow);
 
     // Get current categories, ensuring it's an array
@@ -630,7 +630,7 @@ export const addToolToCategory = async (toolId: string, category: string): Promi
       
       console.log('Update data:', updateData);
       
-      const { error } = await supabase
+      const { error } = await neon
         .from('tools')
         .update(updateData as TablesUpdate<'tools'> & Record<string, unknown>)
         .eq('id', toolId)
@@ -651,7 +651,7 @@ export const addToolToCategory = async (toolId: string, category: string): Promi
           
           console.log('Trying with stringified categories:', stringifyUpdate);
           
-          const { error: retryError } = await supabase
+          const { error: retryError } = await neon
             .from('tools')
             .update(stringifyUpdate as TablesUpdate<'tools'> & Record<string, unknown>)
             .eq('id', toolId)
@@ -687,8 +687,8 @@ export const addToolToCategory = async (toolId: string, category: string): Promi
 
 // Check and fix categories column type
 export const checkAndFixCategoriesColumn = async (): Promise<boolean> => {
-  if (!(await checkSupabaseAvailability())) {
-    console.log('Supabase unavailable, cannot check/fix categories column');
+  if (!(await checkNeonAvailability())) {
+    console.log('Neon unavailable, cannot check/fix categories column');
     return false;
   }
 
@@ -696,7 +696,7 @@ export const checkAndFixCategoriesColumn = async (): Promise<boolean> => {
     console.log('Checking categories column type...');
     
     // First, let's try to get a tool with categories
-    const { data: sampleTool, error: sampleError } = await supabase
+    const { data: sampleTool, error: sampleError } = await neon
       .from('tools')
       .select('*')
       .limit(1)
@@ -707,7 +707,7 @@ export const checkAndFixCategoriesColumn = async (): Promise<boolean> => {
       return false;
     }
     
-    const sampleRow = sampleTool as SupabaseToolRow;
+    const sampleRow = sampleTool as NeonToolRow;
     console.log('Sample tool categories:', sampleRow?.categories);
     
     // Check if categories is already an array
@@ -719,7 +719,7 @@ export const checkAndFixCategoriesColumn = async (): Promise<boolean> => {
     console.log('Categories column needs to be fixed, attempting to update all tools...');
     
     // Get all tools
-    const { data: allTools, error: getAllError } = await supabase
+    const { data: allTools, error: getAllError } = await neon
       .from('tools')
       .select('*')
       .eq('user_id', getUserId());
@@ -734,7 +734,7 @@ export const checkAndFixCategoriesColumn = async (): Promise<boolean> => {
     // Update each tool to ensure categories is an array
     let successCount = 0;
     for (const tool of allTools || []) {
-      const toolRow = tool as SupabaseToolRow;
+      const toolRow = tool as NeonToolRow;
       // Convert categories to array if needed
       let categoriesArray: string[];
       
@@ -757,7 +757,7 @@ export const checkAndFixCategoriesColumn = async (): Promise<boolean> => {
       }
       
       // Update the tool
-      const { error: updateError } = await supabase
+      const { error: updateError } = await neon
         .from('tools')
         .update({
           categories: categoriesArray,
@@ -804,7 +804,7 @@ export const recoverTools = async (): Promise<boolean> => {
     }
     
     // Check if we have any tools for the current user
-    const { data: currentTools, error: currentError } = await supabase
+    const { data: currentTools, error: currentError } = await neon
       .from('tools')
       .select('*')
       .eq('user_id', currentUserId);
@@ -830,11 +830,11 @@ export const recoverTools = async (): Promise<boolean> => {
       // Map tools to current user ID
       for (const tool of localTools) {
         const { id: _id, createdAt: _createdAt, updatedAt: _updatedAt, ...toolForInsert } = tool;
-        const supabaseTool = mapToSupabaseInsert(toolForInsert);
+        const neonTool = mapToNeonInsert(toolForInsert);
         
-        const { error } = await supabase
+        const { error } = await neon
           .from('tools')
-          .insert(supabaseTool);
+          .insert(neonTool);
           
         if (error) {
           console.error('Error migrating localStorage tool:', error);
@@ -848,7 +848,7 @@ export const recoverTools = async (): Promise<boolean> => {
     for (const prevId of previousIds) {
       console.log(`Checking for tools with previous user ID: ${prevId}`);
       
-      const { data: prevTools, error: prevError } = await supabase
+      const { data: prevTools, error: prevError } = await neon
         .from('tools')
         .select('*')
         .eq('user_id', prevId);
@@ -863,13 +863,13 @@ export const recoverTools = async (): Promise<boolean> => {
         
         // Migrate tools to current user ID
         for (const prevTool of prevTools) {
-          const tool = mapFromSupabase(prevTool);
+          const tool = mapFromNeon(prevTool);
           const { id: _id, createdAt: _createdAt, updatedAt: _updatedAt, ...toolForInsert } = tool;
-          const supabaseTool = mapToSupabaseInsert(toolForInsert);
+          const neonTool = mapToNeonInsert(toolForInsert);
           
-          const { error: insertError } = await supabase
+          const { error: insertError } = await neon
             .from('tools')
-            .insert(supabaseTool);
+            .insert(neonTool);
             
           if (insertError) {
             console.error('Error migrating tool from previous user:', insertError);
@@ -896,7 +896,7 @@ export const runToolsDiagnostics = async (): Promise<void> => {
   try {
     // Check if table exists
     console.log('Checking if tools table exists...');
-    const { error: tableError } = await supabase
+    const { error: tableError } = await neon
       .from('tools')
       .select('id', { count: 'exact', head: true });
       
@@ -909,7 +909,7 @@ export const runToolsDiagnostics = async (): Promise<void> => {
     console.log('Tools table exists and is accessible.');
     
     // Check column types by querying a sample row
-    const { data: sampleRow, error: sampleError } = await supabase
+    const { data: sampleRow, error: sampleError } = await neon
       .from('tools')
       .select('*')
       .limit(1)
@@ -929,7 +929,7 @@ export const runToolsDiagnostics = async (): Promise<void> => {
     }
     
     // Check total number of tools
-    const { count: totalCount, error: countError } = await supabase
+    const { count: totalCount, error: countError } = await neon
       .from('tools')
       .select('id', { count: 'exact', head: true });
       
@@ -941,7 +941,7 @@ export const runToolsDiagnostics = async (): Promise<void> => {
     console.log(`Total tools in database: ${totalCount ?? 0}`);
     
     // Check tools by user
-    const { data: userTools, error: userError } = await supabase
+    const { data: userTools, error: userError } = await neon
       .from('tools')
       .select('user_id')
       .limit(10000);
@@ -962,7 +962,7 @@ export const runToolsDiagnostics = async (): Promise<void> => {
     
     // Check current user's tools
     const currentUserId = getUserId();
-    const { count: currentUserCount, error: currentUserError } = await supabase
+    const { count: currentUserCount, error: currentUserError } = await neon
       .from('tools')
       .select('id', { count: 'exact', head: true })
       .eq('user_id', currentUserId);

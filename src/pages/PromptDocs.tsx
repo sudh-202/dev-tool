@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { ArrowLeft, Eye, FileText, Plus, Trash2, Type } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
-import { supabase } from '@/integrations/supabase/client';
+import { neon } from '@/integrations/neon/client';
 import { getUserId } from '@/services/authService';
 import { toast } from '@/hooks/use-toast';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -23,7 +23,7 @@ type PromptDoc = {
   updatedAt: Date;
 };
 
-type StorageMode = 'supabase' | 'local';
+type StorageMode = 'neon' | 'local';
 const PROMPT_DOCS_CATEGORY = 'Prompt Docs';
 
 function applyBoldSegments(text: string): React.ReactNode[] {
@@ -97,7 +97,7 @@ export default function PromptDocs() {
     const load = async () => {
       try {
         const userId = getUserId();
-        const { data, error } = await supabase
+        const { data, error } = await neon
           .from('documentation')
           .select('*')
           .eq('user_id', userId)
@@ -110,7 +110,7 @@ export default function PromptDocs() {
               setStorageMode('local');
               toast({
                 title: 'Prompt / Docs is saving locally',
-                description: 'Supabase table "documentation" is missing. Run the setup SQL to enable sync.',
+                description: 'Neon table "documentation" is missing. Run the setup SQL to enable sync.',
                 variant: 'destructive',
               });
             }
@@ -128,7 +128,7 @@ export default function PromptDocs() {
         }));
 
         if (!cancelled) {
-          setStorageMode('supabase');
+          setStorageMode('neon');
           setDocs(mapped);
           setSelectedId((prev) => prev ?? mapped[0]?.id ?? null);
         }
@@ -136,7 +136,7 @@ export default function PromptDocs() {
         if (!cancelled) {
           setStorageMode('local');
           toast({
-            title: 'Supabase sync unavailable',
+            title: 'Neon sync unavailable',
             description: err instanceof Error ? err.message : String(err),
             variant: 'destructive',
           });
@@ -152,12 +152,12 @@ export default function PromptDocs() {
 
   useEffect(() => {
     if (!pendingSave) return;
-    if (storageMode !== 'supabase') return;
+    if (storageMode !== 'neon') return;
 
     setSaveState('saving');
     const t = window.setTimeout(async () => {
       try {
-        const { error } = await supabase
+        const { error } = await neon
           .from('documentation')
           .update({
             title: pendingSave.title,
@@ -174,7 +174,7 @@ export default function PromptDocs() {
       } catch (err) {
         setSaveState('error');
         toast({
-          title: 'Failed to save to Supabase',
+          title: 'Failed to save to Neon',
           description: err instanceof Error ? err.message : String(err),
           variant: 'destructive',
         });
@@ -197,9 +197,9 @@ export default function PromptDocs() {
 
   const addDoc = async () => {
     const now = new Date();
-    if (storageMode === 'supabase') {
+    if (storageMode === 'neon') {
       try {
-        const { data, error } = await supabase
+        const { data, error } = await neon
           .from('documentation')
           .insert({
             category: PROMPT_DOCS_CATEGORY,
@@ -227,7 +227,7 @@ export default function PromptDocs() {
         return;
       } catch (err) {
         toast({
-          title: 'Failed to create doc in Supabase',
+          title: 'Failed to create doc in Neon',
           description: err instanceof Error ? err.message : String(err),
           variant: 'destructive',
         });
@@ -248,9 +248,9 @@ export default function PromptDocs() {
 
   const deleteSelectedDoc = async () => {
     if (!selectedDoc) return;
-    if (storageMode === 'supabase') {
+    if (storageMode === 'neon') {
       try {
-        const { error } = await supabase
+        const { error } = await neon
           .from('documentation')
           .delete()
           .eq('id', selectedDoc.id)
@@ -258,7 +258,7 @@ export default function PromptDocs() {
         if (error) throw error;
       } catch (err) {
         toast({
-          title: 'Failed to delete from Supabase',
+          title: 'Failed to delete from Neon',
           description: err instanceof Error ? err.message : String(err),
           variant: 'destructive',
         });
@@ -275,7 +275,7 @@ export default function PromptDocs() {
     setDocs((prev) =>
       prev.map((d) => (d.id === selectedDoc.id ? { ...d, ...patch, updatedAt: now } : d))
     );
-    if (storageMode === 'supabase') {
+    if (storageMode === 'neon') {
       setPendingSave({
         id: selectedDoc.id,
         title: patch.title ?? selectedDoc.title,
@@ -368,8 +368,8 @@ export default function PromptDocs() {
 
           <div className="flex items-center gap-2">
             <Badge variant="secondary" className="hidden sm:inline-flex">
-              {storageMode === 'supabase' ? 'Saved to Supabase' : 'Saved locally'}
-              {storageMode === 'supabase' && saveState !== 'idle' && (
+              {storageMode === 'neon' ? 'Saved to Neon' : 'Saved locally'}
+              {storageMode === 'neon' && saveState !== 'idle' && (
                 <span className="ml-2 text-xs text-muted-foreground">
                   {saveState === 'saving' ? 'Saving…' : saveState === 'saved' ? 'Saved' : 'Save failed'}
                 </span>

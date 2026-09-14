@@ -8,23 +8,23 @@ import {
   toggleToolPin,
   updateToolUsage,
   createMultipleTools,
-  checkSupabaseAvailability,
-  addToolToCategory as supabaseAddToolToCategory,
+  checkNeonAvailability,
+  addToolToCategory as neonAddToolToCategory,
   checkAndFixCategoriesColumn,
   recoverTools,
   runToolsDiagnostics
-} from '@/services/supabaseService';
+} from '@/services/neonService';
 import { useLocalStorage } from './useLocalStorage';
 import { toast } from '@/hooks/use-toast';
 import { isLoggedIn } from '@/services/authService';
-import { supabase } from '@/integrations/supabase/client';
+import { neon } from '@/integrations/neon/client';
 
-export function useSupabaseTools() {
+export function useNeonTools() {
   const [tools, setTools] = useState<Tool[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
   const [authChecked, setAuthChecked] = useState(false);
-  const [isSupabaseConnected, setIsSupabaseConnected] = useState(false);
+  const [isNeonConnected, setIsNeonConnected] = useState(false);
   
   // Keep tools in localStorage as a fallback/cache
   const [cachedTools, setCachedTools] = useLocalStorage<Tool[]>('dev-dashboard-tools-cache', []);
@@ -37,26 +37,26 @@ export function useSupabaseTools() {
         console.log('Authentication status checked:', loggedIn);
         setAuthChecked(true);
         
-        // Also check Supabase connection
-        const supabaseAvailable = await checkSupabaseAvailability();
-        setIsSupabaseConnected(supabaseAvailable);
-        console.log('Supabase connection status:', supabaseAvailable);
+        // Also check Neon connection
+        const neonAvailable = await checkNeonAvailability();
+        setIsNeonConnected(neonAvailable);
+        console.log('Neon connection status:', neonAvailable);
       } catch (err) {
         console.error('Failed to check authentication status:', err);
         setAuthChecked(true); // Proceed anyway
-        setIsSupabaseConnected(false);
+        setIsNeonConnected(false);
       }
     }
     
     checkAuth();
   }, []);
 
-  // Load tools from Supabase on mount and when auth state changes
+  // Load tools from Neon on mount and when auth state changes
   useEffect(() => {
     if (!authChecked) return; // Wait for auth check
     
     async function loadTools() {
-      console.log("Attempting to load tools from Supabase...");
+      console.log("Attempting to load tools from Neon...");
       try {
         setLoading(true);
         
@@ -68,23 +68,23 @@ export function useSupabaseTools() {
         console.log("Current user ID:", userId);
         
         // Check and fix categories column if needed
-        if (isSupabaseConnected) {
+        if (isNeonConnected) {
           console.log("Checking and fixing categories column if needed...");
           await checkAndFixCategoriesColumn();
         }
         
         // Try to get tools for current user
-        let supabaseTools = await getAllTools();
-        console.log(`Initially found ${supabaseTools.length} tools for current user`);
+        let neonTools = await getAllTools();
+        console.log(`Initially found ${neonTools.length} tools for current user`);
         
         // If no tools found, try to recover tools from previous sessions
-        if (supabaseTools.length === 0 && isSupabaseConnected) {
+        if (neonTools.length === 0 && isNeonConnected) {
           console.log("No tools found for current user, attempting to recover tools from previous sessions...");
           const recovered = await recoverTools();
           if (recovered) {
             console.log("Successfully recovered tools from previous sessions, reloading...");
-            supabaseTools = await getAllTools();
-            console.log(`After recovery, found ${supabaseTools.length} tools`);
+            neonTools = await getAllTools();
+            console.log(`After recovery, found ${neonTools.length} tools`);
             
             // Show recovery message
             toast({
@@ -95,27 +95,27 @@ export function useSupabaseTools() {
           }
         }
         
-        console.log("Final tools loaded from Supabase:", supabaseTools);
+        console.log("Final tools loaded from Neon:", neonTools);
         
-        setTools(supabaseTools);
+        setTools(neonTools);
         // Update the cache with the latest data
-        setCachedTools(supabaseTools);
+        setCachedTools(neonTools);
         
         // Show success toast
-        if (supabaseTools.length > 0) {
+        if (neonTools.length > 0) {
           toast({
             title: "Tools loaded",
-            description: `${supabaseTools.length} tools loaded successfully`,
+            description: `${neonTools.length} tools loaded successfully`,
           });
         } else {
-          console.log("No tools found in Supabase database");
+          console.log("No tools found in Neon database");
           toast({
             title: "No tools found",
             description: "Your tools dashboard is empty. Add some tools to get started!",
           });
         }
       } catch (err) {
-        console.error('Failed to load tools from Supabase:', err);
+        console.error('Failed to load tools from Neon:', err);
         
         // Get more detailed error information
         if (err instanceof Error) {
@@ -130,7 +130,7 @@ export function useSupabaseTools() {
           title: "Error loading tools",
           description: err instanceof Error 
             ? `${err.message}. Check the console for more details.` 
-            : "Failed to load tools from Supabase",
+            : "Failed to load tools from Neon",
           variant: "destructive",
         });
         
@@ -306,9 +306,9 @@ export function useSupabaseTools() {
         updatedAt: new Date() 
       };
       
-      // If using Supabase
-      if (isSupabaseConnected) {
-        const { error } = await supabase
+      // If using Neon
+      if (isNeonConnected) {
+        const { error } = await neon
           .from('tools')
           .update({ 
             is_favorite: updatedTool.isFavorite,
@@ -389,10 +389,10 @@ export function useSupabaseTools() {
         prevTools.map(t => t.id === toolId ? updatedTool : t)
       );
       
-      // If using Supabase
-      if (isSupabaseConnected) {
+      // If using Neon
+      if (isNeonConnected) {
         try {
-          await supabaseAddToolToCategory(toolId, category);
+          await neonAddToolToCategory(toolId, category);
           
           // Successful operation
           toast({
@@ -400,7 +400,7 @@ export function useSupabaseTools() {
             description: `Tool added to the "${category}" category.`
           });
         } catch (error) {
-          console.error("Supabase error adding tool to category:", error);
+          console.error("Neon error adding tool to category:", error);
           
           // Revert the optimistic UI update
           setTools(prevTools => 
@@ -472,9 +472,9 @@ export function useSupabaseTools() {
         updatedAt: new Date() 
       };
       
-      // If using Supabase
-      if (isSupabaseConnected) {
-        const { error } = await supabase
+      // If using Neon
+      if (isNeonConnected) {
+        const { error } = await neon
           .from('tools')
           .update({ 
             categories: updatedCategories,
@@ -524,9 +524,9 @@ export function useSupabaseTools() {
     refreshTools: async () => {
       try {
         setLoading(true);
-        const supabaseTools = await getAllTools();
-        setTools(supabaseTools);
-        setCachedTools(supabaseTools);
+        const neonTools = await getAllTools();
+        setTools(neonTools);
+        setCachedTools(neonTools);
         setLoading(false);
       } catch (err) {
         console.error('Failed to refresh tools:', err);

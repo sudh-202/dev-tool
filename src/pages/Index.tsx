@@ -3,7 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { Tool, Category } from "@/types";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { useBookmarks, resolveBookmarkView } from "@/hooks/useBookmarks";
-import { useSupabaseTools } from "@/hooks/useSupabaseTools";
+import { useNeonTools } from "@/hooks/useNeonTools";
 import { Sidebar } from "@/components/Sidebar";
 import { SearchBar } from "@/components/SearchBar";
 import { ToolCard } from "@/components/ToolCard";
@@ -36,7 +36,7 @@ import {
 import {
   recoverTools,
   checkAndFixCategoriesColumn,
-} from "@/services/supabaseService";
+} from "@/services/neonService";
 import { exportToolsAsCSV, exportToolsAsJSON } from "@/utils/exportUtils";
 import { importToolsFromCSV, importToolsFromJSON } from "@/utils/importUtils";
 
@@ -109,7 +109,7 @@ const Index = () => {
     trackToolUsage,
     refreshTools,
     runDiagnostics,
-  } = useSupabaseTools();
+  } = useNeonTools();
 
   const [selectedCategory, setSelectedCategory] = useState("all");
 

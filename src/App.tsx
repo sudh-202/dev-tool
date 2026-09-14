@@ -12,7 +12,7 @@ import Workbench from "./pages/Workbench";
 import Bookmarks from "./pages/Bookmarks";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { MigrationPrompt } from "./components/MigrationPrompt";
-import { testSupabaseConnection } from "./utils/supabaseTest";
+import { testNeonConnection } from "./utils/neonTest";
 import { toast } from "@/hooks/use-toast";
 import { DatabaseSetupHelper } from "./components/DatabaseSetupHelper";
 import { initAuth, migrateAnonymousTools } from "./services/authService";
@@ -27,7 +27,7 @@ const queryClient = new QueryClient();
 
 const App = () => {
   const [showMigration, setShowMigration] = useState(false);
-  const [supabaseError, setSupabaseError] = useState<string | null>(null);
+  const [neonError, setNeonError] = useState<string | null>(null);
   const [showDbSetup, setShowDbSetup] = useState(false);
   const [showDevTools, setShowDevTools] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
@@ -57,7 +57,7 @@ const App = () => {
       
       try {
         const [result] = await Promise.all([
-          testSupabaseConnection(),
+          testNeonConnection(),
           minLoadTime
         ]);
         
@@ -85,7 +85,7 @@ const App = () => {
         
         if (!result.success) {
           console.error("Failed to connect to Neon DB. Check your configuration.");
-          setSupabaseError("Failed to connect to Neon DB. Check console for details.");
+          setNeonError("Failed to connect to Neon DB. Check console for details.");
           toast({
             title: "Neon DB Connection Error",
             description: "Failed to connect to the database. Using local storage instead.",
@@ -115,7 +115,7 @@ const App = () => {
         }
       } catch (error) {
         console.error("Error testing Neon DB connection:", error);
-        setSupabaseError("Error testing Neon DB connection. Check console for details.");
+        setNeonError("Error testing Neon DB connection. Check console for details.");
       } finally {
         setIsLoading(false);
       }
@@ -130,7 +130,7 @@ const App = () => {
     console.log("Rechecking Neon DB connection...");
     setIsLoading(true);
     try {
-      const result = await testSupabaseConnection();
+      const result = await testNeonConnection();
       if (result.needsSetup) {
         setShowDbSetup(true);
       } else {
@@ -238,8 +238,8 @@ const App = () => {
             </div>
           )}
 
-          {/* Supabase Error Alert */}
-          {supabaseError && (
+          {/* Neon Error Alert */}
+          {neonError && (
             <div className="fixed top-4 right-4 z-50 bg-red-100 border-l-4 border-red-500 text-red-700 p-4 max-w-md rounded shadow-md">
               <div className="flex">
                 <div className="py-1">
@@ -249,7 +249,7 @@ const App = () => {
                 </div>
                 <div>
                   <p className="font-bold">Database Connection Error</p>
-                  <p className="text-sm">{supabaseError}</p>
+                  <p className="text-sm">{neonError}</p>
                   <p className="text-sm mt-2">Using local storage for data persistence.</p>
                 </div>
               </div>

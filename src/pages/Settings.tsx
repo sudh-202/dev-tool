@@ -118,9 +118,9 @@ export default function Settings() {
                         type="button"
                         onClick={async () => {
                           try {
-                            // Supabase requires update via auth api
-                            const { supabase } = await import('@/integrations/supabase/client');
-                            const { error } = await supabase.auth.updateUser({ password: newPassword });
+                            // Neon requires update via auth api
+                            const { neon } = await import('@/integrations/neon/client');
+                            const { error } = await neon.auth.updateUser({ password: newPassword });
                             if (error) throw error;
                             toast({ title: 'Password updated' });
                             setNewPassword('');

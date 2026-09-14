@@ -9,8 +9,8 @@ if (!NEON_AUTH_URL || !NEON_DATA_API_URL) {
 }
 
 // SupabaseAuthAdapter makes auth calls (.signInWithPassword, .signUp, .getSession, .signOut)
-// identical to the Supabase JS client API so no other files need changing.
-export const supabase = createClient<Database>({
+// identical to the Neon JS client API so no other files need changing.
+export const neon = createClient<Database>({
   auth: { adapter: SupabaseAuthAdapter(), url: NEON_AUTH_URL },
   dataApi: { url: NEON_DATA_API_URL },
 });

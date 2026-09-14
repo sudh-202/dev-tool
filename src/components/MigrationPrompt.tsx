@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter } from '@/components/ui/card';
 import { Loader2 } from 'lucide-react';
-import { migrateLocalStorageToSupabase } from '@/utils/migrationUtils';
+import { migrateLocalStorageToNeon } from '@/utils/migrationUtils';
 import { toast } from '@/hooks/use-toast';
 
 interface MigrationPromptProps {
@@ -15,7 +15,7 @@ export function MigrationPrompt({ onComplete }: MigrationPromptProps) {
   const handleMigrate = async () => {
     setLoading(true);
     try {
-      const result = await migrateLocalStorageToSupabase();
+      const result = await migrateLocalStorageToNeon();
       
       if (result.success) {
         if (result.count > 0) {

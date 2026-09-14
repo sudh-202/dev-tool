@@ -4,7 +4,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { AlertTriangle, Database, ExternalLink, Copy, Check } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
-import { supabase } from '@/integrations/supabase/client';
+import { neon } from '@/integrations/neon/client';
 
 // The SQL script to create the necessary tables
 const setupScript = `CREATE EXTENSION IF NOT EXISTS pgcrypto;
@@ -119,7 +119,7 @@ export function DatabaseSetupHelper({
   onRefresh?: () => Promise<void>;
 }) {
   const [copied, setCopied] = useState(false);
-  const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || "https://mijwhvxjzomypzhypgtc.supabase.co";
+  const neonDataApiUrl = import.meta.env.VITE_NEON_DATA_API_URL || "";
 
   const handleCopy = async () => {
     await navigator.clipboard.writeText(setupScript);
@@ -152,7 +152,7 @@ export function DatabaseSetupHelper({
           <span>Database Setup Required</span>
         </CardTitle>
         <CardDescription>
-          Your Supabase database needs some setup before you can use it with this application
+          Your Neon database needs some setup before you can use it with this application
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -160,7 +160,7 @@ export function DatabaseSetupHelper({
           <AlertTriangle className="h-5 w-5 text-amber-500 mt-0.5" />
           <div>
             <h4 className="font-medium">Missing Database Table</h4>
-            <p className="text-sm">The tools table is missing in your Supabase project. Follow the instructions below to set it up.</p>
+            <p className="text-sm">The tools table is missing in your Neon project. Follow the instructions below to set it up.</p>
           </div>
         </div>
 
@@ -173,22 +173,22 @@ export function DatabaseSetupHelper({
           <TabsContent value="instructions" className="p-4 border rounded-md mt-4 space-y-4">
             <ol className="list-decimal pl-4 space-y-3 text-sm">
               <li>
-                <span className="font-medium">Open your Supabase dashboard</span>
+                <span className="font-medium">Open your Neon Console</span>
                 <div className="mt-1">
                   <a 
-                    href="https://app.supabase.com" 
+                    href="https://console.neon.tech" 
                     target="_blank" 
                     rel="noopener noreferrer"
                     className="text-primary inline-flex items-center gap-1 hover:underline"
                   >
-                    Go to Supabase Dashboard <ExternalLink className="h-3.5 w-3.5" />
+                    Go to Neon Console <ExternalLink className="h-3.5 w-3.5" />
                   </a>
                 </div>
               </li>
               <li>
                 <span className="font-medium">Select your project</span>
                 <div className="mt-1 text-muted-foreground">
-                  Find and select the project with URL: {supabaseUrl.replace("https://", "")}
+                  Find and select your Neon project
                 </div>
               </li>
               <li>
@@ -218,7 +218,7 @@ export function DatabaseSetupHelper({
               <li>
                 <span className="font-medium">Return to the app</span>
                 <div className="mt-1 text-muted-foreground">
-                  Come back to this app and refresh the page to start using Supabase
+                  Come back to this app and refresh the page to start using Neon
                 </div>
               </li>
             </ol>
@@ -273,8 +273,8 @@ export function DatabaseSetupHelper({
             <path d="M21 12a9 9 0 0 1-15 6.7L3 16"></path>
           </svg>
         </Button>
-        <Button onClick={() => window.open("https://app.supabase.com", "_blank")}>
-          Open Supabase Dashboard
+        <Button onClick={() => window.open("https://console.neon.tech", "_blank")}>
+          Open Neon Console
         </Button>
       </CardFooter>
     </Card>

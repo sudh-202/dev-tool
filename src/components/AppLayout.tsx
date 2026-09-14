@@ -2,7 +2,7 @@ import { createContext, useContext, useMemo, ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Tool, Category } from '@/types';
 import { Sidebar } from '@/components/Sidebar';
-import { useSupabaseTools } from '@/hooks/useSupabaseTools';
+import { useNeonTools } from '@/hooks/useNeonTools';
 import { useBookmarks, resolveBookmarkView } from '@/hooks/useBookmarks';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 
@@ -34,7 +34,7 @@ export const useAppData = () => useContext(AppDataContext);
  */
 export function AppLayout({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
-  const { tools, loading } = useSupabaseTools();
+  const { tools, loading } = useNeonTools();
   const { bookmarkIds, toggleBookmark, groups } = useBookmarks();
   const [customCategories, setCustomCategories] = useLocalStorage<string[]>('custom-categories', []);
   const [deletedCategories] = useLocalStorage<string[]>('deleted-categories', []);

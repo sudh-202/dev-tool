@@ -1,4 +1,4 @@
-import { supabase } from '@/integrations/supabase/client';
+import { neon } from '@/integrations/neon/client';
 import { v4 as uuidv4 } from 'uuid';
 
 const USER_ID_KEY = 'neon-auth-user-id';
@@ -19,7 +19,7 @@ export const clearRememberedEmail = (): void => {
 // Warm the user ID cache from an active session on app start.
 export const initAuth = async (): Promise<void> => {
   try {
-    const { data } = await supabase.auth.getSession();
+    const { data } = await neon.auth.getSession();
     const userId = (data as { session?: { user?: { id?: string } } })?.session?.user?.id;
     if (userId) localStorage.setItem(USER_ID_KEY, userId);
   } catch {
@@ -28,7 +28,7 @@ export const initAuth = async (): Promise<void> => {
 };
 
 export const getCurrentUser = async () => {
-  const { data, error } = await supabase.auth.getSession();
+  const { data, error } = await neon.auth.getSession();
   if (error) throw error;
   return (data as { session?: { user?: unknown } })?.session?.user || null;
 };
@@ -51,7 +51,7 @@ export const getUserId = (): string => {
 
 export const isLoggedIn = async (): Promise<boolean> => {
   try {
-    const { data, error } = await supabase.auth.getSession();
+    const { data, error } = await neon.auth.getSession();
     if (error) throw error;
     const session = (data as { session?: { user?: { id?: string } } })?.session;
     if (session?.user?.id) localStorage.setItem(USER_ID_KEY, session.user.id);
@@ -67,7 +67,7 @@ export const loginWithEmail = async (email: string, password: string, rememberMe
 
   // Going through Better Auth directly (rather than signInWithPassword) to pass rememberMe:
   // false gives the session cookie no max-age, so it dies when the browser closes.
-  const betterAuth = supabase.auth.getBetterAuthInstance();
+  const betterAuth = neon.auth.getBetterAuthInstance();
 
   const { data, error } = await betterAuth.signIn.email({ email, password, rememberMe });
   if (error) {
@@ -85,7 +85,7 @@ export const loginWithEmail = async (email: string, password: string, rememberMe
 export const signUpWithEmail = async (email: string, password: string) => {
   console.log(`Attempting to sign up with email: ${email}`);
 
-  const { data, error } = await supabase.auth.signUp({ email, password });
+  const { data, error } = await neon.auth.signUp({ email, password });
   if (error) {
     console.error('Error signing up:', error);
     throw error;
@@ -101,7 +101,7 @@ export const signUpWithEmail = async (email: string, password: string) => {
 export const logout = async () => {
   console.log('Logging out...');
 
-  const { error } = await supabase.auth.signOut();
+  const { error } = await neon.auth.signOut();
   if (error) {
     console.error('Error logging out:', error);
     throw error;
@@ -119,7 +119,7 @@ export const migrateAnonymousTools = async (): Promise<boolean> => {
 
     if (currentUserId === 'anonymous') return false;
 
-    const { data: anonymousTools, error: queryError } = await supabase
+    const { data: anonymousTools, error: queryError } = await neon
       .from('tools')
       .select('*')
       .eq('user_id', 'anonymous');
@@ -130,7 +130,7 @@ export const migrateAnonymousTools = async (): Promise<boolean> => {
 
     let successCount = 0;
     for (const tool of anonymousTools) {
-      const { error: insertError } = await supabase
+      const { error: insertError } = await neon
         .from('tools')
         .insert({
           ...tool,
@@ -156,7 +156,7 @@ export const loginWithGoogle = async () => {
   // Going through the Better Auth client directly (rather than signInWithOAuth) is the
   // only way to set errorCallbackURL — without it a failed OAuth round trip redirects to
   // Neon's own error page and the app never learns why sign-in did not happen.
-  const betterAuth = supabase.auth.getBetterAuthInstance();
+  const betterAuth = neon.auth.getBetterAuthInstance();
 
   const { error } = await betterAuth.signIn.social({
     provider: 'google',
@@ -175,7 +175,7 @@ export const loginWithGoogle = async () => {
 export const sendPasswordReset = async (email: string) => {
   console.log(`Requesting password reset for: ${email}`);
 
-  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+  const { error } = await neon.auth.resetPasswordForEmail(email, {
     redirectTo: `${window.location.origin}/login`,
   });
   if (error) {
@@ -189,7 +189,7 @@ export const sendPasswordReset = async (email: string) => {
 export const resetPasswordWithToken = async (token: string, newPassword: string) => {
   console.log('Setting a new password from reset token...');
 
-  const betterAuth = supabase.auth.getBetterAuthInstance();
+  const betterAuth = neon.auth.getBetterAuthInstance();
 
   const { error } = await betterAuth.resetPassword({ token, newPassword });
   if (error) {
