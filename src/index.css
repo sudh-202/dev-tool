@@ -161,3 +161,11 @@
   .font-display { font-family: 'DM Serif Display', Georgia, serif; font-weight: 400; letter-spacing: -0.02em; }
   .dt-dots { background-image: radial-gradient(rgba(11, 20, 36, 0.14) 1.2px, transparent 1.4px); background-size: 22px 22px; }
 }
+
+/* Card actions: always visible on touch, revealed on hover/focus for mouse users. */
+.dt-reveal { opacity: 1; transition: opacity 120ms; }
+@media (hover: hover) {
+  .dt-reveal { opacity: 0; }
+  .group:hover .dt-reveal,
+  .group:focus-within .dt-reveal { opacity: 1; }
+}

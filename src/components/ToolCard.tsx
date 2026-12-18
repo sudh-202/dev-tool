@@ -2,17 +2,21 @@ import { categoryColor } from '@/lib/categoryColors';
 import { ToolDetailDialog } from '@/components/ToolDetailDialog';
 import { useState } from 'react';
 import { Tool } from '@/types';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import {
   Clock, TrendingUp, ExternalLink,
-  Pencil, Trash2, Heart, FolderPlus, Bookmark, BookmarkCheck
+  Pencil, Trash2, Heart, FolderPlus, Bookmark, BookmarkCheck, MoreHorizontal
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger
 } from "@/components/ui/dropdown-menu";
 
@@ -39,200 +43,135 @@ export function ToolCard({ tool, onEdit, onDelete, onTogglePin, onToggleFavorite
     setDetailOpen(true);
   };
   
-  const getFaviconUrl = (url: string) => {
-    try {
-      const domain = new URL(url).hostname;
-      return `https://www.google.com/s2/favicons?domain=${domain}&sz=32`;
-    } catch {
-      return null;
-    }
+  const hostOf = (url: string) => {
+    try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return url; }
   };
+  const hostname = hostOf(tool.url);
+  const faviconUrl = hostname ? `https://www.google.com/s2/favicons?domain=${hostname}&sz=64` : null;
 
   // Pinned + Favorites are merged into a single "saved" concept (the heart).
   const isSaved = tool.isFavorite || tool.isPinned;
-  const faviconUrl = getFaviconUrl(tool.url);
-  const mainCategory = tool.categories?.[0] || tool.category || 'Other';
+  const allCategories = tool.categories?.length ? tool.categories : [tool.category || 'Other'];
+  const mainCategory = allCategories[0];
   const accent = categoryColor(mainCategory);
   const daysSinceLastUsed = tool.lastUsed
     ? Math.floor((new Date().getTime() - new Date(tool.lastUsed).getTime()) / (1000 * 60 * 60 * 24))
     : null;
 
   return (
-    <Card onClick={openDetail} className="group h-full cursor-pointer rounded-2xl bg-card border-border hover:-translate-y-0.5 hover:shadow-[0_14px_30px_-20px_rgba(0,168,232,0.9)] transition-all duration-200 animate-fade-in overflow-hidden">
-      <div className="h-1.5 w-full" style={{ background: accent.bg }} />
-      <CardContent className="p-3 sm:p-4">
-        <div className="flex items-start justify-between mb-1 sm:mb-2">
-          <div className="flex items-center gap-1.5 sm:gap-2 flex-1 min-w-0">
-            {faviconUrl && !imageError ? (
-              <img
-                src={faviconUrl}
-                alt=""
-                className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-white p-1.5 border border-border flex-shrink-0"
-                onError={() => setImageError(true)}
-              />
-            ) : (
-              <div className="w-8 h-8 sm:w-9 sm:h-9 bg-muted rounded-xl flex items-center justify-center flex-shrink-0">
-                <div className="w-2.5 h-2.5 sm:w-3 sm:h-3 bg-muted-foreground/30 rounded-sm" />
-              </div>
-            )}
-            <div className="min-w-0 flex-1">
-              <h3 className="font-semibold text-sm sm:text-[0.95rem] text-foreground truncate transition-colors">
-                {tool.name}
-              </h3>
-              <p className="text-xs font-semibold text-foreground/70 truncate">
-                {tool.isShared && <span className="mr-1.5 rounded-full bg-primary px-1.5 py-px text-[9px] font-bold uppercase tracking-wide text-primary-foreground">Shared</span>}
-                {new URL(tool.url).hostname}
-              </p>
-            </div>
+    <Card
+      onClick={openDetail}
+      style={{ ['--accent' as string]: accent.bg }}
+      className="group relative flex h-full cursor-pointer flex-col rounded-xl border border-border bg-card p-4 shadow-none transition-[border-color,box-shadow] duration-150 hover:border-[var(--accent)] hover:shadow-[0_0_0_1px_var(--accent)] focus-within:border-[var(--accent)]"
+    >
+      <div className="flex items-start gap-3">
+        {faviconUrl && !imageError ? (
+          <img
+            src={faviconUrl}
+            alt=""
+            width={40}
+            height={40}
+            loading="lazy"
+            className="h-10 w-10 shrink-0 rounded-lg border border-border bg-white p-2"
+            onError={() => setImageError(true)}
+          />
+        ) : (
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border bg-muted">
+            <span className="text-sm font-bold text-foreground/60">{tool.name.charAt(0).toUpperCase()}</span>
           </div>
-          <div className="flex gap-1">
-            {onToggleBookmark && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => onToggleBookmark(tool.id)}
-                title={isBookmarked ? "Remove from bookmarks bar" : "Add to bookmarks bar"}
-                className={cn(
-                  "p-0.5 h-auto w-auto",
-                  isBookmarked ? "opacity-100" : "opacity-0 group-hover:opacity-100 transition-opacity"
-                )}
-              >
-                {isBookmarked ? (
-                  <BookmarkCheck className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-foreground" />
-                ) : (
-                  <Bookmark className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-muted-foreground" />
-                )}
-              </Button>
-            )}
+        )}
+        <div className={cn("min-w-0 flex-1", isSaved && "pr-6")}>
+          <h3 className="truncate text-[0.95rem] font-semibold leading-tight text-foreground">{tool.name}</h3>
+          <p className="mt-0.5 truncate text-xs font-medium text-foreground/60">{hostname}</p>
+        </div>
+        <div className={cn("absolute right-2 top-2 flex items-center gap-0.5 rounded-md bg-card/95", !isSaved && !isBookmarked && "dt-reveal")}>
+          {onToggleBookmark && (
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => onToggleFavorite(tool.id)}
-              title={isSaved ? "Remove from favorites" : "Add to favorites"}
-              className={cn(
-                "p-0.5 h-auto w-auto",
-                isSaved ? "opacity-100" : "opacity-0 group-hover:opacity-100 transition-opacity"
-              )}
+              onClick={() => onToggleBookmark(tool.id)}
+              title={isBookmarked ? 'Remove from bookmarks bar' : 'Add to bookmarks bar'}
+              aria-label={isBookmarked ? 'Remove from bookmarks bar' : 'Add to bookmarks bar'}
+              className="h-7 w-7 p-0"
             >
-              <Heart
-                className={cn(
-                  "h-3 w-3 sm:h-3.5 sm:w-3.5",
-                  isSaved ? "text-rose-500 fill-rose-500" : "text-muted-foreground"
-                )}
-              />
+              {isBookmarked ? <BookmarkCheck className="h-4 w-4 text-foreground" aria-hidden="true" /> : <Bookmark className="h-4 w-4 text-foreground/60" aria-hidden="true" />}
             </Button>
-          </div>
+          )}
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => onToggleFavorite(tool.id)}
+            title={isSaved ? 'Remove from favorites' : 'Add to favorites'}
+            aria-label={isSaved ? 'Remove from favorites' : 'Add to favorites'}
+            className="h-7 w-7 p-0"
+          >
+            <Heart className={cn('h-4 w-4', isSaved ? 'fill-rose-500 text-rose-500' : 'text-foreground/60')} aria-hidden="true" />
+          </Button>
         </div>
+      </div>
 
-        {tool.description && (
-          <p className="text-[0.8rem] font-medium leading-snug text-foreground/80 mb-2 line-clamp-2">
-            {tool.description}
-          </p>
-        )}
+      <p className="mt-3 line-clamp-2 min-h-[2.6rem] text-[0.8125rem] font-medium leading-[1.3rem] text-foreground/75">
+        {tool.description || 'No description yet.'}
+      </p>
 
-        <div className="flex flex-wrap items-center gap-1.5 mb-2">
-          {(tool.categories?.length ? tool.categories : [mainCategory]).slice(0, 2).map((c) => {
-            const col = categoryColor(c);
-            return (
-              <span key={c} className="rounded-full px-2 py-0.5 text-[10px] font-bold" style={{ background: col.bg, color: col.fg }}>{c}</span>
-            );
-          })}
-        </div>
-
-        <div className="flex items-center gap-2 mb-1.5 sm:mb-2">
-          {tool.usageCount && tool.usageCount > 0 && (
-            <div className="flex items-center gap-1 text-xs font-semibold text-foreground/70">
-              <TrendingUp className="h-2.5 w-2.5" />
-              {tool.usageCount}
-            </div>
+      <div className="mt-3 flex items-center justify-between gap-2 text-xs">
+        <span className="flex min-w-0 items-center gap-1.5 font-semibold text-foreground">
+          <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: accent.bg }} aria-hidden="true" />
+          <span className="truncate">{mainCategory}</span>
+          {allCategories.length > 1 && <span className="shrink-0 font-medium text-foreground/60">+{allCategories.length - 1}</span>}
+        </span>
+        <span className="flex shrink-0 items-center gap-2 font-medium tabular-nums text-foreground/60">
+          {!!tool.usageCount && (
+            <span className="flex items-center gap-1"><TrendingUp className="h-3 w-3" aria-hidden="true" />{tool.usageCount}</span>
           )}
           {daysSinceLastUsed !== null && (
-            <div className="flex items-center gap-1 text-xs text-muted-foreground">
-              <Clock className="h-2.5 w-2.5" />
-              {daysSinceLastUsed === 0 ? 'Today' : `${daysSinceLastUsed}d ago`}
-            </div>
+            <span className="flex items-center gap-1"><Clock className="h-3 w-3" aria-hidden="true" />{daysSinceLastUsed === 0 ? 'Today' : `${daysSinceLastUsed}d`}</span>
           )}
-        </div>
+        </span>
+      </div>
 
-        {/* Action Buttons - One compact row for all screen sizes */}
-        <div className="flex items-center gap-1">
-          <Button
-            variant="default"
-            size="sm"
-            onClick={() => onToolClick(tool)}
-            style={{ background: accent.bg, color: accent.fg }}
-            className="flex-1 h-7 text-[11px] sm:text-xs px-2 min-w-0 inline-flex items-center justify-center hover:opacity-90"
-          >
-            <ExternalLink className="h-3.5 w-3.5 flex-shrink-0" />
-            <span className="truncate">Visit</span>
-          </Button>
-          
-          {/* Add to Category dropdown */}
-          {onAddToCategory && availableCategories && availableCategories.length > 0 && (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-7 w-7 p-0 shrink-0 hover:bg-accent"
-                  onClick={(e) => {
-                    // Prevent event bubbling that might trigger other actions
-                    e.stopPropagation();
-                  }}
-                >
-                  <FolderPlus className="h-3.5 w-3.5 flex-shrink-0" />
-                  
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="max-h-64 overflow-auto">
-                {availableCategories
-                  .filter(category => !tool.categories.includes(category))
-                  .map(category => (
-                    <DropdownMenuItem
-                      key={category}
-                      onClick={(e) => {
-                        // Prevent event bubbling
-                        e.stopPropagation();
-                        // Add to category with error handling
-                        try {
-                          onAddToCategory(tool.id, category);
-                        } catch (err) {
-                          console.error("Error adding to category:", err);
-                        }
-                      }}
-                    >
-                      {category}
-                    </DropdownMenuItem>
+      <div className="mt-3 flex items-center gap-1 border-t border-border pt-3">
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => onToolClick(tool)}
+          className="h-8 min-w-0 flex-1 rounded-lg border-border bg-transparent text-xs font-semibold text-foreground hover:border-primary hover:bg-primary hover:text-primary-foreground"
+        >
+          <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span className="truncate">Visit site</span>
+        </Button>
+          <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="sm" title="More actions" aria-label="More actions" className="h-8 w-8 shrink-0 p-0 hover:bg-accent">
+              <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-48">
+            <DropdownMenuItem onClick={() => onEdit(tool)}>
+              <Pencil className="mr-2 h-4 w-4" aria-hidden="true" /> Edit
+            </DropdownMenuItem>
+            {onAddToCategory && availableCategories && availableCategories.length > 0 && (
+              <DropdownMenuSub>
+                <DropdownMenuSubTrigger>
+                  <FolderPlus className="mr-2 h-4 w-4" aria-hidden="true" /> Add to category
+                </DropdownMenuSubTrigger>
+                <DropdownMenuSubContent className="max-h-64 overflow-auto">
+                  {availableCategories.filter((c) => !tool.categories.includes(c)).map((c) => (
+                    <DropdownMenuItem key={c} onClick={() => onAddToCategory(tool.id, c)}>{c}</DropdownMenuItem>
                   ))}
-                {availableCategories.filter(category => !tool.categories.includes(category)).length === 0 && (
-                  <DropdownMenuItem disabled>
-                    No more categories available
-                  </DropdownMenuItem>
-                )}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
-          
-          <Button
-            variant="ghost"
-            size="sm"
-            title="Edit" aria-label="Edit" onClick={() => onEdit(tool)}
-            className="h-7 w-7 p-0 shrink-0 hover:bg-accent"
-          >
-            <Pencil className="h-3.5 w-3.5 flex-shrink-0" />
-            
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            title="Delete" aria-label="Delete" onClick={() => onDelete(tool.id)}
-            className="h-7 w-7 p-0 shrink-0 hover:bg-destructive/10 hover:text-destructive"
-          >
-            <Trash2 className="h-3.5 w-3.5 flex-shrink-0" />
-            
-          </Button>
-        </div>
-      </CardContent>
+                  {availableCategories.filter((c) => !tool.categories.includes(c)).length === 0 && (
+                    <DropdownMenuItem disabled>No more categories</DropdownMenuItem>
+                  )}
+                </DropdownMenuSubContent>
+              </DropdownMenuSub>
+            )}
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={() => onDelete(tool.id)} className="text-destructive focus:text-destructive">
+              <Trash2 className="mr-2 h-4 w-4" aria-hidden="true" /> Delete
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
       <ToolDetailDialog tool={tool} open={detailOpen} onOpenChange={setDetailOpen} onVisit={onToolClick} onEdit={onEdit} />
     </Card>
   );

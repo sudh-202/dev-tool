@@ -3,7 +3,6 @@ import { ToolDetailDialog } from '@/components/ToolDetailDialog';
 import { useState } from 'react';
 import { Tool } from '@/types';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { Clock, TrendingUp, ExternalLink, Pencil, Trash2, MoreVertical, Heart, FolderPlus } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent } from '@/components/ui/dropdown-menu';
 
@@ -44,7 +43,7 @@ export function ToolListItem({ tool, onEdit, onDelete, onTogglePin, onToggleFavo
     : null;
 
   return (
-    <div onClick={openDetail} className="group flex cursor-pointer items-center bg-card border border-border hover:border-primary transition-all duration-200 rounded-2xl p-2.5 sm:p-3.5 animate-fade-in border-l-[6px]" style={{ borderLeftColor: categoryColor(tool.categories?.[0] || tool.category).bg }}>
+    <div onClick={openDetail} className="group flex cursor-pointer items-center bg-card border border-border hover:border-primary transition-all duration-200 rounded-xl p-2.5 sm:p-3.5 animate-fade-in">
       <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0">
         {faviconUrl && !imageError ? (
           <img
@@ -63,7 +62,6 @@ export function ToolListItem({ tool, onEdit, onDelete, onTogglePin, onToggleFavo
           <div className="flex items-center">
             <h3 className="font-semibold text-sm sm:text-base text-foreground truncate group-hover:text-primary transition-colors">
               {tool.name}
-{tool.isShared && (<span className="ml-2 align-middle rounded-full bg-primary px-2 py-0.5 text-[10px] font-semibold text-primary-foreground">Shared</span>)}
             </h3>
             {isSaved && (
               <Heart className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-rose-500 fill-rose-500 ml-1 sm:ml-2 flex-shrink-0" />
@@ -72,16 +70,10 @@ export function ToolListItem({ tool, onEdit, onDelete, onTogglePin, onToggleFavo
           
           <div className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm text-foreground/75 font-medium">
             <span className="truncate">{new URL(tool.url).hostname}</span>
-            {tool.categories && tool.categories.length > 0 && (
-              <Badge variant="outline" className="text-xs bg-muted/50 border-0 hidden sm:inline-flex px-1.5 py-0">
-                {tool.categories[0]}
-              </Badge>
-            )}
-            {!tool.categories && tool.category && (
-              <Badge variant="outline" className="text-xs bg-muted/50 border-0 hidden sm:inline-flex px-1.5 py-0">
-                {tool.category}
-              </Badge>
-            )}
+            <span className="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold text-foreground">
+              <span className="h-2 w-2 rounded-full" style={{ background: categoryColor(tool.categories?.[0] || tool.category).bg }} aria-hidden="true" />
+              {tool.categories?.[0] || tool.category || 'Other'}
+            </span>
           </div>
         </div>
         
