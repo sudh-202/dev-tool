@@ -1,346 +1,279 @@
-import { useEffect, useState } from 'react';
-import {
-  loginWithEmail,
-  signUpWithEmail,
-  loginWithGoogle,
-  sendPasswordReset,
-  resetPasswordWithToken,
-  getRememberedEmail,
-  setRememberedEmail,
-  clearRememberedEmail,
-} from '@/services/authService';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Checkbox } from '@/components/ui/checkbox';
-import { toast } from '@/hooks/use-toast';
-import { useNavigate } from 'react-router-dom';
-import { Eye, EyeOff, Loader2 } from 'lucide-react';
-import { Logo } from '@/components/Logo';
+import { useEffect, useRef, useState } from 'react';
+import { SignIn, SignUp, useClerk } from '@clerk/react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import './auth.css';
 
-export default function Login() {
-  const [mode, setMode] = useState<'login' | 'signup' | 'reset'>('login');
-  const [resetToken, setResetToken] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [email, setEmail] = useState(() => getRememberedEmail());
-  const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
-  const [remember, setRemember] = useState(() => !!getRememberedEmail());
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
-  const [signupMsg, setSignupMsg] = useState('');
-  const [googleLoading, setGoogleLoading] = useState(false);
+const TILES = [
+  { name: 'shadcn/ui', meta: 'Components', chip: 'sh', color: '#18181b', style: { left: '0%', top: '8%' }, d: 0 },
+  { name: 'Figma', meta: 'Design', chip: 'Fg', color: '#a259ff', style: { left: '38%', top: '0%' }, d: 1400 },
+  { name: 'Vercel', meta: 'Deploy', chip: 'V', color: '#0a0a0a', style: { left: '12%', top: '52%' }, d: 2800 },
+  { name: 'Claude', meta: 'AI', chip: 'Cl', color: '#d97757', style: { left: '52%', top: '46%' }, d: 4200 },
+  { name: 'Neon', meta: 'Database', chip: 'N', color: '#12b886', style: { left: '70%', top: '10%' }, d: 5600 },
+];
+
+const PROPS_SIGN_IN = [
+  'Every tool, one search away',
+  'Pinned favourites and usage tracking',
+  'Edit everything in a spreadsheet view',
+  'A design library Claude can pick from',
+];
+const PROPS_SIGN_UP = [
+  'Free to start, no card needed',
+  'Import your bookmarks in seconds',
+  'Syncs across web, Mac and phone',
+  'Claude finds the right UI library for you',
+];
+
+const HEADLINES = {
+  signin: [['Welcome', 'light'], ['back,', 'light'], ['builder.', 'accent']],
+  signup: [['Build', 'light'], ['your own', 'light'], ['toolbox.', 'accent']],
+} as const;
+
+declare global {
+  interface Window {
+    devtools?: { isApp: boolean; signInWithBrowser: (url: string) => void; openExternal: (url: string) => void };
+  }
+}
+const IN_APP = typeof window !== 'undefined' && !!window.devtools?.isApp;
+const NATIVE_REDIRECT = 'devtools://oauth-callback';
+
+const clerkAppearance = {
+  variables: {
+    colorPrimary: '#00a8e8',
+    colorBackground: 'transparent',
+    colorText: '#f5f7fb',
+    colorTextSecondary: '#a9e2ff',
+    colorInputBackground: '#131e33',
+    colorInputText: '#ffffff',
+    colorTextOnPrimaryBackground: '#04121c',
+    colorNeutral: '#ffffff',
+    colorDanger: '#ffffff',
+    colorSuccess: '#a9e2ff',
+    borderRadius: '1rem',
+    fontFamily: "'Kantumruy Pro', Inter, system-ui, sans-serif",
+  },
+  elements: {
+    rootBox: 'w-full',
+    ...(IN_APP ? { socialButtonsRoot: '!hidden', dividerRow: '!hidden' } : {}),
+    cardBox: 'w-full shadow-none !rounded-none !overflow-visible',
+    card: 'w-full shadow-none border-0 bg-transparent p-0 !rounded-none',
+    header: '!hidden',
+    socialButtonsBlockButton: '!rounded-full !h-12 !border !border-[#1b2842] !bg-[#131e33] hover:!bg-[#1b2842] !text-white transition-colors',
+    socialButtonsBlockButtonText: '!text-white !font-medium',
+    dividerLine: '!bg-[#1b2842]',
+    dividerText: '!text-[#a9e2ff]',
+    formFieldInput: '!rounded-full !h-12 !border !border-[#1b2842] !bg-[#131e33] !text-white placeholder:!text-white/40 focus:!border-[#00a8e8] focus:!ring-2 focus:!ring-[#00a8e8]/25',
+    formButtonPrimary: '!rounded-full !h-12 !bg-[#00a8e8] !text-[#04121c] !font-semibold hover:!bg-[#19b8f5] !shadow-none !normal-case',
+    formFieldLabel: '!text-[#a9e2ff] !text-[0.8rem] !font-medium',
+    formFieldInputShowPasswordButton: '!text-[#a9e2ff]',
+    otpCodeFieldInput: '!rounded-2xl !h-14 !w-12 !border !border-[#1b2842] !bg-[#131e33] !text-white !text-xl focus:!border-[#00a8e8]',
+    formResendCodeLink: '!text-[#00a8e8]',
+    footerActionText: '!text-[#a9e2ff]',
+    footerActionLink: '!text-[#00a8e8] hover:!text-[#19b8f5]',
+    footer: '!bg-none !bg-transparent',
+    footerAction: '!bg-transparent',
+    footerPages: '!bg-transparent',
+    identityPreviewText: '!text-white',
+    identityPreviewEditButton: '!text-[#00a8e8]',
+    formFieldAction: '!text-[#a9e2ff] hover:!text-white',
+    alertText: '!text-white',
+  },
+};
+
+/**
+ * Inside the native apps Google refuses embedded web views, so the app opens Google in the system browser
+ * session (window.devtools.signInWithBrowser). It returns here through a `devtools-oauth` event carrying
+ * Clerk's rotating_token_nonce, and the sign-in finishes in this page's own Clerk client.
+ * A new Google user comes back "transferable" and becomes a sign-up. See apps/README.md.
+ */
+function NativeGoogleButton() {
+  const clerk = useClerk();
+  const isLoaded = !!clerk.loaded;
   const navigate = useNavigate();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
 
-  // A failed OAuth round trip comes back here as ?error=... — show it instead of
-  // silently landing the user back on an empty login form.
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-
-    // Arriving from the password-reset email: ?token=... is what authorises a new password.
-    const token = params.get('token');
-    if (token) {
-      setResetToken(token);
-      setMode('reset');
-      params.delete('token');
-      const rest = params.toString();
-      window.history.replaceState({}, '', `${window.location.pathname}${rest ? `?${rest}` : ''}`);
-      return;
-    }
-
-    const oauthError = params.get('error');
-    if (!oauthError) return;
-
-    const description = params.get('error_description');
-    console.error('OAuth sign-in failed:', oauthError, description ?? '');
-    setError(
-      oauthError === 'account_not_linked'
-        ? 'This email already has a password account, so Google sign-in is blocked for it. Sign in with your password — use Forgot Password if you need to set a new one.'
-        : description || `Google sign-in failed: ${oauthError}`
-    );
-
-    params.delete('error');
-    params.delete('error_description');
-    const query = params.toString();
-    window.history.replaceState({}, '', `${window.location.pathname}${query ? `?${query}` : ''}`);
-  }, []);
-
-  const handleGoogle = async () => {
-    setGoogleLoading(true);
-    setError('');
-    setSignupMsg('');
-
-    try {
-      await loginWithGoogle();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Google sign-in failed');
-      setGoogleLoading(false);
-    }
-  };
-
-  const handleForgotPassword = async () => {
-    if (!email) {
-      setError('Enter your email above first, then click Forgot Password.');
-      return;
-    }
-
-    setError('');
-
-    try {
-      await sendPasswordReset(email);
-      setSignupMsg(`Password reset link sent to ${email}. Check your inbox.`);
-      toast({ title: 'Reset link sent', description: 'Check your email to set a new password.' });
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not send the reset email');
-    }
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
-    setError('');
-    setSignupMsg('');
-
-    try {
-      if (mode === 'reset') {
-        if (password !== confirmPassword) throw new Error('The two passwords do not match');
-        await resetPasswordWithToken(resetToken, password);
-        setMode('login');
-        setResetToken('');
-        setPassword('');
-        setConfirmPassword('');
-        setSignupMsg('Password updated. Sign in with your new password.');
-        toast({ title: 'Password updated', description: 'Sign in with your new password.' });
-      } else if (mode === 'login') {
-        await loginWithEmail(email, password, remember);
-        if (remember) setRememberedEmail(email);
-        else clearRememberedEmail();
-        toast({ title: 'Welcome back!' });
-        navigate('/');
-      } else {
-        await signUpWithEmail(email, password);
-        setSignupMsg('Account created! Check your email to confirm.');
-        toast({ title: 'Sign up successful', description: 'Check your email to confirm.' });
+    const onOAuth = async (e: Event) => {
+      const detail = (e as CustomEvent<{ params?: Record<string, string>; cancelled?: boolean }>).detail;
+      if (detail?.cancelled) { setBusy(false); return; }
+      const nonce = detail?.params?.rotating_token_nonce;
+      const signIn = clerk.client?.signIn;
+      if (!signIn || !nonce) { setBusy(false); setError('Google sign-in did not finish. Try again.'); return; }
+      try {
+        const res = await signIn.reload({ rotatingTokenNonce: nonce });
+        if (res.status === 'complete' && res.createdSessionId) {
+          await clerk.setActive({ session: res.createdSessionId });
+          navigate('/');
+          return;
+        }
+        if (res.firstFactorVerification.status === 'transferable' && clerk.client) {
+          const su = await clerk.client.signUp.create({ transfer: true });
+          if (su.status === 'complete' && su.createdSessionId) {
+            await clerk.setActive({ session: su.createdSessionId });
+            navigate('/');
+            return;
+          }
+        }
+        setError('Google sign-in needs another step. Use email instead.');
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Google sign-in failed.');
+      } finally {
+        setBusy(false);
       }
+    };
+    window.addEventListener('devtools-oauth', onOAuth);
+    return () => window.removeEventListener('devtools-oauth', onOAuth);
+  }, [clerk, navigate]);
+
+  const start = async () => {
+    const signIn = clerk.client?.signIn;
+    if (!isLoaded || !signIn) return;
+    setError('');
+    setBusy(true);
+    try {
+      const si = await signIn.create({ strategy: 'oauth_google', redirectUrl: NATIVE_REDIRECT });
+      const url = si.firstFactorVerification.externalVerificationRedirectURL;
+      if (!url) throw new Error('Google is not enabled for this app.');
+      window.devtools?.signInWithBrowser(url.toString());
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Something went wrong');
-    } finally {
-      setLoading(false);
+      setBusy(false);
+      setError(err instanceof Error ? err.message : 'Could not start Google sign-in.');
     }
   };
 
   return (
-    <div className="min-h-screen bg-black flex items-center justify-center p-4">
-      <div className="w-full max-w-5xl bg-white rounded-3xl overflow-hidden shadow-2xl flex flex-col lg:flex-row min-h-[600px]">
+    <div className="space-y-2">
+      <button type="button" className="auth-google" disabled={busy || !isLoaded} onClick={() => void start()}>
+        <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+          <path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z" />
+          <path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.4-4.8 7.1l7.6 5.9c4.4-4.1 7-10.1 7-17.5z" />
+          <path fill="#FBBC05" d="M10.5 28.7a14.5 14.5 0 0 1 0-9.4l-7.9-6.1a24 24 0 0 0 0 21.6l7.9-6.1z" />
+          <path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z" />
+        </svg>
+        {busy ? 'Waiting for Google…' : 'Continue with Google'}
+      </button>
+      {error && <p className="text-xs text-white">{error}</p>}
+      <div className="flex items-center gap-3 pt-1 text-xs text-[#a9e2ff]"><span className="h-px flex-1 bg-[#1b2842]" />or<span className="h-px flex-1 bg-[#1b2842]" /></div>
+    </div>
+  );
+}
 
-        {/* ── Left panel – decorative ── */}
-        <div
-          className="relative lg:w-[55%] min-h-[280px] lg:min-h-full flex flex-col justify-end p-8 lg:p-12"
-          style={{
-            background: 'linear-gradient(135deg, #0d0d0d 0%, #1a0533 30%, #2d0057 50%, #8b1a8b 70%, #e91e8c 85%, #ff6b35 100%)',
-          }}
-        >
-          {/* Overlay shimmer */}
-          <div
-            className="absolute inset-0 opacity-60"
-            style={{
-              background:
-                'radial-gradient(ellipse at 60% 40%, rgba(233,30,140,0.5) 0%, transparent 60%), radial-gradient(ellipse at 20% 80%, rgba(45,0,87,0.8) 0%, transparent 50%), radial-gradient(ellipse at 80% 10%, rgba(255,107,53,0.4) 0%, transparent 50%)',
-            }}
-          />
+export default function Login() {
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const isSignUp = pathname.startsWith('/login/sign-up');
+  const mode = isSignUp ? 'signup' : 'signin';
 
-          {/* Quote tag */}
-          <div className="relative z-10 mb-auto">
-            <div className="flex items-center gap-3 mb-1">
-              <span className="text-white/60 text-xs tracking-[0.25em] uppercase font-medium">
-                A Wise Quote
+  const rootRef = useRef<HTMLDivElement>(null);
+  const props = isSignUp ? PROPS_SIGN_UP : PROPS_SIGN_IN;
+  const [propIndex, setPropIndex] = useState(0);
+
+  useEffect(() => {
+    setPropIndex(0);
+    const id = window.setInterval(() => setPropIndex((i) => (i + 1) % props.length), 3200);
+    return () => window.clearInterval(id);
+  }, [props]);
+
+  const goto = (signUp: boolean) => navigate(signUp ? '/login/sign-up' : '/login');
+
+  return (
+    <div ref={rootRef} className="auth-page">
+      <div className="auth-dots" aria-hidden="true" />
+
+      {/* ── Left: brand stage ── */}
+      <section className="auth-stage">
+        <div className="auth-scan" aria-hidden="true">
+          <svg viewBox="0 0 100 100">
+            <path className="corner" d="M6 28V10a4 4 0 0 1 4-4h18M72 6h18a4 4 0 0 1 4 4v18M94 72v18a4 4 0 0 1-4 4H72M28 94H10a4 4 0 0 1-4-4V72" />
+            <path className="ring" d="M30 62c0-14 8-26 20-26s20 12 20 26M38 70c-2-6-3-10-3-15a15 15 0 0 1 30 0c0 9 1 14 5 20M50 72c-1-6-1-10-1-16a1 1 0 0 1 2 0c0 8 3 14 7 20M43 76c-3-5-4-12-4-20" />
+          </svg>
+          <span className="beam" />
+        </div>
+        <div className="auth-wordmark auth-serif" aria-hidden="true">tools</div>
+
+        <div className="auth-brand">
+          <svg viewBox="0 0 42 41" width="30" height="30" aria-hidden="true">
+            <path d="M26.461 12.3052C24.8165 11.2064 22.8831 10.6199 20.9053 10.6199V0.619934C24.8609 0.619934 28.7277 1.79291 32.0167 3.99054C35.3056 6.18817 37.8691 9.31174 39.3829 12.9663C40.8966 16.6208 41.2927 20.6421 40.521 24.5217C39.7493 28.4014 37.8444 31.965 35.0474 34.7621C32.2503 37.5591 28.6867 39.4639 24.8071 40.2356C20.9275 41.0073 16.9061 40.6113 13.2516 39.0975C9.59708 37.5838 6.47351 35.0203 4.27588 31.7313C2.07825 28.4423 0.905273 24.5756 0.905273 20.6199H10.9053C10.9053 22.5977 11.4918 24.5311 12.5906 26.1756C13.6894 27.8201 15.2512 29.1018 17.0784 29.8587C18.9057 30.6156 20.9164 30.8136 22.8562 30.4278C24.796 30.0419 26.5778 29.0895 27.9763 27.691C29.3749 26.2925 30.3273 24.5106 30.7131 22.5708C31.099 20.631 30.9009 18.6204 30.1441 16.7931C29.3872 14.9658 28.1055 13.404 26.461 12.3052Z" fill="currentColor" fillRule="evenodd" />
+            <path d="M10.9053 0.619965C10.9053 1.93318 10.6466 3.23354 10.1441 4.4468C9.64153 5.66006 8.90493 6.76245 7.97635 7.69103C7.04776 8.61962 5.94537 9.35621 4.73211 9.85876C3.51886 10.3613 2.2185 10.62 0.905279 10.62L0.905273 20.6199C3.53171 20.6199 6.13244 20.1026 8.55895 19.0976C10.9855 18.0925 13.1902 16.6193 15.0474 14.7621C16.9046 12.9049 18.3778 10.7001 19.3829 8.27363C20.388 5.84712 20.9053 3.24637 20.9053 0.619934L10.9053 0.619965Z" fill="currentColor" fillRule="evenodd" />
+          </svg>
+          DevTools
+        </div>
+
+        <div className="space-y-6">
+          <h1 className="auth-headline" key={mode}>
+            {HEADLINES[mode].map(([word, kind], i) => (
+              <span key={word} className={`auth-word ${kind}`} style={{ ['--i' as string]: i }}>
+                {word}
               </span>
-              <div className="flex-1 h-px bg-white/30 max-w-[60px]" />
-            </div>
-          </div>
-
-          {/* Bottom text */}
-          <div className="relative z-10 mt-auto">
-            <h2 className="text-white text-4xl lg:text-5xl font-serif font-bold leading-tight mb-4">
-              Get Everything<br />You Want
-            </h2>
-            <p className="text-white/60 text-sm leading-relaxed max-w-xs">
-              You can get everything you want if you work hard, trust the process, and stick to the plan.
-            </p>
-          </div>
-        </div>
-
-        {/* ── Right panel – form ── */}
-        <div className="flex-1 flex flex-col items-center justify-center px-8 py-10 lg:px-12 lg:py-12">
-
-          {/* Logo */}
-          <div className="mb-10">
-            <Logo />
-          </div>
-
-          {/* Heading */}
-          <div className="w-full max-w-sm text-center mb-8">
-            <h1 className="text-3xl font-serif font-bold text-gray-900 mb-2">
-              {mode === 'login' ? 'Welcome Back' : mode === 'reset' ? 'Set a New Password' : 'Create Account'}
-            </h1>
-            <p className="text-sm text-gray-500">
-              {mode === 'login'
-                ? 'Enter your email and password to access your account'
-                : mode === 'reset'
-                ? 'Choose a new password for your account'
-                : 'Fill in the details below to get started'}
-            </p>
-          </div>
-
-          {/* Form */}
-          <form onSubmit={handleSubmit} className="w-full max-w-sm space-y-4">
-            {/* Error / success message */}
-            {error && (
-              <div className="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">
-                {error}
-              </div>
-            )}
-            {signupMsg && (
-              <div className="rounded-lg bg-green-50 border border-green-200 px-4 py-3 text-sm text-green-700">
-                {signupMsg}
-              </div>
-            )}
-
-            {/* Email */}
-            {mode !== 'reset' && (
-              <div className="space-y-1.5">
-                <Label htmlFor="email" className="text-sm font-medium text-gray-700">Email</Label>
-                <Input
-                  id="email"
-                  type="email"
-                  placeholder="Enter your email"
-                  value={email}
-                  onChange={e => setEmail(e.target.value)}
-                  autoComplete="username"
-                  required
-                  className="h-12 rounded-xl bg-gray-50 border-gray-200 placeholder:text-gray-400 focus:bg-white transition-colors"
-                />
-              </div>
-            )}
-
-            {/* Password */}
-            <div className="space-y-1.5">
-              <Label htmlFor="password" className="text-sm font-medium text-gray-700">
-                {mode === 'reset' ? 'New Password' : 'Password'}
-              </Label>
-              <div className="relative">
-                <Input
-                  id="password"
-                  type={showPassword ? 'text' : 'password'}
-                  placeholder="Enter your password"
-                  value={password}
-                  onChange={e => setPassword(e.target.value)}
-                  autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                  required
-                  className="h-12 rounded-xl bg-gray-50 border-gray-200 placeholder:text-gray-400 focus:bg-white transition-colors pr-12"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(s => !s)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
-                  tabIndex={-1}
-                >
-                  {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-                </button>
-              </div>
-            </div>
-
-            {/* Confirm new password (reset only) */}
-            {mode === 'reset' && (
-              <div className="space-y-1.5">
-                <Label htmlFor="confirmPassword" className="text-sm font-medium text-gray-700">
-                  Confirm New Password
-                </Label>
-                <Input
-                  id="confirmPassword"
-                  type={showPassword ? 'text' : 'password'}
-                  placeholder="Re-enter your new password"
-                  value={confirmPassword}
-                  onChange={e => setConfirmPassword(e.target.value)}
-                  required
-                  className="h-12 rounded-xl bg-gray-50 border-gray-200 placeholder:text-gray-400 focus:bg-white transition-colors"
-                />
-              </div>
-            )}
-
-            {/* Remember + Forgot (login only) */}
-            {mode === 'login' && (
-              <div className="flex items-center justify-between">
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <Checkbox
-                    id="remember"
-                    checked={remember}
-                    onCheckedChange={v => setRemember(v === true)}
-                    className="rounded-[4px]"
-                  />
-                  <span className="text-sm text-gray-600 select-none">Remember me</span>
-                </label>
-                <button
-                  type="button"
-                  onClick={handleForgotPassword}
-                  className="text-sm text-gray-700 hover:text-black font-medium transition-colors"
-                >
-                  Forgot Password
-                </button>
-              </div>
-            )}
-
-            {/* Submit */}
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full h-12 rounded-xl bg-black text-white font-semibold text-sm hover:bg-gray-900 active:scale-[0.98] transition-all flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed mt-2"
-            >
-              {loading && <Loader2 className="w-4 h-4 animate-spin" />}
-              {mode === 'login' ? 'Sign In' : mode === 'reset' ? 'Update Password' : 'Create Account'}
-            </button>
-
-            {/* Divider */}
-            {mode !== 'reset' && (
-              <div className="relative flex items-center gap-3">
-                <div className="flex-1 h-px bg-gray-200" />
-                <span className="text-xs text-gray-400">or</span>
-                <div className="flex-1 h-px bg-gray-200" />
-              </div>
-            )}
-
-            {/* Google */}
-            {mode !== 'reset' && (
-            <button
-              type="button"
-              onClick={handleGoogle}
-              disabled={googleLoading}
-              className="w-full h-12 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 active:scale-[0.98] transition-all flex items-center justify-center gap-3 text-sm font-medium text-gray-700 disabled:opacity-60 disabled:cursor-not-allowed"
-            >
-              {googleLoading && <Loader2 className="w-4 h-4 animate-spin" />}
-              <svg className="w-5 h-5" viewBox="0 0 24 24">
-                <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
-                <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
-                <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
-                <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
-              </svg>
-              Sign In with Google
-            </button>
-            )}
-          </form>
-
-          {/* Toggle mode */}
-          <p className="mt-8 text-sm text-gray-500" hidden={mode === 'reset'}>
-            {mode === 'login' ? "Don't have an account? " : 'Already have an account? '}
-            <button
-              type="button"
-              onClick={() => { setMode(m => m === 'login' ? 'signup' : 'login'); setError(''); setSignupMsg(''); }}
-              className="font-bold text-gray-900 hover:underline"
-            >
-              {mode === 'login' ? 'Sign Up' : 'Sign In'}
-            </button>
+            ))}
+          </h1>
+          <p className="auth-sub">
+            Keep every developer tool, doc and design source in one place, then hand the right ones to Claude.
           </p>
+          <div className="h-6" aria-live="polite">
+            <div className="auth-prop" key={`${mode}-${propIndex}`}>
+              <span className="dot" />
+              {props[propIndex]}
+            </div>
+          </div>
         </div>
-      </div>
+
+        <div className="auth-tiles" aria-hidden="true">
+          {TILES.map((t) => (
+            <div key={t.name} className="auth-tile" style={{ ...t.style, ['--d' as string]: t.d }}>
+              <span className="chip">{t.chip}</span>
+              <span>
+                <div className="name">{t.name}</div>
+                <div className="meta">{t.meta}</div>
+              </span>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* ── Right: form ── */}
+      <section className="auth-formside">
+        <div className="auth-mobile-hero" aria-hidden="true">
+          <div className="auth-serif">dev<span>tools</span></div>
+        </div>
+        <div className="auth-card">
+          <div className="auth-stagger space-y-5">
+
+            <div style={{ ['--s' as string]: 1 }} className="auth-tabs" role="tablist" aria-label="Sign in or create account">
+              <span className={`auth-pill ${isSignUp ? 'right' : ''}`} />
+              <button type="button" role="tab" aria-selected={!isSignUp} onClick={() => goto(false)}>Sign in</button>
+              <button type="button" role="tab" aria-selected={isSignUp} onClick={() => goto(true)}>Create account</button>
+            </div>
+
+            <div style={{ ['--s' as string]: 2 }}>
+              <h2 className="auth-heading">
+                {isSignUp ? (
+                  <>
+                    <span className="light">Create your</span> <span className="strong">account</span>
+                  </>
+                ) : (
+                  <>
+                    <span className="light">Welcome</span> <span className="strong">back,</span> <span className="light">builder</span>
+                  </>
+                )}
+              </h2>
+              <p className="mt-1.5 text-sm text-white/55">
+                {isSignUp ? 'Your tools hit different when Claude can find them.' : 'Sign in to keep building your toolbox.'}
+              </p>
+            </div>
+
+            <div style={{ ['--s' as string]: 3 }} className="space-y-4">
+              {IN_APP && <NativeGoogleButton />}
+              {isSignUp ? (
+                <SignUp routing="path" path="/login/sign-up" signInUrl="/login" fallbackRedirectUrl="/" appearance={clerkAppearance} />
+              ) : (
+                <SignIn routing="path" path="/login" signUpUrl="/login/sign-up" fallbackRedirectUrl="/" appearance={clerkAppearance} />
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

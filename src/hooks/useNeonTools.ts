@@ -16,141 +16,88 @@ import {
 } from '@/services/neonService';
 import { useLocalStorage } from './useLocalStorage';
 import { toast } from '@/hooks/use-toast';
-import { isLoggedIn } from '@/services/authService';
+import { useAuth } from '@clerk/react';
+import { getPublicTools, mergeTools, isSharedId } from '@/services/publicToolsService';
 import { neon } from '@/integrations/neon/client';
 
 export function useNeonTools() {
   const [tools, setTools] = useState<Tool[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
-  const [authChecked, setAuthChecked] = useState(false);
   const [isNeonConnected, setIsNeonConnected] = useState(false);
   
   // Keep tools in localStorage as a fallback/cache
   const [cachedTools, setCachedTools] = useLocalStorage<Tool[]>('dev-dashboard-tools-cache', []);
 
-  // Check authentication first
-  useEffect(() => {
-    async function checkAuth() {
-      try {
-        const loggedIn = await isLoggedIn();
-        console.log('Authentication status checked:', loggedIn);
-        setAuthChecked(true);
-        
-        // Also check Neon connection
-        const neonAvailable = await checkNeonAvailability();
-        setIsNeonConnected(neonAvailable);
-        console.log('Neon connection status:', neonAvailable);
-      } catch (err) {
-        console.error('Failed to check authentication status:', err);
-        setAuthChecked(true); // Proceed anyway
-        setIsNeonConnected(false);
-      }
-    }
-    
-    checkAuth();
-  }, []);
+  const { isLoaded, isSignedIn, userId } = useAuth();
+  const signedIn = !!isSignedIn;
 
-  // Load tools from Neon on mount and when auth state changes
+  // Own tools (signed in only) merged with the shared catalog everyone can see.
   useEffect(() => {
-    if (!authChecked) return; // Wait for auth check
-    
+    if (!isLoaded) return;
+    let cancelled = false;
+
     async function loadTools() {
-      console.log("Attempting to load tools from Neon...");
       try {
         setLoading(true);
-        
-        // Debug authentication
-        console.log("Getting user ID for loading tools...");
-        const userId = localStorage.getItem('sb-mijwhvxjzomypzhypgtc-auth-token') 
-          ? JSON.parse(localStorage.getItem('sb-mijwhvxjzomypzhypgtc-auth-token') || '{}')?.user?.id 
-          : 'anonymous';
-        console.log("Current user ID:", userId);
-        
-        // Check and fix categories column if needed
-        if (isNeonConnected) {
-          console.log("Checking and fixing categories column if needed...");
-          await checkAndFixCategoriesColumn();
-        }
-        
-        // Try to get tools for current user
-        let neonTools = await getAllTools();
-        console.log(`Initially found ${neonTools.length} tools for current user`);
-        
-        // If no tools found, try to recover tools from previous sessions
-        if (neonTools.length === 0 && isNeonConnected) {
-          console.log("No tools found for current user, attempting to recover tools from previous sessions...");
-          const recovered = await recoverTools();
-          if (recovered) {
-            console.log("Successfully recovered tools from previous sessions, reloading...");
-            neonTools = await getAllTools();
-            console.log(`After recovery, found ${neonTools.length} tools`);
-            
-            // Show recovery message
-            toast({
-              title: "Tools recovered",
-              description: "Your previous tools have been successfully restored.",
-              variant: "default"
-            });
+        setError(null);
+
+        let ownTools: Tool[] = [];
+        if (signedIn) {
+          const neonAvailable = await checkNeonAvailability();
+          if (cancelled) return;
+          setIsNeonConnected(neonAvailable);
+
+          if (neonAvailable) await checkAndFixCategoriesColumn();
+          ownTools = await getAllTools();
+
+          // Nothing under this account: try to recover tools saved under an older id.
+          if (ownTools.length === 0 && neonAvailable) {
+            const recovered = await recoverTools();
+            if (recovered) {
+              ownTools = await getAllTools();
+              toast({ title: "Tools recovered", description: "Your previous tools have been restored." });
+            }
           }
-        }
-        
-        console.log("Final tools loaded from Neon:", neonTools);
-        
-        setTools(neonTools);
-        // Update the cache with the latest data
-        setCachedTools(neonTools);
-        
-        // Show success toast
-        if (neonTools.length > 0) {
-          toast({
-            title: "Tools loaded",
-            description: `${neonTools.length} tools loaded successfully`,
-          });
         } else {
-          console.log("No tools found in Neon database");
-          toast({
-            title: "No tools found",
-            description: "Your tools dashboard is empty. Add some tools to get started!",
-          });
+          setIsNeonConnected(false);
         }
+
+        const shared = await getPublicTools();
+        if (cancelled) return;
+
+        setTools(mergeTools(ownTools, shared));
+        setCachedTools(ownTools);
       } catch (err) {
-        console.error('Failed to load tools from Neon:', err);
-        
-        // Get more detailed error information
-        if (err instanceof Error) {
-          console.error('Error details:', err.message);
-          console.error('Error stack:', err.stack);
-        }
-        
+        console.error('Failed to load tools:', err);
+        if (cancelled) return;
         setError(err instanceof Error ? err : new Error('Failed to load tools'));
-        
-        // Show error toast
         toast({
           title: "Error loading tools",
-          description: err instanceof Error 
-            ? `${err.message}. Check the console for more details.` 
-            : "Failed to load tools from Neon",
+          description: err instanceof Error ? err.message : "Failed to load tools",
           variant: "destructive",
         });
-        
-        // If there's an error, try to use cached tools
-        if (cachedTools.length > 0) {
-          console.log("Using cached tools instead:", cachedTools);
-          setTools(cachedTools);
-          
-          toast({
-            title: "Using cached tools",
-            description: `${cachedTools.length} tools loaded from local cache`,
-          });
-        }
+        if (cachedTools.length > 0) setTools(cachedTools);
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     }
 
     loadTools();
-  }, [authChecked]); // Only run when authChecked changes
+    return () => { cancelled = true; };
+  }, [isLoaded, signedIn, userId]);
+
+  // Shared tools are read-only. Saving one (pin / favourite / edit) copies it into the user's own
+  // tools; signed-out visitors are asked to sign in first.
+  const requireSignIn = () => {
+    toast({ title: "Sign in to save tools", description: "Create a free account to keep your own list." });
+  };
+  const saveCopyOfShared = async (tool: Tool, patch: Partial<Tool> = {}) => {
+    if (!signedIn) { requireSignIn(); return undefined; }
+    const { id: _id, createdAt: _c, updatedAt: _u, isShared: _s, ...rest } = tool;
+    void _id; void _c; void _u; void _s;
+    return addTool({ ...rest, ...patch, isPinned: patch.isPinned ?? tool.isPinned, isFavorite: patch.isFavorite ?? tool.isFavorite });
+  };
 
   // Add a new tool
   const addTool = useCallback(async (tool: Omit<Tool, 'id' | 'createdAt' | 'updatedAt'>) => {
@@ -512,21 +459,54 @@ export function useNeonTools() {
     tools,
     loading,
     error,
-    addTool,
-    addMultipleTools,
-    updateTool: updateToolData,
-    removeTool,
-    togglePin,
-    toggleFavorite,
-    addToolToCategory,
-    removeToolFromCategory,
-    trackToolUsage,
+    addTool: async (tool: Omit<Tool, 'id' | 'createdAt' | 'updatedAt'>) => {
+      if (!signedIn) { requireSignIn(); return undefined as unknown as Tool; }
+      return addTool(tool);
+    },
+    addMultipleTools: async (newTools: Array<Omit<Tool, 'id' | 'createdAt' | 'updatedAt'>>) => {
+      if (!signedIn) { requireSignIn(); return []; }
+      return addMultipleTools(newTools);
+    },
+    updateTool: async (tool: Tool) => {
+      if (isSharedId(tool.id)) return (await saveCopyOfShared(tool)) as Tool;
+      return updateToolData(tool);
+    },
+    removeTool: async (id: string) => {
+      if (isSharedId(id)) {
+        toast({ title: "Shared tool", description: "This tool comes from the shared catalog. Save it to your tools to manage your own copy." });
+        return;
+      }
+      return removeTool(id);
+    },
+    togglePin: async (id: string) => {
+      const shared = tools.find(t => t.id === id && isSharedId(id));
+      if (shared) { await saveCopyOfShared(shared, { isPinned: true }); return; }
+      return togglePin(id);
+    },
+    toggleFavorite: async (id: string) => {
+      const shared = tools.find(t => t.id === id && isSharedId(id));
+      if (shared) { await saveCopyOfShared(shared, { isFavorite: true, isPinned: true }); return; }
+      return toggleFavorite(id);
+    },
+    addToolToCategory: async (toolId: string, category: string) => {
+      if (isSharedId(toolId)) { toast({ title: "Shared tool", description: "Save it to your tools first to change its categories." }); return; }
+      return addToolToCategory(toolId, category);
+    },
+    removeToolFromCategory: async (toolId: string, category: string) => {
+      if (isSharedId(toolId)) return;
+      return removeToolFromCategory(toolId, category);
+    },
+    trackToolUsage: async (id: string) => {
+      if (isSharedId(id)) return;
+      return trackToolUsage(id);
+    },
     refreshTools: async () => {
       try {
         setLoading(true);
-        const neonTools = await getAllTools();
-        setTools(neonTools);
-        setCachedTools(neonTools);
+        const own = signedIn ? await getAllTools() : [];
+        const merged = mergeTools(own, await getPublicTools());
+        setTools(merged);
+        setCachedTools(own);
         setLoading(false);
       } catch (err) {
         console.error('Failed to refresh tools:', err);

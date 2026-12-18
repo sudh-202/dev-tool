@@ -16,6 +16,10 @@ export interface Tool {
   notes?: string;
   lastUsed?: Date;
   usageCount?: number;
+  /** Comes from the shared catalog (visible to everyone, read-only unless you own it). */
+  isShared?: boolean;
+  /** Owner only: this tool also exists in the shared catalog. */
+  isPublished?: boolean;
 }
 
 export interface Category {

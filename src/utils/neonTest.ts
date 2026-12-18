@@ -1,16 +1,12 @@
 import { neon } from '@/integrations/neon/client';
+import { isLoggedIn } from '@/services/authService';
 
 export async function testNeonConnection() {
   console.log('Testing Neon DB connection...');
 
   try {
-    // 1. Check auth service
-    const { data: authData, error: authError } = await neon.auth.getSession();
-    if (authError) {
-      console.error('Auth service error:', authError);
-    } else {
-      console.log('Auth session exists:', !!(authData as { session?: unknown })?.session);
-    }
+    // 1. Check Clerk session (the Data API needs its token)
+    const authError = (await isLoggedIn()) ? null : new Error('Not signed in');
 
     // 2. Check if the tools table is reachable
     const { error: dbError } = await neon.from('tools').select('id').limit(1);

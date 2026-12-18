@@ -150,6 +150,30 @@ The app supports multiple AI providers for generating tool descriptions, tags, a
 
 See [README_SUPABASE_SETUP.md](./README_SUPABASE_SETUP.md) for detailed instructions on setting up Supabase for your project.
 
+## Sign-in (Clerk)
+
+Auth is handled by [Clerk](https://clerk.com). Set `VITE_CLERK_PUBLISHABLE_KEY` (see `.env.example`) locally and in the Vercel project settings. Neon is only the database: the app sends the Clerk session token to the Neon Data API, so in the Neon console set the Data API authentication provider to Clerk (JWKS from your Clerk instance). The first time a browser that used the old Neon Auth signs in with Clerk, its tools and settings are moved to the new user id.
+
+## Shared tools (visible without signing in)
+
+Anyone can open the app and browse the shared catalog; creating an account lets them keep their own tools on top of it. The catalog lives in the `public_tools` table (no email, API key or notes columns). Run `neon-public-tools.sql` once in the Neon SQL editor after filling in the two placeholders; it also publishes your current tools and moves your old Neon Auth account's data to your Clerk account. Set `VITE_OWNER_USER_ID` to your Clerk user id (Settings shows it) to get the owner-only **Public** column in the Tools Sheet.
+
+### Google sign-in inside the native apps
+
+`src/pages/Login.tsx` detects `window.devtools.isApp` and swaps Clerk's Google button for its own. It opens Clerk's Google URL through `window.devtools.signInWithBrowser`, then finishes on the `devtools-oauth` event with `signIn.reload({ rotatingTokenNonce })` (new Google users go through a sign-up transfer). Needed once in the Clerk dashboard: Google enabled, and `devtools://oauth-callback` added as an allowed redirect URL for native apps.
+
+## Tools Sheet
+
+`/sheet` shows every tool as a spreadsheet: click a cell to select, Enter or double-click to edit, Tab/arrows to move, type to replace, click a header to sort, plus filter, column toggle, add/delete row and CSV export.
+
+## Design Library (skill + MCP)
+
+`/skills` lists the UI/component sources Claude can choose from. Files:
+
+- `public/skill.md` is the Claude skill (served at `/skill.md`).
+- `public/library/index.json` is the catalog (served at `/library/index.json`). Add a source by appending to it; `llmsTxt`, `registryIndex` and `registryItem` are optional.
+- `mcp/server.mjs` is a zero-dependency MCP server that reads those sites live: `claude mcp add design-library -e DESIGN_LIBRARY_URL=https://<site>/library/index.json -- node mcp/server.mjs`.
+
 ## License
 
 MIT License

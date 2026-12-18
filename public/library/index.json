@@ -1,0 +1,354 @@
+{
+  "version": 1,
+  "updated": "2026-12-18",
+  "description": "Curated UI, component and design sources Claude can pick from instead of writing generic UI. Endpoints below were checked live on the updated date.",
+  "sources": [
+    {
+      "id": "shadcn-ui",
+      "name": "shadcn/ui",
+      "url": "https://ui.shadcn.com",
+      "kind": "component-library",
+      "description": "Accessible Radix + Tailwind components you copy into your repo and own. The base most other registries build on.",
+      "tags": [
+        "radix",
+        "tailwind",
+        "accessible",
+        "forms",
+        "dashboards",
+        "copy-paste",
+        "theming"
+      ],
+      "frameworks": [
+        "react",
+        "nextjs",
+        "vite",
+        "remix",
+        "astro"
+      ],
+      "install": "npx shadcn@latest add <component>",
+      "llmsTxt": "https://ui.shadcn.com/llms.txt",
+      "registryIndex": "https://ui.shadcn.com/r/index.json",
+      "registryItem": "https://ui.shadcn.com/r/styles/new-york-v4/{name}.json",
+      "bestFor": "Application UI: forms, tables, dialogs, dashboards, settings screens.",
+      "avoid": "Marketing pages that need striking motion; pair with an animated library."
+    },
+    {
+      "id": "shadcn-directory",
+      "name": "shadcn registry directory",
+      "url": "https://ui.shadcn.com/docs/directory",
+      "kind": "directory",
+      "description": "Live directory of community registries that the shadcn CLI can install from, with health scores. Use it to discover niche libraries.",
+      "tags": [
+        "registries",
+        "discovery",
+        "community"
+      ],
+      "frameworks": [
+        "react",
+        "nextjs",
+        "vite"
+      ],
+      "install": "npx shadcn@latest add @<namespace>/<component>",
+      "llmsTxt": "https://ui.shadcn.com/llms.txt",
+      "registryIndex": "https://ui.shadcn.com/r/registries.json",
+      "registryItem": null,
+      "bestFor": "Finding a registry for a specific need (charts, pricing, AI chat, 3D, auth screens).",
+      "avoid": "Treating every registry as equal; check the health score and last update."
+    },
+    {
+      "id": "magic-ui",
+      "name": "Magic UI",
+      "url": "https://magicui.design",
+      "kind": "animated-components",
+      "description": "Animated components and effects for landing pages: marquees, bento grids, text reveals, backgrounds.",
+      "tags": [
+        "animation",
+        "landing-page",
+        "motion",
+        "tailwind",
+        "marketing",
+        "backgrounds"
+      ],
+      "frameworks": [
+        "react",
+        "nextjs"
+      ],
+      "install": "npx shadcn@latest add https://magicui.design/r/<name>.json",
+      "llmsTxt": "https://magicui.design/llms.txt",
+      "llmsFullTxt": "https://magicui.design/llms-full.txt",
+      "registryIndex": null,
+      "registryItem": "https://magicui.design/r/{name}.json",
+      "bestFor": "Hero sections, feature grids and social proof strips.",
+      "avoid": "Dense app screens where motion distracts."
+    },
+    {
+      "id": "aceternity-ui",
+      "name": "Aceternity UI",
+      "url": "https://ui.aceternity.com",
+      "kind": "animated-components",
+      "description": "Dramatic, animation-heavy components and full page blocks built on Tailwind and Motion.",
+      "tags": [
+        "animation",
+        "landing-page",
+        "3d",
+        "hero",
+        "tailwind",
+        "blocks"
+      ],
+      "frameworks": [
+        "react",
+        "nextjs"
+      ],
+      "install": "npx shadcn@latest add https://ui.aceternity.com/registry/<name>.json",
+      "llmsTxt": "https://ui.aceternity.com/llms.txt",
+      "llmsFullTxt": "https://ui.aceternity.com/llms-full.txt",
+      "registryIndex": "https://ui.aceternity.com/registry/index.json",
+      "registryItem": "https://ui.aceternity.com/registry/{name}.json",
+      "bestFor": "Product launch pages and showcase sections that should feel distinctive.",
+      "avoid": "Using several effects on one screen; pick one focal animation."
+    },
+    {
+      "id": "react-bits",
+      "name": "React Bits",
+      "url": "https://reactbits.dev",
+      "kind": "animated-components",
+      "description": "Large set of animated React components: text effects, backgrounds, cursors and interactive elements.",
+      "tags": [
+        "animation",
+        "text-effects",
+        "backgrounds",
+        "interactive",
+        "react"
+      ],
+      "frameworks": [
+        "react"
+      ],
+      "install": "See component page for CLI and copy-paste options",
+      "llmsTxt": "https://reactbits.dev/llms.txt",
+      "registryIndex": null,
+      "registryItem": null,
+      "bestFor": "Distinctive text and background treatments.",
+      "avoid": "Heavy canvas/WebGL backgrounds on low-power devices."
+    },
+    {
+      "id": "21st-dev",
+      "name": "21st.dev",
+      "url": "https://21st.dev",
+      "kind": "community-marketplace",
+      "description": "Community marketplace of shadcn-compatible React components and blocks, browsable by category.",
+      "tags": [
+        "community",
+        "shadcn",
+        "blocks",
+        "inspiration",
+        "react"
+      ],
+      "frameworks": [
+        "react",
+        "nextjs"
+      ],
+      "install": "Each component page shows its install command",
+      "llmsTxt": "https://21st.dev/llms.txt",
+      "registryIndex": null,
+      "registryItem": null,
+      "bestFor": "Finding several takes on one component (pricing, hero, sign-in) to choose from.",
+      "avoid": "Mixing many authors' styles in one product without a theming pass."
+    },
+    {
+      "id": "cult-ui",
+      "name": "Cult UI",
+      "url": "https://cult-ui.com",
+      "kind": "component-library",
+      "description": "Opinionated shadcn-style components and patterns, including expandable cards, dock and AI-flavoured pieces.",
+      "tags": [
+        "shadcn",
+        "tailwind",
+        "ai",
+        "interactive",
+        "react"
+      ],
+      "frameworks": [
+        "react",
+        "nextjs"
+      ],
+      "install": "See component page",
+      "llmsTxt": "https://cult-ui.com/llms.txt",
+      "registryIndex": null,
+      "registryItem": null,
+      "bestFor": "Small interactive pieces that add character to an app shell.",
+      "avoid": "Treating it as a complete design system."
+    },
+    {
+      "id": "animata",
+      "name": "Animata",
+      "url": "https://animata.design",
+      "kind": "animated-components",
+      "description": "Hand-crafted animated components and micro-interactions using Tailwind.",
+      "tags": [
+        "animation",
+        "micro-interactions",
+        "tailwind",
+        "react"
+      ],
+      "frameworks": [
+        "react",
+        "nextjs"
+      ],
+      "install": "See component page",
+      "llmsTxt": "https://animata.design/llms.txt",
+      "registryIndex": null,
+      "registryItem": null,
+      "bestFor": "Buttons, cards, counters and text with small, tasteful motion.",
+      "avoid": "Large page layouts; it is a component collection."
+    },
+    {
+      "id": "heroui",
+      "name": "HeroUI",
+      "url": "https://www.heroui.com",
+      "kind": "component-library",
+      "description": "Full React component library with a Tailwind-based theme system and polished defaults.",
+      "tags": [
+        "tailwind",
+        "theming",
+        "accessible",
+        "forms",
+        "react",
+        "full-library"
+      ],
+      "frameworks": [
+        "react",
+        "nextjs",
+        "vite"
+      ],
+      "install": "See https://www.heroui.com/llms.txt for the current install steps",
+      "llmsTxt": "https://www.heroui.com/llms.txt",
+      "registryIndex": null,
+      "registryItem": null,
+      "bestFor": "Teams that want a complete, themed library rather than copy-paste parts.",
+      "avoid": "Projects already standardised on shadcn/ui; two systems fight."
+    },
+    {
+      "id": "mantine",
+      "name": "Mantine",
+      "url": "https://mantine.dev",
+      "kind": "component-library",
+      "description": "Full-featured React library: 100+ components, hooks, forms, dates, charts and rich text.",
+      "tags": [
+        "react",
+        "hooks",
+        "forms",
+        "dates",
+        "charts",
+        "full-library",
+        "css-modules"
+      ],
+      "frameworks": [
+        "react",
+        "nextjs",
+        "vite"
+      ],
+      "install": "npm install @mantine/core @mantine/hooks",
+      "llmsTxt": "https://mantine.dev/llms.txt",
+      "registryIndex": null,
+      "registryItem": null,
+      "bestFor": "Data-heavy internal tools that need many ready components fast.",
+      "avoid": "Tailwind-first codebases."
+    },
+    {
+      "id": "daisyui",
+      "name": "daisyUI",
+      "url": "https://daisyui.com",
+      "kind": "css-framework",
+      "description": "Tailwind plugin that adds semantic component classes and a large set of themes. Framework independent.",
+      "tags": [
+        "tailwind",
+        "themes",
+        "css",
+        "framework-agnostic",
+        "plugin"
+      ],
+      "frameworks": [
+        "any"
+      ],
+      "install": "npm i -D daisyui",
+      "llmsTxt": "https://daisyui.com/llms.txt",
+      "registryIndex": null,
+      "registryItem": null,
+      "bestFor": "Plain HTML, Vue, Svelte or quick prototypes with ready themes.",
+      "avoid": "When you need fine-grained control over each component's structure."
+    },
+    {
+      "id": "coss-ui",
+      "name": "coss ui (formerly Origin UI)",
+      "url": "https://coss.com/ui",
+      "kind": "component-library",
+      "description": "Accessible React components from the Cal.com team, powered by Base UI and styled with Tailwind. Source you own; large set of form and input variants.",
+      "tags": [
+        "base-ui",
+        "tailwind",
+        "accessible",
+        "forms",
+        "inputs",
+        "react"
+      ],
+      "frameworks": [
+        "react",
+        "nextjs"
+      ],
+      "install": "See component page at https://coss.com/ui",
+      "llmsTxt": "https://coss.com/ui/llms.txt",
+      "registryIndex": null,
+      "registryItem": null,
+      "bestFor": "Form-heavy screens and accessible primitives with many variants.",
+      "avoid": "Mixing with Radix-based kits in one product without a plan; its primitives come from Base UI."
+    },
+    {
+      "id": "motion-primitives",
+      "name": "Motion Primitives",
+      "url": "https://motion-primitives.com",
+      "kind": "animated-components",
+      "description": "Animated UI building blocks for React and Tailwind using Motion: text effects, transitions, carousels.",
+      "tags": [
+        "animation",
+        "motion",
+        "tailwind",
+        "react",
+        "primitives"
+      ],
+      "frameworks": [
+        "react",
+        "nextjs"
+      ],
+      "install": "See component page",
+      "llmsTxt": null,
+      "registryIndex": null,
+      "registryItem": null,
+      "bestFor": "Subtle transitions and text animation inside an existing design system.",
+      "avoid": "Relying on machine-readable docs; none was found, fetch the page instead."
+    },
+    {
+      "id": "tailark",
+      "name": "Tailark",
+      "url": "https://tailark.com",
+      "kind": "blocks",
+      "description": "Marketing blocks (hero, pricing, features, footers) built with shadcn/ui and Tailwind.",
+      "tags": [
+        "blocks",
+        "landing-page",
+        "marketing",
+        "shadcn",
+        "tailwind"
+      ],
+      "frameworks": [
+        "react",
+        "nextjs"
+      ],
+      "install": "See block page",
+      "llmsTxt": null,
+      "registryIndex": null,
+      "registryItem": null,
+      "bestFor": "Assembling a clean marketing site quickly on top of shadcn/ui.",
+      "avoid": "Relying on machine-readable docs; none was found, fetch the page instead."
+    }
+  ]
+}

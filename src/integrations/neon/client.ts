@@ -1,19 +1,26 @@
-import { createClient, SupabaseAuthAdapter } from "@neondatabase/neon-js";
+import { PostgrestClient } from '@supabase/postgrest-js';
 import type { Database } from './types';
+import { getClerkToken } from '@/lib/clerkToken';
 
-const NEON_AUTH_URL = import.meta.env.VITE_NEON_AUTH_URL || "";
 const NEON_DATA_API_URL = import.meta.env.VITE_NEON_DATA_API_URL || "";
 
-if (!NEON_AUTH_URL || !NEON_DATA_API_URL) {
-  console.warn("Neon is not fully configured. Set VITE_NEON_AUTH_URL and VITE_NEON_DATA_API_URL in your .env file.");
+if (!NEON_DATA_API_URL) {
+  console.warn("Neon Data API is not configured. Set VITE_NEON_DATA_API_URL in your .env file.");
 }
 
-// This talks to Neon only. SupabaseAuthAdapter is an export of @neondatabase/neon-js --
-// Neon's own name for the adapter that gives its auth client (.signInWithPassword, .signUp,
-// .getSession, .signOut) the same method shape the Supabase JS client has, so code written
-// against that shape ports over unchanged. Underneath it is Neon Auth, i.e. Better Auth.
-// Reach the raw Better Auth client with neon.auth.getBetterAuthInstance().
-export const neon = createClient<Database>({
-  auth: { adapter: SupabaseAuthAdapter(), url: NEON_AUTH_URL },
-  dataApi: { url: NEON_DATA_API_URL },
+// Sign-in is handled by Clerk. Neon is only the database: signed-in requests carry the Clerk
+// session JWT as a Bearer token, so Neon must trust Clerk's JWKS
+// (Neon Console -> Data API -> Authentication provider -> Clerk).
+// Signed-out visitors still read the shared catalog: with no token the request goes out without
+// an Authorization header and Neon serves it as the `anonymous` role (see neon-public-tools.sql).
+const fetchWithClerkToken: typeof fetch = async (input, init) => {
+  const token = await getClerkToken();
+  if (!token) return fetch(input, init);
+  const headers = new Headers(init?.headers);
+  headers.set('Authorization', `Bearer ${token}`);
+  return fetch(input, { ...init, headers });
+};
+
+export const neon = new PostgrestClient<Database>(NEON_DATA_API_URL, {
+  fetch: fetchWithClerkToken,
 });

@@ -38,6 +38,7 @@ import {
   Settings,
   Bookmark,
   ExternalLink,
+Table2,
   LayoutDashboard
 } from 'lucide-react';
 import { QuickNotes } from './QuickNotes';
@@ -45,6 +46,7 @@ import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/compone
 import { AIPromptInput } from './AIPromptInput';
 import { cn } from '@/lib/utils';
 import { logout } from '@/services/authService';
+import { useAuth } from '@clerk/react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from '@/hooks/use-toast';
 import { AIModelSelector } from './AIModelSelector';
@@ -186,6 +188,8 @@ export function Sidebar({
       setIsMobileOpen(false);
     }
   };
+
+  const { isSignedIn } = useAuth();
 
   const handleLogout = async () => {
     try {
@@ -521,6 +525,22 @@ export function Sidebar({
                 <Button
                   variant="ghost"
                   className="w-full justify-start h-8 px-2 sm:px-3 font-normal text-sm"
+                  onClick={() => { navigate('/skills'); closeOnMobile(); }}
+                >
+                  <Palette className="h-4 w-4 mr-1.5 sm:mr-2 flex-shrink-0 text-sidebar-foreground" />
+                  <span className="text-sidebar-foreground truncate">Design Library</span>
+                </Button>
+                <Button
+                  variant="ghost"
+                  className="w-full justify-start h-8 px-2 sm:px-3 font-normal text-sm"
+                  onClick={() => { navigate('/sheet'); closeOnMobile(); }}
+                >
+                  <Table2 className="h-4 w-4 mr-1.5 sm:mr-2 flex-shrink-0 text-sidebar-foreground" />
+                  <span className="text-sidebar-foreground truncate">Tools Sheet</span>
+                </Button>
+                <Button
+                  variant="ghost"
+                  className="w-full justify-start h-8 px-2 sm:px-3 font-normal text-sm"
                   onClick={() => { navigate('/prompts'); closeOnMobile(); }}
                 >
                   <Newspaper className="h-4 w-4 mr-1.5 sm:mr-2 flex-shrink-0 text-sidebar-foreground" />
@@ -580,6 +600,20 @@ export function Sidebar({
         </div>
 
         {/* Settings and Logout buttons - fixed at bottom */}
+        {!isSignedIn && (
+          <div className="p-3 sm:p-4 border-t border-sidebar-border mt-auto shrink-0 space-y-2">
+            <p className="text-xs text-sidebar-foreground/70 leading-relaxed px-1">
+              You are browsing the shared tools. Create a free account to keep your own list.
+            </p>
+            <Button className="w-full h-9 text-sm" onClick={() => navigate('/login/sign-up')}>
+              Create account
+            </Button>
+            <Button variant="outline" className="w-full h-9 text-sm" onClick={() => navigate('/login')}>
+              Sign in
+            </Button>
+          </div>
+        )}
+        {isSignedIn && (
         <div className="p-3 sm:p-4 border-t border-sidebar-border mt-auto shrink-0 space-y-2">
           <Button
             variant="ghost"
@@ -603,6 +637,7 @@ export function Sidebar({
             <span className="text-sidebar-foreground truncate">Logout</span>
           </Button>
         </div>
+        )}
 
         {showNotes && (
           <Dialog open={showNotes} onOpenChange={setShowNotes}>

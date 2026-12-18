@@ -1,40 +1,89 @@
+import type { PostgrestClient } from '@supabase/postgrest-js';
 import { neon } from '@/integrations/neon/client';
 import { v4 as uuidv4 } from 'uuid';
+import { getClerk, getClerkToken, waitForClerk } from '@/lib/clerkToken';
 
-const USER_ID_KEY = 'neon-auth-user-id';
+export { getClerkToken };
+
+// Sign-in, sign-up, password reset, Google and sessions are all handled by Clerk
+// (<SignIn />, <SignUp />, <UserButton /> in the UI). This module is the thin layer the
+// rest of the app uses to ask "who is the current user?" and to sign out.
+
+const USER_ID_KEY = 'clerk-user-id';
+const LEGACY_NEON_USER_ID_KEY = 'neon-auth-user-id';
 const DEVICE_ID_KEY = 'dev-dashboard-device-id';
-const REMEMBERED_EMAIL_KEY = 'dev-dashboard-remembered-email';
 
-// "Remember me" stores the email address only — the password is never written to disk.
-export const getRememberedEmail = (): string => localStorage.getItem(REMEMBERED_EMAIL_KEY) || '';
+// Every table that carries a user_id column.
+const USER_OWNED_TABLES = [
+  'tools',
+  'snippets',
+  'projects',
+  'project_features',
+  'features',
+  'documentation',
+  'apis',
+  'chat_messages',
+  'ai_generations',
+  'user_settings',
+] as const;
 
-export const setRememberedEmail = (email: string): void => {
-  localStorage.setItem(REMEMBERED_EMAIL_KEY, email);
+const cacheUserId = (userId?: string | null) => {
+  if (userId) localStorage.setItem(USER_ID_KEY, userId);
 };
 
-export const clearRememberedEmail = (): void => {
-  localStorage.removeItem(REMEMBERED_EMAIL_KEY);
+// Rows written while signed in with Neon Auth are owned by the old Neon user id. The first
+// time a browser that remembers that id signs in with Clerk, hand those rows to the new id.
+const claimLegacyData = async (clerkUserId: string): Promise<void> => {
+  const legacyId = localStorage.getItem(LEGACY_NEON_USER_ID_KEY);
+  if (!legacyId || legacyId === clerkUserId) return;
+
+  let failed = false;
+  for (const table of USER_OWNED_TABLES) {
+    // user_settings is not in the generated Database types, so query loosely here.
+    const { error } = await (neon as unknown as PostgrestClient)
+      .from(table)
+      .update({ user_id: clerkUserId })
+      .eq('user_id', legacyId);
+    if (error) {
+      failed = true;
+      console.warn(`Could not move ${table} rows to the new account:`, error.message);
+    }
+  }
+
+  // Keep the old id around if anything failed so the next sign-in can retry.
+  if (!failed) localStorage.removeItem(LEGACY_NEON_USER_ID_KEY);
 };
 
-// Warm the user ID cache from an active session on app start.
+// Warm the user ID cache once Clerk has loaded.
 export const initAuth = async (): Promise<void> => {
   try {
-    const { data } = await neon.auth.getSession();
-    const userId = (data as { session?: { user?: { id?: string } } })?.session?.user?.id;
-    if (userId) localStorage.setItem(USER_ID_KEY, userId);
+    const clerk = await waitForClerk();
+    const userId = clerk?.user?.id;
+    if (!userId) return;
+    cacheUserId(userId);
+    await claimLegacyData(userId);
   } catch {
     // ignore — falls back to device ID
   }
 };
 
 export const getCurrentUser = async () => {
-  const { data, error } = await neon.auth.getSession();
-  if (error) throw error;
-  return (data as { session?: { user?: unknown } })?.session?.user || null;
+  const clerk = (await waitForClerk()) as
+    | { user?: { id: string; primaryEmailAddress?: { emailAddress: string } | null } | null }
+    | undefined;
+  const user = clerk?.user;
+  if (!user) return null;
+  return { id: user.id, email: user.primaryEmailAddress?.emailAddress ?? '' };
 };
 
-// Synchronous — reads from the cache set after login / initAuth.
+// Synchronous — reads Clerk's in-memory user, then the cache from the last sign-in.
 export const getUserId = (): string => {
+  const live = getClerk()?.user?.id;
+  if (live) {
+    cacheUserId(live);
+    return live;
+  }
+
   const cached = localStorage.getItem(USER_ID_KEY);
   if (cached) return cached;
 
@@ -42,79 +91,30 @@ export const getUserId = (): string => {
   if (!deviceId) {
     deviceId = uuidv4();
     localStorage.setItem(DEVICE_ID_KEY, deviceId);
-    console.log('Created new device ID:', deviceId);
-  } else {
-    console.log('Using existing device ID:', deviceId);
   }
   return deviceId;
 };
 
 export const isLoggedIn = async (): Promise<boolean> => {
   try {
-    const { data, error } = await neon.auth.getSession();
-    if (error) throw error;
-    const session = (data as { session?: { user?: { id?: string } } })?.session;
-    if (session?.user?.id) localStorage.setItem(USER_ID_KEY, session.user.id);
-    return !!session;
+    const clerk = await waitForClerk();
+    cacheUserId(clerk?.user?.id);
+    return !!clerk?.session;
   } catch (error) {
     console.error('Error checking login status:', error);
     return false;
   }
 };
 
-export const loginWithEmail = async (email: string, password: string, rememberMe = false) => {
-  console.log(`Attempting to log in with email: ${email}`);
-
-  // Going through Better Auth directly (rather than signInWithPassword) to pass rememberMe:
-  // false gives the session cookie no max-age, so it dies when the browser closes.
-  const betterAuth = neon.auth.getBetterAuthInstance();
-
-  const { data, error } = await betterAuth.signIn.email({ email, password, rememberMe });
-  if (error) {
-    console.error('Error logging in:', error);
-    throw new Error(error.message || 'Invalid email or password');
-  }
-
-  const userId = (data as { user?: { id?: string } })?.user?.id;
-  if (userId) localStorage.setItem(USER_ID_KEY, userId);
-
-  console.log('Login successful');
-  return data;
-};
-
-export const signUpWithEmail = async (email: string, password: string) => {
-  console.log(`Attempting to sign up with email: ${email}`);
-
-  const { data, error } = await neon.auth.signUp({ email, password });
-  if (error) {
-    console.error('Error signing up:', error);
-    throw error;
-  }
-
-  const userId = (data as { session?: { user?: { id?: string } } })?.session?.user?.id;
-  if (userId) localStorage.setItem(USER_ID_KEY, userId);
-
-  console.log('Signup successful');
-  return data;
-};
-
 export const logout = async () => {
-  console.log('Logging out...');
-
-  const { error } = await neon.auth.signOut();
-  if (error) {
-    console.error('Error logging out:', error);
-    throw error;
-  }
-
+  const clerk = (await waitForClerk()) as { signOut?: () => Promise<void> } | undefined;
+  await clerk?.signOut?.();
   localStorage.removeItem(USER_ID_KEY);
-  console.log('Logout successful');
 };
 
 // Migrate tools that were saved under the old 'anonymous' user ID to the current user.
 export const migrateAnonymousTools = async (): Promise<boolean> => {
   try {
-    console.log('Checking for tools with anonymous user ID...');
     const currentUserId = getUserId();
 
     if (currentUserId === 'anonymous') return false;
@@ -125,8 +125,6 @@ export const migrateAnonymousTools = async (): Promise<boolean> => {
       .eq('user_id', 'anonymous');
 
     if (queryError || !anonymousTools || anonymousTools.length === 0) return false;
-
-    console.log(`Found ${anonymousTools.length} tools with anonymous user ID, migrating...`);
 
     let successCount = 0;
     for (const tool of anonymousTools) {
@@ -142,60 +140,9 @@ export const migrateAnonymousTools = async (): Promise<boolean> => {
       if (!insertError) successCount++;
     }
 
-    console.log(`Successfully migrated ${successCount} out of ${anonymousTools.length} tools`);
     return successCount > 0;
   } catch (error) {
     console.error('Error migrating anonymous tools:', error);
     return false;
   }
-};
-
-export const loginWithGoogle = async () => {
-  console.log('Starting Google sign-in...');
-
-  // Going through the Better Auth client directly (rather than signInWithOAuth) is the
-  // only way to set errorCallbackURL — without it a failed OAuth round trip redirects to
-  // Neon's own error page and the app never learns why sign-in did not happen.
-  const betterAuth = neon.auth.getBetterAuthInstance();
-
-  const { error } = await betterAuth.signIn.social({
-    provider: 'google',
-    callbackURL: `${window.location.origin}/`,
-    errorCallbackURL: `${window.location.origin}/login`,
-    newUserCallbackURL: `${window.location.origin}/`,
-  });
-  if (error) {
-    console.error('Error starting Google sign-in:', error);
-    throw new Error(error.message || 'Could not start Google sign-in');
-  }
-
-  // On success the browser is redirected to Google; nothing below this runs.
-};
-
-export const sendPasswordReset = async (email: string) => {
-  console.log(`Requesting password reset for: ${email}`);
-
-  const { error } = await neon.auth.resetPasswordForEmail(email, {
-    redirectTo: `${window.location.origin}/login`,
-  });
-  if (error) {
-    console.error('Error requesting password reset:', error);
-    throw error;
-  }
-};
-
-// Completes the reset: the emailed link bounces back to /login?token=... and that
-// token is what authorises the new password.
-export const resetPasswordWithToken = async (token: string, newPassword: string) => {
-  console.log('Setting a new password from reset token...');
-
-  const betterAuth = neon.auth.getBetterAuthInstance();
-
-  const { error } = await betterAuth.resetPassword({ token, newPassword });
-  if (error) {
-    console.error('Error resetting password:', error);
-    throw new Error(error.message || 'Could not reset the password');
-  }
-
-  console.log('Password reset successful');
 };

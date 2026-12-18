@@ -55,6 +55,7 @@ export function ToolListItem({ tool, onEdit, onDelete, onTogglePin, onToggleFavo
           <div className="flex items-center">
             <h3 className="font-semibold text-sm sm:text-base text-foreground truncate group-hover:text-primary transition-colors">
               {tool.name}
+{tool.isShared && (<span className="ml-2 align-middle rounded-full border px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">Shared</span>)}
             </h3>
             {isSaved && (
               <Heart className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-rose-500 fill-rose-500 ml-1 sm:ml-2 flex-shrink-0" />

@@ -20,9 +20,21 @@ const defaultCategories = [
 interface AppData {
   tools: Tool[];
   loading: boolean;
+  addTool: (tool: Omit<Tool, 'id' | 'createdAt' | 'updatedAt'>) => Promise<unknown>;
+  updateTool: (tool: Tool) => Promise<unknown>;
+  removeTool: (id: string) => Promise<unknown>;
+  refreshTools: () => Promise<unknown>;
 }
 
-const AppDataContext = createContext<AppData>({ tools: [], loading: false });
+const noop = async () => undefined;
+const AppDataContext = createContext<AppData>({
+  tools: [],
+  loading: false,
+  addTool: noop,
+  updateTool: noop,
+  removeTool: noop,
+  refreshTools: noop,
+});
 
 /** Access the tools loaded by the surrounding AppLayout (avoids a second fetch). */
 export const useAppData = () => useContext(AppDataContext);
@@ -34,7 +46,7 @@ export const useAppData = () => useContext(AppDataContext);
  */
 export function AppLayout({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
-  const { tools, loading } = useNeonTools();
+  const { tools, loading, addTool, updateTool, removeTool, refreshTools } = useNeonTools();
   const { bookmarkIds, toggleBookmark, groups } = useBookmarks();
   const [customCategories, setCustomCategories] = useLocalStorage<string[]>('custom-categories', []);
   const [deletedCategories] = useLocalStorage<string[]>('deleted-categories', []);
@@ -93,7 +105,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AppDataContext.Provider value={{ tools, loading }}>
+    <AppDataContext.Provider value={{ tools, loading, addTool, updateTool, removeTool, refreshTools }}>
       <div className="min-h-screen bg-background flex w-full">
         <Sidebar
           categories={categories}

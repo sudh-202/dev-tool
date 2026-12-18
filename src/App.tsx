@@ -10,12 +10,15 @@ import Settings from "./pages/Settings";
 import PromptDocs from "./pages/PromptDocs";
 import Workbench from "./pages/Workbench";
 import Bookmarks from "./pages/Bookmarks";
+import ToolsSheet from "./pages/ToolsSheet";
+import SkillLibrary from "./pages/SkillLibrary";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { MigrationPrompt } from "./components/MigrationPrompt";
 import { testNeonConnection } from "./utils/neonTest";
 import { toast } from "@/hooks/use-toast";
 import { DatabaseSetupHelper } from "./components/DatabaseSetupHelper";
-import { initAuth, migrateAnonymousTools } from "./services/authService";
+import { initAuth, migrateAnonymousTools, isLoggedIn } from "./services/authService";
+import { ProtectedRoute } from "./components/ProtectedRoute";
 import { checkMigrationNeeded } from "./utils/migrationUtils";
 import { Button } from "@/components/ui/button";
 import { AIProviderProvider } from "@/contexts/AIProviderContext";
@@ -50,6 +53,12 @@ const App = () => {
     const testConnection = async () => {
       console.log("============== NEON DB CONNECTION TEST ==============");
       await initAuth();
+
+      // Signed-out visitors only browse the shared catalog: no account database to check.
+      if (!(await isLoggedIn())) {
+        setIsLoading(false);
+        return;
+      }
       console.log("Testing Neon DB connection...");
       
       // Simulate a minimum loading time for the animation to be seen
@@ -85,19 +94,14 @@ const App = () => {
         
         if (!result.success) {
           console.error("Failed to connect to Neon DB. Check your configuration.");
-          setNeonError("Failed to connect to Neon DB. Check console for details.");
+          setNeonError("Could not reach the database. Check the console for details.");
           toast({
-            title: "Neon DB Connection Error",
+            title: "Database connection error",
             description: "Failed to connect to the database. Using local storage instead.",
             variant: "destructive",
           });
         } else if (!result.needsSetup) {
           console.log("Neon DB connection test passed!");
-          toast({
-            title: "Connected to Neon DB",
-            description: "Database connection established successfully.",
-          });
-          
           // Try to migrate any tools created with the old 'anonymous' user ID
           try {
             console.log("Checking for tools to migrate from anonymous user...");
@@ -115,7 +119,7 @@ const App = () => {
         }
       } catch (error) {
         console.error("Error testing Neon DB connection:", error);
-        setNeonError("Error testing Neon DB connection. Check console for details.");
+        setNeonError("Could not check the database connection. Check the console for details.");
       } finally {
         setIsLoading(false);
       }
@@ -146,7 +150,7 @@ const App = () => {
       if (result.success && !result.needsSetup) {
         toast({
           title: "Database Connected",
-          description: "Successfully connected to Neon database.",
+          description: "Successfully connected to your database.",
         });
       }
     } catch (error) {
@@ -183,7 +187,7 @@ const App = () => {
             <DialogContent className="sm:max-w-md">
               <DialogTitle>Migrate Your Tools</DialogTitle>
               <DialogDescription>
-                Migrate your existing tools from localStorage to your Neon database
+                Migrate your existing tools from this browser to your account
               </DialogDescription>
               <MigrationPrompt onComplete={() => {
                 setShowMigration(false);
@@ -196,7 +200,7 @@ const App = () => {
             <DialogContent className="sm:max-w-2xl">
               <DialogTitle>Database Setup Required</DialogTitle>
               <DialogDescription>
-                Your Neon database needs setup before you can use it
+                Your database needs setup before you can use it
               </DialogDescription>
               <DatabaseSetupHelper 
                 onComplete={() => setShowDbSetup(false)} 
@@ -258,10 +262,12 @@ const App = () => {
 
           <Routes>
             <Route path="/" element={<Index />} />
-            <Route path="/settings" element={<Settings />} />
-            <Route path="/prompts" element={<PromptDocs />} />
-            <Route path="/workbench" element={<Workbench />} />
-            <Route path="/bookmarks" element={<Bookmarks />} />
+            <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
+            <Route path="/prompts" element={<ProtectedRoute><PromptDocs /></ProtectedRoute>} />
+            <Route path="/workbench" element={<ProtectedRoute><Workbench /></ProtectedRoute>} />
+            <Route path="/bookmarks" element={<ProtectedRoute><Bookmarks /></ProtectedRoute>} />
+            <Route path="/sheet" element={<ToolsSheet />} />
+            <Route path="/skills" element={<SkillLibrary />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>

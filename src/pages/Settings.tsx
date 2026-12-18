@@ -8,6 +8,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
 import { AppLayout } from '@/components/AppLayout';
 import { getCurrentUser } from '@/services/authService';
+import { useAuth, useClerk } from '@clerk/react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from '@/hooks/use-toast';
@@ -16,8 +17,8 @@ export default function Settings() {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('api-keys');
   const [userEmail, setUserEmail] = useState<string>('');
-  const [showPassword, setShowPassword] = useState(false);
-  const [newPassword, setNewPassword] = useState('');
+  const { openUserProfile } = useClerk();
+  const { userId } = useAuth();
 
   useEffect(() => {
     (async () => {
@@ -96,45 +97,31 @@ export default function Settings() {
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="new-password">New Password</Label>
-                    <div className="flex gap-2 items-center">
-                      <Input
-                        id="new-password"
-                        type={showPassword ? 'text' : 'password'}
-                        placeholder="Enter new password"
-                        value={newPassword}
-                        onChange={(e) => setNewPassword(e.target.value)}
-                        className="max-w-md"
-                      />
+                    <Label>Account ID</Label>
+                    <div className="flex items-center gap-2">
+                      <code className="rounded bg-muted px-2 py-1 text-xs">{userId || '—'}</code>
                       <Button
                         type="button"
                         variant="outline"
-                        size="icon"
-                        onClick={() => setShowPassword((s) => !s)}
-                      >
-                        {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                      </Button>
-                      <Button
-                        type="button"
-                        onClick={async () => {
-                          try {
-                            // Neon requires update via auth api
-                            const { neon } = await import('@/integrations/neon/client');
-                            const { error } = await neon.auth.updateUser({ password: newPassword });
-                            if (error) throw error;
-                            toast({ title: 'Password updated' });
-                            setNewPassword('');
-                            setShowPassword(false);
-                          } catch (err) {
-                            toast({ title: 'Failed to update password', description: err instanceof Error ? err.message : String(err), variant: 'destructive' });
-                          }
+                        size="sm"
+                        disabled={!userId}
+                        onClick={() => {
+                          void navigator.clipboard.writeText(userId || '');
+                          toast({ title: 'Account ID copied' });
                         }}
-                        disabled={!newPassword || newPassword.length < 6}
                       >
-                        Update Password
+                        Copy
                       </Button>
                     </div>
-                    <p className="text-xs text-muted-foreground">Minimum 6 characters.</p>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label>Password, sign-in methods and sessions</Label>
+                    <div>
+                      <Button type="button" variant="outline" onClick={() => openUserProfile()}>
+                        Manage account
+                      </Button>
+                    </div>
                   </div>
                 </CardContent>
               </Card>

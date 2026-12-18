@@ -66,6 +66,7 @@ export function ToolCard({ tool, onEdit, onDelete, onTogglePin, onToggleFavorite
             <div className="min-w-0 flex-1">
               <h3 className="font-medium text-xs sm:text-sm text-foreground truncate group-hover:text-primary transition-colors">
                 {tool.name}
+{tool.isShared && (<span className="ml-2 align-middle rounded-full border px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">Shared</span>)}
               </h3>
               <p className="text-xs text-muted-foreground truncate">
                 {new URL(tool.url).hostname}

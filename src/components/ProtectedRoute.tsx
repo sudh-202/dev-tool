@@ -1,50 +1,16 @@
-import { ReactNode, useEffect, useState } from 'react';
+import { ReactNode } from 'react';
 import { Navigate } from 'react-router-dom';
-import { isLoggedIn } from '@/services/authService';
+import { useAuth } from '@clerk/react';
 import { Loader2 } from 'lucide-react';
-import { toast } from '@/hooks/use-toast';
 
 interface ProtectedRouteProps {
   children: ReactNode;
 }
 
 export function ProtectedRoute({ children }: ProtectedRouteProps) {
-  const [loading, setLoading] = useState(true);
-  const [authenticated, setAuthenticated] = useState(false);
+  const { isLoaded, isSignedIn } = useAuth();
 
-  useEffect(() => {
-    const checkAuth = async () => {
-      try {
-        console.log("Checking authentication status...");
-        const authed = await isLoggedIn();
-        console.log("Authentication status:", authed);
-        
-        setAuthenticated(authed);
-        
-        if (!authed) {
-          toast({
-            title: "Authentication required",
-            description: "Please log in to access this page",
-            variant: "destructive",
-          });
-        }
-      } catch (error) {
-        console.error("Authentication check error:", error);
-        setAuthenticated(false);
-        toast({
-          title: "Authentication error",
-          description: "Failed to check authentication status",
-          variant: "destructive",
-        });
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    checkAuth();
-  }, []);
-
-  if (loading) {
+  if (!isLoaded) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <div className="flex flex-col items-center">
@@ -55,9 +21,7 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
     );
   }
 
-  if (!authenticated) {
-    return <Navigate to="/login" replace />;
-  }
+  if (!isSignedIn) return <Navigate to="/login" replace />;
 
   return <>{children}</>;
-} 
+}
