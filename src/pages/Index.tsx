@@ -736,10 +736,10 @@ const Index = () => {
 
       <div className="flex-1 flex flex-col md:ml-60">
         <header className="dt-hero mx-3 sm:mx-6 mt-14 md:mt-5">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-0">
+          <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-2 sm:gap-4">
             <div className="flex items-center justify-between">
               <div className="w-full sm:w-auto">
-                <h2 className="text-3xl sm:text-4xl leading-none text-center md:text-left">
+                <h2 className="text-3xl sm:text-4xl leading-none text-center md:text-left whitespace-nowrap">
                   {selectedCategory === "all"
                     ? "All Tools"
                     : selectedCategory === "favorites"
@@ -755,17 +755,18 @@ const Index = () => {
                   {filteredTools.length !== 1 ? "s" : ""} found
                 </p>
               </div>
-              <div className="sm:hidden mr-8">
+              <div className="sm:hidden mr-8 flex items-center gap-2">
+                <TourButton iconOnly onClick={() => setIsTourOpen(true)} />
                 <ThemeToggle />
               </div>
             </div>
 
-            <div className="hidden sm:flex items-center gap-4">
+            <div className="hidden sm:flex flex-wrap items-center gap-3 xl:gap-4">
               <ThemeToggle />
               <TourButton onClick={() => setIsTourOpen(true)} />
 
-              <div className="flex flex-wrap items-center gap-4">
-                <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-3 xl:gap-4">
+                <div className="flex flex-wrap items-center gap-2 xl:gap-3">
                   <Button
                     variant={sortBy === "recent" ? "default" : "outline"}
                     size="sm"
@@ -872,7 +873,6 @@ const Index = () => {
           {/* Mobile-only sorting and view options */}
           <div className="flex sm:hidden items-center justify-between mt-3 pt-3 border-t border-border/50">
             <div className="flex flex-wrap items-center gap-2">
-              <TourButton onClick={() => setIsTourOpen(true)} className="h-8 px-2 text-xs" />
               <Button
                 variant={sortBy === "recent" ? "default" : "outline"}
                 size="sm"

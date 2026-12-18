@@ -28,8 +28,21 @@ export function TourDialog({ open, onOpenChange }: { open: boolean; onOpenChange
   );
 }
 
-/** Pill button for the page header. */
-export function TourButton({ onClick, className = '' }: { onClick: () => void; className?: string }) {
+/** Pill button for the page header; `iconOnly` gives a round play button for tight spaces. */
+export function TourButton({ onClick, className = '', iconOnly = false }: { onClick: () => void; className?: string; iconOnly?: boolean }) {
+  if (iconOnly) {
+    return (
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={onClick}
+        aria-label="Watch the 45-second tour"
+        className={`h-9 w-9 rounded-full border-2 p-0 ${className}`}
+      >
+        <Play className="h-3.5 w-3.5 fill-current" />
+      </Button>
+    );
+  }
   return (
     <Button variant="outline" size="sm" onClick={onClick} className={className}>
       <Play className="mr-1 h-3.5 w-3.5 fill-current" />
