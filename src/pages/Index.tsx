@@ -15,6 +15,7 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import { QuickNotes } from "@/components/QuickNotes";
 import { Button } from "@/components/ui/button";
 import { MostUsedTools } from "@/components/MostUsedTools";
+import { CategoryLegend } from "@/components/CategoryLegend";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { toast } from "@/hooks/use-toast";
 import {
@@ -965,6 +966,10 @@ const Index = () => {
                 onNavigateToTool={handleNavigateToTool}
                 tools={tools}
               />
+
+              {!loading && !error && !searchQuery && ["all", "categories"].includes(selectedCategory) && (
+                <CategoryLegend categories={categories} selected={selectedCategory} onSelect={setSelectedCategory} />
+              )}
 
               {/* Most Used Tools Section */}
               {!loading && !error && !searchQuery && selectedCategory === 'all' && (

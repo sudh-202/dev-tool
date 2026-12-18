@@ -1,4 +1,5 @@
 import { categoryColor } from '@/lib/categoryColors';
+import { ToolDetailDialog } from '@/components/ToolDetailDialog';
 import { useState } from 'react';
 import { Tool } from '@/types';
 import { Card, CardContent } from '@/components/ui/card';
@@ -30,6 +31,13 @@ interface ToolCardProps {
 
 export function ToolCard({ tool, onEdit, onDelete, onTogglePin, onToggleFavorite, onToolClick, onAddToCategory, availableCategories, isBookmarked, onToggleBookmark }: ToolCardProps) {
   const [imageError, setImageError] = useState(false);
+  const [detailOpen, setDetailOpen] = useState(false);
+  // Open the big view when the card itself is clicked, not its buttons or portalled menus.
+  const openDetail = (e: React.MouseEvent<HTMLElement>) => {
+    const el = e.target as HTMLElement;
+    if (!e.currentTarget.contains(el) || el.closest('button, a, [role="menuitem"]')) return;
+    setDetailOpen(true);
+  };
   
   const getFaviconUrl = (url: string) => {
     try {
@@ -50,7 +58,7 @@ export function ToolCard({ tool, onEdit, onDelete, onTogglePin, onToggleFavorite
     : null;
 
   return (
-    <Card className="group h-full rounded-2xl bg-card border-border hover:-translate-y-0.5 hover:shadow-[0_14px_30px_-20px_rgba(0,168,232,0.9)] transition-all duration-200 animate-fade-in overflow-hidden">
+    <Card onClick={openDetail} className="group h-full cursor-pointer rounded-2xl bg-card border-border hover:-translate-y-0.5 hover:shadow-[0_14px_30px_-20px_rgba(0,168,232,0.9)] transition-all duration-200 animate-fade-in overflow-hidden">
       <div className="h-1.5 w-full" style={{ background: accent.bg }} />
       <CardContent className="p-3 sm:p-4">
         <div className="flex items-start justify-between mb-1 sm:mb-2">
@@ -225,6 +233,7 @@ export function ToolCard({ tool, onEdit, onDelete, onTogglePin, onToggleFavorite
           </Button>
         </div>
       </CardContent>
+      <ToolDetailDialog tool={tool} open={detailOpen} onOpenChange={setDetailOpen} onVisit={onToolClick} onEdit={onEdit} />
     </Card>
   );
 }

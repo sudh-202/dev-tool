@@ -1,4 +1,5 @@
 import { categoryColor } from '@/lib/categoryColors';
+import { ToolDetailDialog } from '@/components/ToolDetailDialog';
 import { useState } from 'react';
 import { Tool } from '@/types';
 import { Button } from '@/components/ui/button';
@@ -19,6 +20,12 @@ interface ToolListItemProps {
 
 export function ToolListItem({ tool, onEdit, onDelete, onTogglePin, onToggleFavorite, onToolClick, onAddToCategory, availableCategories }: ToolListItemProps) {
   const [imageError, setImageError] = useState(false);
+  const [detailOpen, setDetailOpen] = useState(false);
+  const openDetail = (e: React.MouseEvent<HTMLElement>) => {
+    const el = e.target as HTMLElement;
+    if (!e.currentTarget.contains(el) || el.closest('button, a, [role="menuitem"]')) return;
+    setDetailOpen(true);
+  };
   
   const getFaviconUrl = (url: string) => {
     try {
@@ -37,7 +44,7 @@ export function ToolListItem({ tool, onEdit, onDelete, onTogglePin, onToggleFavo
     : null;
 
   return (
-    <div className="group flex items-center bg-card border border-border hover:border-primary transition-all duration-200 rounded-2xl p-2.5 sm:p-3.5 animate-fade-in border-l-[6px]" style={{ borderLeftColor: categoryColor(tool.categories?.[0] || tool.category).bg }}>
+    <div onClick={openDetail} className="group flex cursor-pointer items-center bg-card border border-border hover:border-primary transition-all duration-200 rounded-2xl p-2.5 sm:p-3.5 animate-fade-in border-l-[6px]" style={{ borderLeftColor: categoryColor(tool.categories?.[0] || tool.category).bg }}>
       <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0">
         {faviconUrl && !imageError ? (
           <img
@@ -254,6 +261,7 @@ export function ToolListItem({ tool, onEdit, onDelete, onTogglePin, onToggleFavo
           </Button>
         </div>
       </div>
+      <ToolDetailDialog tool={tool} open={detailOpen} onOpenChange={setDetailOpen} onVisit={onToolClick} onEdit={onEdit} />
     </div>
   );
 }
