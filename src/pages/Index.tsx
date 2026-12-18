@@ -16,6 +16,7 @@ import { QuickNotes } from "@/components/QuickNotes";
 import { Button } from "@/components/ui/button";
 import { MostUsedTools } from "@/components/MostUsedTools";
 import { CategoryLegend } from "@/components/CategoryLegend";
+import { TourDialog, TourButton, TourNudge } from "@/components/ProductTour";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { toast } from "@/hooks/use-toast";
 import {
@@ -136,6 +137,7 @@ const Index = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isAIPromptOpen, setIsAIPromptOpen] = useState(false);
+  const [isTourOpen, setIsTourOpen] = useState(false);
   const [editingTool, setEditingTool] = useState<Tool | null>(null);
   const [sortBy, setSortBy] = useState<"recent" | "usage">("recent");
   const [viewMode, setViewMode] = useLocalStorage<"grid" | "list">(
@@ -760,6 +762,7 @@ const Index = () => {
 
             <div className="hidden sm:flex items-center gap-4">
               <ThemeToggle />
+              <TourButton onClick={() => setIsTourOpen(true)} />
 
               <div className="flex flex-wrap items-center gap-4">
                 <div className="flex items-center gap-3">
@@ -869,6 +872,7 @@ const Index = () => {
           {/* Mobile-only sorting and view options */}
           <div className="flex sm:hidden items-center justify-between mt-3 pt-3 border-t border-border/50">
             <div className="flex flex-wrap items-center gap-2">
+              <TourButton onClick={() => setIsTourOpen(true)} className="h-8 px-2 text-xs" />
               <Button
                 variant={sortBy === "recent" ? "default" : "outline"}
                 size="sm"
@@ -1178,6 +1182,9 @@ const Index = () => {
           />
         </DialogContent>
       </Dialog>
+
+      <TourDialog open={isTourOpen} onOpenChange={setIsTourOpen} />
+      <TourNudge ready={!loading && tools.length > 0} onWatch={() => setIsTourOpen(true)} />
 
       {/* Hidden file input for imports */}
       <input
