@@ -1,3 +1,4 @@
+import { PageHero } from '@/components/PageHero';
 import { useEffect, useMemo, useState } from 'react';
 import { AppLayout, useAppData } from '@/components/AppLayout';
 import { Button } from '@/components/ui/button';
@@ -151,12 +152,7 @@ function Library() {
 
   return (
     <div className="container mx-auto max-w-6xl space-y-6 px-4 py-6 mt-12 md:mt-0">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Design Library</h1>
-        <p className="text-sm text-muted-foreground">
-          Real UI and component sources Claude can choose from, so pages are built from shipped components instead of generic markup.
-        </p>
-      </div>
+      <PageHero title="Design" accent="Library" back="/" subtitle="Real UI and component sources Claude can choose from, so pages are built from shipped components instead of generic markup." />
 
       <ClaudeSetup />
 

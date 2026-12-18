@@ -1,3 +1,4 @@
+import { PageHero } from '@/components/PageHero';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -353,18 +354,7 @@ export default function PromptDocs() {
     <div className="min-h-screen bg-background">
       <div className="container mx-auto py-6 max-w-6xl">
         <div className="flex items-center justify-between gap-3 mb-6">
-          <div className="flex items-center gap-2">
-            <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
-              <ArrowLeft className="h-5 w-5" />
-            </Button>
-            <div>
-              <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2">
-                <FileText className="h-5 w-5" />
-                Prompt / Docs
-              </h1>
-              <p className="text-sm text-muted-foreground">Save prompts, requirements, and planning notes in one scrollable place.</p>
-            </div>
-          </div>
+          <PageHero title="Prompt /" accent="Docs" back subtitle="Save prompts, requirements, and planning notes in one scrollable place." className="flex-1" />
 
           <div className="flex items-center gap-2">
             <Badge variant="secondary" className="hidden sm:inline-flex">

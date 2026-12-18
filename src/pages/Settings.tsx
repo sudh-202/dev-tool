@@ -1,3 +1,4 @@
+import { PageHero } from '@/components/PageHero';
 import { useEffect, useState } from 'react';
 import { ApiKeySettings } from '@/components/ApiKeySettings';
 import { Button } from '@/components/ui/button';

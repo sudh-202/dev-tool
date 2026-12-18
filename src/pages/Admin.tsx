@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { Globe, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { PageHero } from '@/components/PageHero';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from '@/hooks/use-toast';
@@ -58,17 +59,16 @@ export default function Admin() {
   };
 
   return (
-    <div className="min-h-full w-full bg-[#0b1424] font-['Kantumruy_Pro',Inter,system-ui,sans-serif] text-white">
-    <div className="mx-auto w-full max-w-5xl space-y-8 p-4 sm:p-8">
-      <header className="rounded-3xl bg-[#00a8e8] p-6 text-[#0b1424] sm:p-8">
-        <h1 className="font-['DM_Serif_Display',Georgia,serif] text-4xl tracking-tight text-white sm:text-5xl">
-          Admin <span className="italic text-[#0b1424]">panel</span>
-        </h1>
-        <p className="mt-2 max-w-xl text-sm font-medium">
-          Tools here are shown to every visitor, signed in or not. Tools other people add stay in their own inventory.
-        </p>
-        <p className="mt-3 flex flex-wrap items-center gap-2 text-xs font-medium">
-          Your account ID
+    <div className="mx-auto w-full max-w-5xl space-y-6 p-3 sm:p-6 mt-12 md:mt-0">
+      <PageHero
+        title="Admin"
+        accent="panel"
+        back="/"
+        subtitle="Tools you add here are shown to every visitor, signed in or not. Tools other people add stay in their own inventory."
+      >
+        <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
+          <span className="dt-chip">{shared.length} shared</span>
+          <span className="dt-chip light">Your account ID</span>
           <code className="rounded-full bg-[#0b1424] px-3 py-1 text-[#a9e2ff]">{userId}</code>
           <button
             type="button"
@@ -77,30 +77,25 @@ export default function Admin() {
           >
             Copy
           </button>
-        </p>
-      </header>
+        </div>
+      </PageHero>
 
-      <form onSubmit={submit} className="grid gap-3 rounded-3xl bg-[#131e33] p-5 sm:grid-cols-2">
+      <form onSubmit={submit} className="grid gap-3 rounded-3xl border border-border bg-card p-5 sm:grid-cols-2">
         <div className="flex items-center justify-between sm:col-span-2">
-          <h2 className="font-semibold text-[#a9e2ff]">{form.id ? 'Edit shared tool' : 'Add a shared tool'}</h2>
+          <h2 className="font-display text-2xl">{form.id ? 'Edit shared tool' : 'Add a shared tool'}</h2>
           {form.id && (
-            <Button type="button" variant="ghost" size="sm" className="rounded-full text-[#a9e2ff] hover:bg-[#1b2842] hover:text-white" onClick={() => setForm(EMPTY)}>
+            <Button type="button" variant="ghost" size="sm" onClick={() => setForm(EMPTY)}>
               <X className="mr-1 h-4 w-4" /> Cancel edit
             </Button>
           )}
         </div>
-        <Input className="h-11 rounded-full border-[#1b2842] bg-[#0b1424] px-4 text-white placeholder:text-white/40 focus-visible:ring-[#00a8e8]" placeholder="Name" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} required />
-        <Input className="h-11 rounded-full border-[#1b2842] bg-[#0b1424] px-4 text-white placeholder:text-white/40 focus-visible:ring-[#00a8e8]" placeholder="https://…" value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} required />
-        <Input className="h-11 rounded-full border-[#1b2842] bg-[#0b1424] px-4 text-white placeholder:text-white/40 focus-visible:ring-[#00a8e8]" placeholder="Category (e.g. Design)" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} />
-        <Input className="h-11 rounded-full border-[#1b2842] bg-[#0b1424] px-4 text-white placeholder:text-white/40 focus-visible:ring-[#00a8e8]" placeholder="Tags, comma separated" value={form.tags} onChange={(e) => setForm({ ...form, tags: e.target.value })} />
-        <Textarea
-          className="rounded-3xl border-[#1b2842] bg-[#0b1424] text-white placeholder:text-white/40 focus-visible:ring-[#00a8e8] sm:col-span-2"
-          placeholder="Short description"
-          value={form.description}
-          onChange={(e) => setForm({ ...form, description: e.target.value })}
-        />
+        <Input className="h-11" placeholder="Name" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} required />
+        <Input className="h-11" placeholder="https://…" value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} required />
+        <Input className="h-11" placeholder="Category (e.g. Design)" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} />
+        <Input className="h-11" placeholder="Tags, comma separated" value={form.tags} onChange={(e) => setForm({ ...form, tags: e.target.value })} />
+        <Textarea className="sm:col-span-2" placeholder="Short description" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
         <div className="sm:col-span-2">
-          <Button type="submit" disabled={busy} className="h-11 rounded-full bg-[#00a8e8] px-6 font-semibold text-[#0b1424] hover:bg-[#19b8f5]">
+          <Button type="submit" disabled={busy} className="h-11 px-6">
             <Plus className="mr-1 h-4 w-4" /> {form.id ? 'Save changes' : 'Add for everyone'}
           </Button>
         </div>
@@ -108,28 +103,27 @@ export default function Admin() {
 
       <section className="space-y-3">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="font-semibold text-[#a9e2ff]">Shared catalog ({shared.length})</h2>
-          <Input className="h-11 max-w-xs rounded-full border-[#1b2842] bg-[#131e33] px-4 text-white placeholder:text-white/40 focus-visible:ring-[#00a8e8]" placeholder="Filter" value={filter} onChange={(e) => setFilter(e.target.value)} />
+          <h2 className="font-display text-2xl">Shared catalog <span className="text-muted-foreground">({shared.length})</span></h2>
+          <Input className="h-11 max-w-xs" placeholder="Filter" value={filter} onChange={(e) => setFilter(e.target.value)} />
         </div>
-        <ul className="divide-y divide-[#1b2842] overflow-hidden rounded-3xl bg-[#131e33]">
-          {shared.length === 0 && <li className="p-4 text-sm text-[#a9e2ff]">Nothing shared yet.</li>}
+        <ul className="divide-y divide-border overflow-hidden rounded-3xl border border-border bg-card">
+          {shared.length === 0 && <li className="p-4 text-sm text-muted-foreground">Nothing shared yet.</li>}
           {shared.map((t) => (
             <li key={t.id} className="flex items-center gap-3 p-3">
-              <Globe className="h-4 w-4 shrink-0 text-[#00a8e8]" />
+              <Globe className="h-4 w-4 shrink-0 text-primary" />
               <div className="min-w-0 flex-1">
-                <div className="truncate text-sm font-medium">{t.name}</div>
-                <div className="truncate text-xs text-[#a9e2ff]">{t.category} · {t.url}</div>
+                <div className="truncate text-sm font-semibold">{t.name}</div>
+                <div className="truncate text-xs text-muted-foreground">{t.category} · {t.url}</div>
               </div>
               <Button
                 size="icon"
                 variant="ghost"
-                className="rounded-full text-[#a9e2ff] hover:bg-[#1b2842] hover:text-white"
                 aria-label={`Edit ${t.name}`}
                 onClick={() => setForm({ id: t.id, title: t.name, url: t.url, category: t.category, tags: (t.tags || []).join(', '), description: t.description || '' })}
               >
                 <Pencil className="h-4 w-4" />
               </Button>
-              <Button size="icon" variant="ghost" className="rounded-full text-[#a9e2ff] hover:bg-[#1b2842] hover:text-white" aria-label={`Remove ${t.name}`} disabled={busy} onClick={() => void run(() => deleteSharedTool(t.id), 'Removed from the shared catalog')}>
+              <Button size="icon" variant="ghost" aria-label={`Remove ${t.name}`} disabled={busy} onClick={() => void run(() => deleteSharedTool(t.id), 'Removed from the shared catalog')}>
                 <Trash2 className="h-4 w-4" />
               </Button>
             </li>
@@ -139,15 +133,15 @@ export default function Admin() {
 
       {unpublished.length > 0 && (
         <section className="space-y-3">
-          <h2 className="font-semibold text-[#a9e2ff]">Your private tools ({unpublished.length})</h2>
-          <ul className="divide-y divide-[#1b2842] overflow-hidden rounded-3xl bg-[#131e33]">
+          <h2 className="font-display text-2xl">Your private tools <span className="text-muted-foreground">({unpublished.length})</span></h2>
+          <ul className="divide-y divide-border overflow-hidden rounded-3xl border border-border bg-card">
             {unpublished.map((t) => (
               <li key={t.id} className="flex items-center gap-3 p-3">
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm font-medium">{t.name}</div>
-                  <div className="truncate text-xs text-[#a9e2ff]">{t.url}</div>
+                  <div className="truncate text-sm font-semibold">{t.name}</div>
+                  <div className="truncate text-xs text-muted-foreground">{t.url}</div>
                 </div>
-                <Button size="sm" disabled={busy} className="rounded-full bg-[#00a8e8] font-semibold text-[#0b1424] hover:bg-[#19b8f5]" onClick={() => void run(() => publishTool(t), `${t.name} is now shared`)}>
+                <Button size="sm" disabled={busy} onClick={() => void run(() => publishTool(t), `${t.name} is now shared`)}>
                   Share with everyone
                 </Button>
               </li>
@@ -155,7 +149,6 @@ export default function Admin() {
           </ul>
         </section>
       )}
-    </div>
     </div>
   );
 }

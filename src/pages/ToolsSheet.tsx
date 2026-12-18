@@ -347,7 +347,7 @@ function SheetGrid() {
     <div className="flex flex-col h-screen">
       {/* Toolbar */}
       <div className="flex flex-wrap items-center gap-2 border-b px-4 py-3 mt-12 md:mt-0">
-        <h1 className="text-lg font-semibold tracking-tight mr-2">Tools Sheet</h1>
+        <h1 className="font-display text-3xl leading-none mr-3">Tools <em className="text-primary">Sheet</em></h1>
         <div className="relative">
           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
           <Input

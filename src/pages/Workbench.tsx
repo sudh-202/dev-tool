@@ -1,3 +1,4 @@
+import { PageHero } from '@/components/PageHero';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { neon } from '@/integrations/neon/client';
@@ -717,20 +718,7 @@ export default function Workbench() {
   return (
     <div className="min-h-screen bg-background">
       <div className="container mx-auto py-6 max-w-6xl">
-        <div className="flex items-center justify-between gap-3 mb-6">
-          <div className="flex items-center gap-2">
-            <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
-              <ArrowLeft className="h-5 w-5" />
-            </Button>
-            <div>
-              <h1 className="text-2xl font-bold tracking-tight">Workbench</h1>
-              <p className="text-sm text-muted-foreground">Images, handwriting, converters, code vault, and tasks.</p>
-            </div>
-          </div>
-          <Button variant="outline" asChild>
-            <Link to="/">Back to Dashboard</Link>
-          </Button>
-        </div>
+        <PageHero className="mb-6" title="Work" accent="bench" back="/" subtitle="Images, handwriting, converters, code vault, and tasks." />
 
         <Tabs value={activeTab} onValueChange={onTabChange}>
           <TabsList className="grid w-full grid-cols-2 md:grid-cols-5">

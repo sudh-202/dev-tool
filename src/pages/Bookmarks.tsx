@@ -1,3 +1,4 @@
+import { PageHero } from '@/components/PageHero';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AppLayout, useAppData } from '@/components/AppLayout';
@@ -202,22 +203,7 @@ const BookmarksContent = () => {
 
   return (
     <div className="flex-1">
-      <header className="border-b border-border bg-card px-4 sm:px-8 py-4 mt-12 md:mt-0">
-        <div className="flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={() => navigate('/')}>
-            <ArrowLeft className="h-5 w-5" />
-          </Button>
-          <div className="flex items-center gap-2">
-            <Bookmark className="h-5 w-5 text-foreground" />
-            <div>
-              <h1 className="text-xl sm:text-2xl font-bold text-foreground">Bookmarks</h1>
-              <p className="text-sm text-muted-foreground">
-                Organise your go-to tools into groups (e.g. "LLMs") for one-click access.
-              </p>
-            </div>
-          </div>
-        </div>
-      </header>
+      <div className="mx-3 sm:mx-6 mt-14 md:mt-5"><PageHero title="Book" accent="marks" back="/" subtitle="Organise your go-to tools into groups (e.g. &quot;LLMs&quot;) for one-click access." /></div>
 
       <main className="max-w-4xl mx-auto p-4 sm:p-8 space-y-8">
         {/* Groups */}

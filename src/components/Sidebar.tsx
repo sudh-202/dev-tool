@@ -249,13 +249,13 @@ export function Sidebar({
 
       {/* Main sidebar */}
       <div className={cn(
-        "fixed md:fixed inset-y-0 left-0 w-60 max-w-[80vw] bg-sidebar border-r border-sidebar-border z-50 transition-transform duration-300 md:translate-x-0 flex flex-col h-screen",
+        "dt-sidebar fixed md:fixed inset-y-0 left-0 w-60 max-w-[80vw] bg-sidebar border-r border-sidebar-border z-50 transition-transform duration-300 md:translate-x-0 flex flex-col h-screen",
         isMobileOpen ? "translate-x-0" : "-translate-x-full"
       )}>
         {/* Header section - always visible */}
         <div className="p-4 sm:p-6 pt-14 md:pt-6 border-b border-sidebar-border shrink-0">
           <Logo />
-          <p className="text-sm text-sidebar-foreground/60 mt-1">
+          <p className="text-xs text-sidebar-foreground/60 mt-2 tracking-wide">
             Your developer tools hub
           </p>
         </div>

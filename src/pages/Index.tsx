@@ -732,11 +732,11 @@ const Index = () => {
       />
 
       <div className="flex-1 flex flex-col md:ml-60">
-        <header className="border-b border-border bg-card px-4 sm:px-8 py-4 mt-12 md:mt-0">
+        <header className="dt-hero mx-3 sm:mx-6 mt-14 md:mt-5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-0">
             <div className="flex items-center justify-between">
               <div className="w-full sm:w-auto">
-                <h2 className="text-xl sm:text-2xl font-bold text-foreground text-center md:text-left">
+                <h2 className="text-3xl sm:text-4xl leading-none text-center md:text-left">
                   {selectedCategory === "all"
                     ? "All Tools"
                     : selectedCategory === "favorites"
@@ -747,7 +747,7 @@ const Index = () => {
                           ? "Recently Used"
                           : selectedCategory}
                 </h2>
-                <p className="text-sm text-muted-foreground text-center md:text-left">
+                <p className="mt-1.5 text-sm font-semibold text-center md:text-left">
                   {filteredTools.length} tool
                   {filteredTools.length !== 1 ? "s" : ""} found
                 </p>

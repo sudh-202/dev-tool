@@ -20,6 +20,7 @@ export default {
 			}
 		},
 		extend: {
+			fontFamily: { sans: ['Kantumruy Pro', 'system-ui', 'sans-serif'], display: ['DM Serif Display', 'Georgia', 'serif'] },
 			colors: {
 				border: 'hsl(var(--border))',
 				input: 'hsl(var(--input))',

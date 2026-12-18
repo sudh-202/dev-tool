@@ -36,13 +36,13 @@ export function ToolListItem({ tool, onEdit, onDelete, onTogglePin, onToggleFavo
     : null;
 
   return (
-    <div className="group flex items-center bg-card border border-border/50 hover:border-border hover:shadow-sm transition-all duration-200 rounded-md p-2 sm:p-3 animate-fade-in">
+    <div className="group flex items-center bg-card border border-border hover:border-primary transition-all duration-200 rounded-2xl p-2.5 sm:p-3.5 animate-fade-in">
       <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0">
         {faviconUrl && !imageError ? (
           <img
             src={faviconUrl}
             alt=""
-            className="w-6 h-6 sm:w-8 sm:h-8 rounded-sm flex-shrink-0"
+            className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-white p-1.5 border border-border flex-shrink-0"
             onError={() => setImageError(true)}
           />
         ) : (
@@ -55,7 +55,7 @@ export function ToolListItem({ tool, onEdit, onDelete, onTogglePin, onToggleFavo
           <div className="flex items-center">
             <h3 className="font-semibold text-sm sm:text-base text-foreground truncate group-hover:text-primary transition-colors">
               {tool.name}
-{tool.isShared && (<span className="ml-2 align-middle rounded-full border px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">Shared</span>)}
+{tool.isShared && (<span className="ml-2 align-middle rounded-full bg-primary px-2 py-0.5 text-[10px] font-semibold text-primary-foreground">Shared</span>)}
             </h3>
             {isSaved && (
               <Heart className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-rose-500 fill-rose-500 ml-1 sm:ml-2 flex-shrink-0" />
