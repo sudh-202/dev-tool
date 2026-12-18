@@ -36,7 +36,7 @@ function AdminPanel() {
       await refreshTools();
       toast({ title: done });
     } catch (err) {
-      toast({ title: 'Could not save', description: err instanceof Error ? err.message : String(err), variant: 'destructive' });
+      toast({ title: 'Could not save', description: err instanceof Error ? err.message : typeof err === 'object' && err && 'message' in err ? String((err as { message: unknown }).message) : String(err), variant: 'destructive' });
     } finally {
       setBusy(false);
     }
