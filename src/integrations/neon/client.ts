@@ -8,13 +8,37 @@ if (!NEON_DATA_API_URL) {
   console.warn("Neon Data API is not configured. Set VITE_NEON_DATA_API_URL in your .env file.");
 }
 
+const NEON_AUTH_URL = import.meta.env.VITE_NEON_AUTH_URL || "";
+
 // Sign-in is handled by Clerk. Neon is only the database: signed-in requests carry the Clerk
 // session JWT as a Bearer token, so Neon must trust Clerk's JWKS
 // (Neon Console -> Data API -> Authentication provider -> Clerk).
-// Signed-out visitors still read the shared catalog: with no token the request goes out without
-// an Authorization header and Neon serves it as the `anonymous` role (see neon-public-tools.sql).
+// The Data API rejects requests with no Authorization header at all, so signed-out visitors
+// (who only read the shared catalog) use a short-lived anonymous token from Neon Auth's
+// /token/anonymous endpoint. Keep the Neon Auth provider configured and VITE_NEON_AUTH_URL set.
+let anonToken: { token: string; expiresAt: number } | null = null;
+let anonInflight: Promise<string | null> | null = null;
+
+async function getAnonymousToken(): Promise<string | null> {
+  if (!NEON_AUTH_URL) return null;
+  const now = Date.now();
+  if (anonToken && anonToken.expiresAt - 30_000 > now) return anonToken.token;
+  if (!anonInflight) {
+    anonInflight = fetch(`${NEON_AUTH_URL.replace(/\/$/, '')}/token/anonymous`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { token?: string; expires_at?: number } | null) => {
+        if (!d?.token) return null;
+        anonToken = { token: d.token, expiresAt: (d.expires_at ?? 0) * 1000 || now + 5 * 60_000 };
+        return d.token;
+      })
+      .catch(() => null)
+      .finally(() => { anonInflight = null; });
+  }
+  return anonInflight;
+}
+
 const fetchWithClerkToken: typeof fetch = async (input, init) => {
-  const token = await getClerkToken();
+  const token = (await getClerkToken()) ?? (await getAnonymousToken());
   if (!token) return fetch(input, init);
   const headers = new Headers(init?.headers);
   headers.set('Authorization', `Bearer ${token}`);
