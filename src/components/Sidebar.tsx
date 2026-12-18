@@ -1,3 +1,4 @@
+import { categoryColor } from '@/lib/categoryColors';
 import { Category, Tool } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -269,7 +270,7 @@ export function Sidebar({
               onClick={() => handleCategorySelect('all')}
             >
               <div className="flex items-center min-w-0">
-                <Folder className="h-4 w-4 mr-1.5 sm:mr-2 flex-shrink-0 text-sidebar-foreground" />
+                <span className="mr-2 grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-[#00A8E8] text-[#0B1424]"><Folder className="h-4 w-4" /></span>
                 <span className="text-sidebar-foreground truncate">All Tools</span>
               </div>
               <Badge variant="secondary" className="bg-sidebar-accent/50 text-sidebar-foreground text-xs flex-shrink-0">
@@ -282,7 +283,7 @@ export function Sidebar({
               onClick={() => handleCategorySelect('favorites')}
             >
               <div className="flex items-center min-w-0 overflow-hidden">
-                <Heart className="h-4 w-4 mr-1.5 sm:mr-2 flex-shrink-0 text-sidebar-foreground" />
+                <span className="mr-2 grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-[#7A5CFA] text-white"><Heart className="h-4 w-4" /></span>
                 <span className="text-sidebar-foreground truncate">Favorites</span>
               </div>
               <Badge variant="secondary" className="bg-sidebar-accent/50 text-sidebar-foreground text-xs flex-shrink-0">
@@ -453,7 +454,7 @@ export function Sidebar({
                         onClick={() => handleCategorySelect(category.name)}
                       >
                         <div className="flex items-center min-w-0 overflow-hidden">
-                          {getCategoryIcon(category.name)}
+                          <span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg" style={{ background: categoryColor(category.name).bg, color: categoryColor(category.name).fg }}>{getCategoryIcon(category.name)}</span>
                           <span className="text-sidebar-foreground truncate ml-1.5 sm:ml-2">{category.name}</span>
                         </div>
                         <div className="flex items-center">

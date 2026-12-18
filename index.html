@@ -18,6 +18,14 @@
       content="Your personal developer tools hub."
     />
     <meta property="og:type" content="website" />
+    <script>
+      // Apply the saved theme before first paint so dark mode doesn't flash light.
+      try {
+        var t = localStorage.getItem('theme');
+        if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.classList.add(t);
+      } catch (e) {}
+    </script>
   </head>
 
   <body>

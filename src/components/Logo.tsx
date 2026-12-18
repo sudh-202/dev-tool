@@ -29,7 +29,7 @@ export function Logo({ className = "", showText = true, size = 32 }: LogoProps) 
         />
       </svg>
       {showText && (
-        <span className="font-display text-2xl leading-none text-white">dev<span className="text-[#00A8E8]">tools</span></span>
+        <span className="font-display text-2xl leading-none text-foreground">dev<span className="text-[#00A8E8]">tools</span></span>
       )}
     </div>
   );

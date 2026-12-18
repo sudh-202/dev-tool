@@ -842,12 +842,11 @@ const Index = () => {
                   </div>
                 </div>
                 <div className="flex items-center">
-                  <div className="flex items-center border rounded-md overflow-hidden h-8">
+                  <div className="flex items-center border-2 border-[#0b1424] rounded-full overflow-hidden h-9">
                     <Button
                       variant="ghost"
                       size="sm"
-                      className={`h-8 px-3 rounded-none ${viewMode === "grid" ? "bg-muted" : ""
-                        }`}
+                      className={`h-9 px-3.5 rounded-none ${viewMode === "grid" ? "bg-[#0b1424] text-white hover:bg-[#0b1424] hover:text-white" : "bg-white text-[#0b1424] hover:bg-[#d9f1ff] hover:text-[#0b1424]"}`}
                       onClick={() => setViewMode("grid")}
                     >
                       <Grid className="h-4 w-4" />
@@ -855,8 +854,7 @@ const Index = () => {
                     <Button
                       variant="ghost"
                       size="sm"
-                      className={`h-8 px-3 rounded-none ${viewMode === "list" ? "bg-muted" : ""
-                        }`}
+                      className={`h-9 px-3.5 rounded-none ${viewMode === "list" ? "bg-[#0b1424] text-white hover:bg-[#0b1424] hover:text-white" : "bg-white text-[#0b1424] hover:bg-[#d9f1ff] hover:text-[#0b1424]"}`}
                       onClick={() => setViewMode("list")}
                     >
                       <List className="h-4 w-4" />
@@ -898,12 +896,11 @@ const Index = () => {
             </div>
 
             <div className="flex items-center gap-2">
-              <div className="flex items-center border rounded-md overflow-hidden h-8">
+              <div className="flex items-center border-2 border-[#0b1424] rounded-full overflow-hidden h-9">
                 <Button
                   variant="ghost"
                   size="sm"
-                  className={`h-8 px-2 rounded-none ${viewMode === "grid" ? "bg-muted" : ""
-                    }`}
+                  className={`h-9 px-3 rounded-none ${viewMode === "grid" ? "bg-[#0b1424] text-white hover:bg-[#0b1424] hover:text-white" : "bg-white text-[#0b1424] hover:bg-[#d9f1ff] hover:text-[#0b1424]"}`}
                   onClick={() => setViewMode("grid")}
                 >
                   <Grid className="h-3 w-3" />
@@ -911,8 +908,7 @@ const Index = () => {
                 <Button
                   variant="ghost"
                   size="sm"
-                  className={`h-8 px-2 rounded-none ${viewMode === "list" ? "bg-muted" : ""
-                    }`}
+                  className={`h-9 px-3 rounded-none ${viewMode === "list" ? "bg-[#0b1424] text-white hover:bg-[#0b1424] hover:text-white" : "bg-white text-[#0b1424] hover:bg-[#d9f1ff] hover:text-[#0b1424]"}`}
                   onClick={() => setViewMode("list")}
                 >
                   <List className="h-3 w-3" />

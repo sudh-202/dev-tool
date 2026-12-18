@@ -10,7 +10,7 @@ export function ThemeToggle() {
       variant="ghost"
       size="sm"
       onClick={toggleTheme}
-      className="h-8 w-8 p-0 hover:bg-accent"
+      className="h-9 w-9 shrink-0 rounded-full border-2 border-[#0b1424] bg-white p-0 text-[#0b1424] hover:bg-[#d9f1ff] hover:text-[#0b1424]"
     >
       {theme === 'light' ? (
         <svg

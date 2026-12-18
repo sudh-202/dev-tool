@@ -23,7 +23,7 @@
     --secondary-foreground: 218 56% 9%;
 
     --muted: 201 70% 94%;
-    --muted-foreground: 218 25% 38%;
+    --muted-foreground: 218 40% 26%;
 
     --accent: 201 100% 90%;
     --accent-foreground: 218 56% 9%;
@@ -37,13 +37,13 @@
 
     --radius: 1rem;
 
-    --sidebar-background: 218 56% 9%;
-    --sidebar-foreground: 201 100% 88%;
+    --sidebar-background: 0 0% 100%;
+    --sidebar-foreground: 218 56% 12%;
     --sidebar-primary: 197 100% 45%;
     --sidebar-primary-foreground: 218 56% 9%;
-    --sidebar-accent: 218 40% 17%;
-    --sidebar-accent-foreground: 0 0% 100%;
-    --sidebar-border: 218 35% 20%;
+    --sidebar-accent: 201 100% 92%;
+    --sidebar-accent-foreground: 218 56% 9%;
+    --sidebar-border: 201 55% 84%;
     --sidebar-ring: 197 100% 45%;
   }
 
@@ -64,7 +64,7 @@
     --secondary-foreground: 0 0% 100%;
 
     --muted: 218 40% 17%;
-    --muted-foreground: 201 60% 78%;
+    --muted-foreground: 201 75% 86%;
 
     --accent: 218 40% 20%;
     --accent-foreground: 0 0% 100%;
@@ -128,10 +128,23 @@
 }
 
 @layer components {
-  /* The sidebar stays navy in both themes, so pin the tokens its buttons/badges read. */
+  /* Sidebar follows the theme: white with navy text in light mode, navy in dark mode. */
   .dt-sidebar {
+    --foreground: 218 56% 9%;
+    --muted-foreground: 218 40% 26%;
+    --secondary: 201 100% 88%;
+    --secondary-foreground: 218 56% 9%;
+    --accent: 201 100% 93%;
+    --accent-foreground: 218 56% 9%;
+    --border: 201 55% 84%;
+    --input: 201 55% 80%;
+    --card: 0 0% 100%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 218 56% 9%;
+  }
+  .dark .dt-sidebar {
     --foreground: 0 0% 100%;
-    --muted-foreground: 201 60% 78%;
+    --muted-foreground: 201 75% 86%;
     --secondary: 218 40% 21%;
     --secondary-foreground: 0 0% 100%;
     --accent: 218 40% 17%;
@@ -142,7 +155,6 @@
     --popover: 218 45% 13%;
     --popover-foreground: 0 0% 100%;
   }
-  .dt-sidebar button:hover { color: #fff; }
 }
 
 @layer utilities {

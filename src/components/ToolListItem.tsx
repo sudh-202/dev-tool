@@ -1,3 +1,4 @@
+import { categoryColor } from '@/lib/categoryColors';
 import { useState } from 'react';
 import { Tool } from '@/types';
 import { Button } from '@/components/ui/button';
@@ -36,7 +37,7 @@ export function ToolListItem({ tool, onEdit, onDelete, onTogglePin, onToggleFavo
     : null;
 
   return (
-    <div className="group flex items-center bg-card border border-border hover:border-primary transition-all duration-200 rounded-2xl p-2.5 sm:p-3.5 animate-fade-in">
+    <div className="group flex items-center bg-card border border-border hover:border-primary transition-all duration-200 rounded-2xl p-2.5 sm:p-3.5 animate-fade-in border-l-[6px]" style={{ borderLeftColor: categoryColor(tool.categories?.[0] || tool.category).bg }}>
       <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0">
         {faviconUrl && !imageError ? (
           <img
@@ -62,7 +63,7 @@ export function ToolListItem({ tool, onEdit, onDelete, onTogglePin, onToggleFavo
             )}
           </div>
           
-          <div className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm text-muted-foreground">
+          <div className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm text-foreground/75 font-medium">
             <span className="truncate">{new URL(tool.url).hostname}</span>
             {tool.categories && tool.categories.length > 0 && (
               <Badge variant="outline" className="text-xs bg-muted/50 border-0 hidden sm:inline-flex px-1.5 py-0">
@@ -78,7 +79,7 @@ export function ToolListItem({ tool, onEdit, onDelete, onTogglePin, onToggleFavo
         </div>
         
         {tool.description && (
-          <p className="hidden md:block text-xs sm:text-sm text-muted-foreground max-w-md truncate">
+          <p className="hidden md:block text-xs sm:text-sm text-foreground/75 font-medium max-w-md truncate">
             {tool.description}
           </p>
         )}
@@ -156,7 +157,7 @@ export function ToolListItem({ tool, onEdit, onDelete, onTogglePin, onToggleFavo
       {/* Tablet and desktop actions */}
       <div className="hidden sm:flex items-center gap-2 ml-4">
         {(tool.usageCount || daysSinceLastUsed !== null) && (
-          <div className="hidden lg:flex items-center gap-2 text-xs text-muted-foreground border-l border-border/50 pl-2">
+          <div className="hidden lg:flex items-center gap-2 text-xs text-foreground/75 font-medium border-l border-border/50 pl-2">
             {tool.usageCount && tool.usageCount > 0 && (
               <div className="flex items-center gap-1">
                 <TrendingUp className="h-3 w-3" />
@@ -188,7 +189,7 @@ export function ToolListItem({ tool, onEdit, onDelete, onTogglePin, onToggleFavo
             onClick={() => onToggleFavorite(tool.id)}
             className="h-8 px-2"
           >
-            <Heart className={`h-4 w-4 ${isSaved ? "text-rose-500 fill-rose-500" : "text-muted-foreground"}`} />
+            <Heart className={`h-4 w-4 ${isSaved ? "text-rose-500 fill-rose-500" : "text-foreground/75 font-medium"}`} />
           </Button>
 
           {/* Add to Category dropdown for desktop */}
@@ -204,7 +205,7 @@ export function ToolListItem({ tool, onEdit, onDelete, onTogglePin, onToggleFavo
                     e.stopPropagation();
                   }}
                 >
-                  <FolderPlus className="h-4 w-4 text-muted-foreground" />
+                  <FolderPlus className="h-4 w-4 text-foreground/75 font-medium" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="max-h-64 overflow-auto">

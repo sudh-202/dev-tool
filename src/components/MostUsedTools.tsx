@@ -37,7 +37,7 @@ export function MostUsedTools({
     // Filter tools that have been used
     const usedTools = useMemo(() => {
         return tools
-            .filter((tool) => (tool.usageCount || 0) > 0)
+            .filter((tool) => (tool.usageCount || 0) >= 2)
             .sort((a, b) => (b.usageCount || 0) - (a.usageCount || 0));
     }, [tools]);
 
@@ -72,9 +72,9 @@ export function MostUsedTools({
                         <TrendingUp className="h-5 w-5 text-primary" />
                     </div>
                     <div>
-                        <h2 className="text-lg font-semibold">Most Used Tools</h2>
+                        <h2 className="font-display text-2xl leading-none">Most visited</h2>
                         <p className="text-sm text-muted-foreground">
-                            Your frequently accessed tools
+                            Tools you open again and again, most visited first
                         </p>
                     </div>
                 </div>

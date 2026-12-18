@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
+import { applyVisits, recordVisit } from '@/lib/visits';
 import { Tool } from '@/types';
 import {
   getAllTools,
@@ -25,6 +26,7 @@ export function useNeonTools() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
   const [isNeonConnected, setIsNeonConnected] = useState(false);
+  const [visitTick, setVisitTick] = useState(0);
   
   // Keep tools in localStorage as a fallback/cache
   const [cachedTools, setCachedTools] = useLocalStorage<Tool[]>('dev-dashboard-tools-cache', []);
@@ -471,8 +473,10 @@ export function useNeonTools() {
     }
   };
 
+  const toolsWithVisits = useMemo(() => applyVisits(tools, isSharedId), [tools, visitTick]);
+
   return {
-    tools,
+    tools: toolsWithVisits,
     loading,
     error,
     addTool: async (tool: Omit<Tool, 'id' | 'createdAt' | 'updatedAt'>) => {
@@ -513,7 +517,7 @@ export function useNeonTools() {
       return removeToolFromCategory(toolId, category);
     },
     trackToolUsage: async (id: string) => {
-      if (isSharedId(id)) return;
+      if (isSharedId(id)) { recordVisit(id); setVisitTick((n) => n + 1); return; }
       return trackToolUsage(id);
     },
     refreshTools: async () => {
