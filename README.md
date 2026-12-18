@@ -156,7 +156,7 @@ Auth is handled by [Clerk](https://clerk.com). Set `VITE_CLERK_PUBLISHABLE_KEY` 
 
 ## Shared tools (visible without signing in)
 
-Anyone can open the app and browse the shared catalog; creating an account lets them keep their own tools on top of it. The catalog lives in the `public_tools` table (no email, API key or notes columns). Run `neon-public-tools.sql` once in the Neon SQL editor after filling in the two placeholders; it also publishes your current tools and moves your old Neon Auth account's data to your Clerk account. Set `VITE_OWNER_USER_ID` to your Clerk user id (Settings shows it) to get the owner-only **Public** column in the Tools Sheet.
+Anyone can open the app and browse the shared catalog; creating an account lets them keep their own tools on top of it. The catalog lives in the `public_tools` table (no email, API key or notes columns). Run `neon-public-tools.sql` once in the Neon SQL editor after filling in the two placeholders; it also publishes your current tools and moves your old Neon Auth account's data to your Clerk account. Run `neon-seed-tools.sql` afterwards to load the starter catalog. Set `VITE_ADMIN_EMAILS` to the Google account(s) you sign in with as admin, and `VITE_OWNER_USER_ID` to your Clerk user id (Settings shows it) to get the owner-only **Public** column in the Tools Sheet.
 
 ### Google sign-in inside the native apps
 

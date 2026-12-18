@@ -19,6 +19,7 @@ import { toast } from "@/hooks/use-toast";
 import { DatabaseSetupHelper } from "./components/DatabaseSetupHelper";
 import { initAuth, migrateAnonymousTools, isLoggedIn } from "./services/authService";
 import { ProtectedRoute } from "./components/ProtectedRoute";
+import Admin from "./pages/Admin";
 import { checkMigrationNeeded } from "./utils/migrationUtils";
 import { Button } from "@/components/ui/button";
 import { AIProviderProvider } from "@/contexts/AIProviderContext";
@@ -266,7 +267,8 @@ const App = () => {
             <Route path="/prompts" element={<ProtectedRoute><PromptDocs /></ProtectedRoute>} />
             <Route path="/workbench" element={<ProtectedRoute><Workbench /></ProtectedRoute>} />
             <Route path="/bookmarks" element={<ProtectedRoute><Bookmarks /></ProtectedRoute>} />
-            <Route path="/sheet" element={<ToolsSheet />} />
+            <Route path="/admin" element={<ProtectedRoute><Admin /></ProtectedRoute>} />
+<Route path="/sheet" element={<ToolsSheet />} />
             <Route path="/skills" element={<SkillLibrary />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />

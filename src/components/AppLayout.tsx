@@ -122,7 +122,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
           onBookmarkClick={(tool) => window.open(tool.url, '_blank')}
           onRemoveBookmark={toggleBookmark}
         />
-        <div className="flex-1 flex flex-col md:ml-60">{children}</div>
+        <div className="flex-1 min-w-0 flex flex-col md:ml-60">{children}</div>
       </div>
     </AppDataContext.Provider>
   );

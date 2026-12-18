@@ -39,6 +39,7 @@ import {
   Bookmark,
   ExternalLink,
 Table2,
+  ShieldCheck,
   LayoutDashboard
 } from 'lucide-react';
 import { QuickNotes } from './QuickNotes';
@@ -47,6 +48,7 @@ import { AIPromptInput } from './AIPromptInput';
 import { cn } from '@/lib/utils';
 import { logout } from '@/services/authService';
 import { useAuth } from '@clerk/react';
+import { useIsAdmin } from '@/hooks/useIsAdmin';
 import { useNavigate } from 'react-router-dom';
 import { toast } from '@/hooks/use-toast';
 import { AIModelSelector } from './AIModelSelector';
@@ -190,6 +192,7 @@ export function Sidebar({
   };
 
   const { isSignedIn } = useAuth();
+  const { isAdmin } = useIsAdmin();
 
   const handleLogout = async () => {
     try {
@@ -530,6 +533,16 @@ export function Sidebar({
                   <Palette className="h-4 w-4 mr-1.5 sm:mr-2 flex-shrink-0 text-sidebar-foreground" />
                   <span className="text-sidebar-foreground truncate">Design Library</span>
                 </Button>
+                {isAdmin && (
+                  <Button
+                    variant="ghost"
+                    className="w-full justify-start h-8 px-2 sm:px-3 font-normal text-sm"
+                    onClick={() => { navigate('/admin'); closeOnMobile(); }}
+                  >
+                    <ShieldCheck className="h-4 w-4 mr-1.5 sm:mr-2 flex-shrink-0 text-sidebar-foreground" />
+                    <span className="text-sidebar-foreground truncate">Admin</span>
+                  </Button>
+                )}
                 <Button
                   variant="ghost"
                   className="w-full justify-start h-8 px-2 sm:px-3 font-normal text-sm"

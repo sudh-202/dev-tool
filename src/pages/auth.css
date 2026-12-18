@@ -24,7 +24,7 @@
   color: var(--navy);
   font-family: 'Kantumruy Pro', Inter, system-ui, sans-serif;
   background: var(--sky);
-  overflow: hidden;
+  overflow-x: hidden;
 }
 @media (min-width: 1024px) {
   .auth-page { grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr); }
@@ -40,55 +40,133 @@
 }
 
 /* ── left stage (desktop) ── */
-.auth-stage { position: relative; z-index: 1; display: none; padding: 3.25rem 4rem; flex-direction: column; justify-content: space-between; overflow: hidden; }
+.auth-stage { position: relative; z-index: 1; display: none; padding: 3.25rem 4rem 2rem; flex-direction: column; gap: 2rem; min-height: 100vh; overflow: hidden; }
 @media (min-width: 1024px) { .auth-stage { display: flex; } }
 
 .auth-brand { display: flex; align-items: center; gap: 0.6rem; font-weight: 700; font-size: 1.05rem; letter-spacing: -0.01em; color: var(--navy); }
 
 .auth-wordmark {
-  position: absolute; left: 3rem; right: 0; bottom: -2.2rem; z-index: -1;
+  position: absolute; left: 2.5rem; right: 0; bottom: -2.6rem; z-index: 0;
   font-size: clamp(8rem, 17vw, 16rem); line-height: 0.85; letter-spacing: -0.045em;
   color: var(--sky-2); white-space: nowrap; pointer-events: none; user-select: none;
   animation: auth-fade 1.2s 0.2s ease both;
 }
 @keyframes auth-fade { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
 
-.auth-headline { font-size: clamp(2.7rem, 4.8vw, 4.4rem); line-height: 1.02; letter-spacing: -0.03em; }
+.auth-headline { font-size: clamp(2.4rem, 4.2vw, 4.2rem); line-height: 1.02; letter-spacing: -0.03em; max-width: 8.5em; }
 .auth-word { display: inline-block; opacity: 0; transform: translateY(0.6em); animation: auth-word-in 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) forwards; animation-delay: calc(var(--i) * 110ms + 150ms); margin-right: 0.28em; }
 .auth-word.light { font-weight: 300; color: #fff; }
 .auth-word.accent { font-family: 'DM Serif Display', Georgia, serif; font-style: italic; color: var(--navy); }
 @keyframes auth-word-in { to { opacity: 1; transform: none; } }
 
-.auth-sub { color: rgba(11, 20, 36, 0.75); max-width: 30rem; line-height: 1.65; opacity: 0; animation: auth-rise 0.7s 0.8s ease forwards; }
+.auth-sub { color: var(--navy); font-weight: 500; font-size: clamp(0.95rem, 1.3vw, 1.05rem); max-width: 30rem; line-height: 1.65; opacity: 0; animation: auth-rise 0.7s 0.8s ease forwards; }
 
 .auth-prop { display: flex; align-items: center; gap: 0.75rem; font-size: 0.95rem; font-weight: 500; color: var(--navy); animation: auth-rise 0.5s ease both; }
 .auth-prop .dot { width: 0.5rem; height: 0.5rem; border-radius: 9999px; background: #fff; }
 @keyframes auth-rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 
-/* floating tool tiles: flat navy cards */
-.auth-tiles { position: relative; height: 13rem; z-index: 1; }
-.auth-tile {
-  position: absolute; display: flex; align-items: center; gap: 0.7rem;
-  padding: 0.65rem 1rem 0.65rem 0.65rem; border-radius: 1.1rem;
-  background: var(--navy); color: #fff; opacity: 0;
-  animation: auth-rise 0.8s ease forwards, auth-float 7s ease-in-out infinite;
-  animation-delay: calc(var(--d) * 1ms + 700ms), calc(var(--d) * -1ms);
+/* orbiting tool logos: three rings around the DevTools hub, centred on the bottom edge */
+.auth-orbit {
+  z-index: 1;
+  position: relative; flex: 1; min-height: 25rem; margin: 0 -4rem -2rem; overflow: hidden;
+  opacity: 0; animation: auth-fade 1s 0.5s ease forwards;
+  -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent); mask-image: linear-gradient(90deg, #000 88%, transparent);
 }
-.auth-tile .chip { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 0.8rem; font-weight: 700; font-size: 0.92rem; background: var(--sky); color: var(--navy); }
-.auth-tile .name { font-size: 0.85rem; font-weight: 600; line-height: 1.1; }
-.auth-tile .meta { font-size: 0.7rem; color: var(--light); }
-@keyframes auth-float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -12px; } }
+.auth-orbit .hub {
+  position: absolute; left: 50%; top: 100%; width: 7rem; height: 7rem; margin: -3.5rem 0 0 -3.5rem;
+  border-radius: 9999px; background: var(--navy); color: #fff;
+  display: flex; justify-content: center; padding-top: 1.15rem;
+}
+.auth-orbit .ring {
+  position: absolute; left: 50%; top: 100%;
+  /* never taller than the orbit area, so the outer ring's logos are not cropped at the top */
+  --re: min(var(--r), calc((var(--oh, 100vh) - 2.4rem) * var(--f)));
+  width: calc(var(--re) * 2); height: calc(var(--re) * 2);
+  margin: calc(var(--re) * -1) 0 0 calc(var(--re) * -1);
+  border-radius: 9999px; border: 1.5px solid rgba(11, 20, 36, 0.18);
+  pointer-events: none; /* rings are big boxes: let clicks reach the logos of inner rings */
+  animation: auth-turn var(--dur) linear infinite;
+}
+.auth-orbit .ring.reverse { animation-direction: reverse; }
+.auth-orbit .slot {
+  position: absolute; left: 50%; top: 50%; width: 0; height: 0;
+  transform: rotate(var(--a)) translateX(var(--re)) rotate(calc(var(--a) * -1));
+}
+/* each logo turns back against its ring so it always stays upright */
+.auth-orbit .auth-tile {
+  position: absolute; left: -1.5rem; top: -1.5rem; width: 3rem; height: 3rem;
+  display: grid; place-items: center; padding: 0; border: 0; background: none; cursor: pointer; pointer-events: auto;
+  animation: auth-turn var(--dur) linear infinite reverse;
+}
+.auth-orbit .ring.reverse .auth-tile { animation-direction: normal; }
+.auth-orbit .ring:has(.auth-tile:hover), .auth-orbit .ring:has(.auth-tile:hover) .auth-tile,
+.auth-orbit .ring:has(.auth-tile:focus-visible), .auth-orbit .ring:has(.auth-tile:focus-visible) .auth-tile,
+.auth-orbit .ring:has(.auth-tile[data-open]), .auth-orbit .ring:has(.auth-tile[data-open]) .auth-tile { animation-play-state: paused; }
+/* the ring being used sits above the others so its card is never covered */
+.auth-orbit .ring:has(.auth-tile:hover), .auth-orbit .ring:has(.auth-tile[data-open]), .auth-orbit .ring:has(.auth-tile:focus-visible) { z-index: 5; }
+.auth-orbit .auth-tile:hover, .auth-orbit .auth-tile[data-open], .auth-orbit .auth-tile:focus-visible { z-index: 2; }
+@keyframes auth-turn { to { transform: rotate(360deg); } }
 
-/* fingerprint scanner */
-.auth-scan { position: absolute; top: 3.1rem; right: 3.4rem; width: 8.5rem; height: 8.5rem; opacity: 0; animation: auth-fade 0.9s 0.8s ease forwards; }
-.auth-scan svg { width: 100%; height: 100%; overflow: visible; }
-.auth-scan .ring { fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; }
-.auth-scan .corner { fill: none; stroke: var(--navy); stroke-width: 3.5; stroke-linecap: round; }
-.auth-scan .beam { position: absolute; left: 10%; right: 10%; height: 3px; border-radius: 3px; background: var(--navy); animation: auth-scan 3.2s ease-in-out infinite alternate; }
-@keyframes auth-scan { from { top: 18%; } to { top: 78%; } }
+.auth-orbit .chip {
+  display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 0.85rem;
+  background: #fff; border: 1.5px solid rgba(11, 20, 36, 0.08);
+  transition: transform 0.25s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+.auth-orbit .chip img { width: 1.35rem; height: 1.35rem; object-fit: contain; pointer-events: none; }
+.auth-orbit .auth-tile:hover .chip { transform: scale(1.15); }
+.auth-orbit .auth-tile:active .chip { transform: scale(0.9); }
+.auth-orbit .chip[data-pop='on'] { animation: auth-bounce 0.6s cubic-bezier(0.3, 1.6, 0.5, 1); }
+.auth-orbit .auth-tile:focus-visible { outline: none; }
+.auth-orbit .auth-tile:focus-visible .chip { outline: 2px solid var(--navy); outline-offset: 3px; }
+
+/* info card: name, category and a one-line description. Hover shows it; a click pins it for a moment */
+.auth-orbit .info {
+  position: absolute; bottom: calc(100% + 0.7rem); left: 50%; width: 13.5rem; margin-left: calc(-6.75rem + var(--dx, 0px));
+  display: grid; gap: 0.3rem; padding: 0.75rem 0.9rem 0.8rem; border-radius: 1rem;
+  background: var(--navy); color: #fff; text-align: left; pointer-events: none;
+  opacity: 0; transform: translateY(10px) scale(0.9); transform-origin: 50% 100%;
+  transition: opacity 0.2s ease, transform 0.28s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.auth-orbit .info::after {
+  content: ''; position: absolute; top: 100%; left: 50%; margin-left: calc(-6px - var(--dx, 0px));
+  border: 6px solid transparent; border-top-color: var(--navy);
+}
+.auth-orbit .auth-tile[data-flip='1'] .info { bottom: auto; top: calc(100% + 0.7rem); transform-origin: 50% 0; }
+.auth-orbit .auth-tile[data-flip='1'] .info::after { top: auto; bottom: 100%; border-top-color: transparent; border-bottom-color: var(--navy); }
+.auth-orbit .info b { font-size: 0.86rem; font-weight: 600; line-height: 1.1; }
+.auth-orbit .info em {
+  justify-self: start; font-style: normal; font-size: 0.62rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+  padding: 0.15rem 0.5rem; border-radius: 9999px; background: var(--sky); color: var(--navy);
+}
+.auth-orbit .info span { font-size: 0.74rem; line-height: 1.4; color: var(--light); }
+.auth-orbit .info > * { opacity: 0; transform: translateY(4px); transition: opacity 0.2s, transform 0.2s; }
+.auth-orbit .auth-tile:hover .info, .auth-orbit .auth-tile:focus-visible .info, .auth-orbit .auth-tile[data-open] .info { opacity: 1; transform: none; }
+.auth-orbit .auth-tile:hover .info > *, .auth-orbit .auth-tile:focus-visible .info > *, .auth-orbit .auth-tile[data-open] .info > * { opacity: 1; transform: none; }
+.auth-orbit .auth-tile:hover .info > :nth-child(2), .auth-orbit .auth-tile[data-open] .info > :nth-child(2) { transition-delay: 0.05s; }
+.auth-orbit .auth-tile:hover .info > :nth-child(3), .auth-orbit .auth-tile[data-open] .info > :nth-child(3) { transition-delay: 0.1s; }
+
+/* click: a ring and ten sparks */
+.auth-orbit .burst { position: absolute; inset: 0; pointer-events: none; }
+.auth-orbit .burst u { position: absolute; inset: 0; border-radius: 0.9rem; border: 2px solid #fff; animation: auth-ring 0.7s ease-out forwards; }
+.auth-orbit .burst i { position: absolute; left: 50%; top: 50%; width: 0.35rem; height: 0.35rem; margin: -0.175rem; border-radius: 9999px; background: #fff; animation: auth-spark 0.7s ease-out forwards; }
+.auth-orbit .burst i:nth-child(even) { background: var(--navy); }
+@keyframes auth-ring { from { transform: scale(1); opacity: 1; } to { transform: scale(2.2); opacity: 0; } }
+@keyframes auth-spark { from { transform: rotate(var(--k)) translateY(0); opacity: 1; } to { transform: rotate(var(--k)) translateY(-3rem); opacity: 0; } }
+@keyframes auth-bounce { 0% { transform: scale(1); } 35% { transform: scale(0.8); } 70% { transform: scale(1.18); } 100% { transform: scale(1); } }
+
+/* fingerprint scanner: a dim print that lights up white as the beam passes */
+.auth-scan { display: none; position: absolute; top: 3rem; right: 3rem; width: 7rem; height: 7rem; opacity: 0; animation: auth-fade 0.9s 0.8s ease forwards; }
+@media (min-width: 1240px) { .auth-scan { display: block; } }
+.auth-scan .corners { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: var(--navy); stroke-width: 3.5; stroke-linecap: round; }
+.auth-scan .fp { position: absolute; left: 17%; top: 15%; width: 66%; height: 66%; }
+.auth-scan .fp-base { color: rgba(11, 20, 36, 0.35); }
+.auth-scan .fp-lit { color: #fff; animation: auth-reveal 2.6s ease-in-out infinite alternate; }
+.auth-scan .beam { position: absolute; left: 8%; right: 8%; height: 3px; border-radius: 3px; background: var(--navy); animation: auth-scan 2.6s ease-in-out infinite alternate; }
+@keyframes auth-scan { from { top: 14%; } to { top: 82%; } }
+@keyframes auth-reveal { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
 
 /* ── form side ── */
-.auth-formside { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; padding: 0; }
+.auth-formside { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; min-height: 100dvh; padding: 0; }
 @media (min-width: 1024px) { .auth-formside { padding: 2rem 2rem 2rem 0.5rem; } }
 
 /* mobile hero: wordmark above the sheet */
@@ -150,6 +228,25 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .auth-tile, .auth-scan .beam { animation: none !important; }
-  .auth-word, .auth-sub, .auth-tile, .auth-card, .auth-wordmark, .auth-scan, .auth-stagger > *, .auth-prop { animation: none !important; opacity: 1 !important; transform: none !important; }
+  .auth-orbit .ring, .auth-orbit .auth-tile, .auth-scan .beam, .auth-scan .fp-lit, .auth-skel i { animation: none !important; }
+  .auth-orbit { animation: none !important; opacity: 1 !important; }
+  .auth-word, .auth-sub, .auth-card, .auth-scan, .auth-stagger > *, .auth-prop { animation: none !important; opacity: 1 !important; transform: none !important; }
 }
+
+/* placeholder while Clerk loads, so the sheet is never empty */
+.auth-skel { display: grid; gap: 0.85rem; }
+.auth-skel i, .auth-skel b { display: block; height: 3rem; border-radius: 9999px; background: var(--navy-2); animation: auth-pulse 1.2s ease-in-out infinite; }
+.auth-skel b { height: 1px; border-radius: 0; background: var(--navy-3); animation: none; }
+.auth-skel i.cta { background: var(--sky); opacity: 0.5; }
+@keyframes auth-pulse { 50% { opacity: 0.5; } }
+
+/* Clerk draws the Apple mark in dark grey; force it white on the navy sheet */
+.auth-card [class*='providerIcon__apple'], .auth-card [class*='ProviderIcon__apple'] { filter: brightness(0) invert(1) !important; opacity: 1 !important; }
+
+/* "Last used" badge on the Google button */
+.auth-card [class*='lastAuthenticationStrategyBadge'] { background: var(--sky) !important; color: var(--navy) !important; opacity: 1 !important; }
+
+/* full-screen state while Clerk finishes the Google round trip, so the form never flashes */
+.auth-finishing { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; background: var(--sky, #00a8e8); color: #0b1424; font-weight: 600; font-family: 'Kantumruy Pro', Inter, system-ui, sans-serif; }
+.auth-finishing .spin { width: 2.2rem; height: 2.2rem; border-radius: 9999px; border: 3px solid rgba(11, 20, 36, 0.25); border-top-color: #0b1424; animation: auth-spinr 0.8s linear infinite; }
+@keyframes auth-spinr { to { transform: rotate(360deg); } }

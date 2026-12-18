@@ -72,8 +72,8 @@ function ClaudeSetup() {
       <CardHeader>
         <CardTitle>Use it with Claude</CardTitle>
         <CardDescription>
-          The skill is served at <code className="text-xs">{skillUrl}</code> and the catalog at{' '}
-          <code className="text-xs">{origin}/library/index.json</code>.
+          The skill is served at <code className="break-all text-xs">{skillUrl}</code> and the catalog at{' '}
+          <code className="break-all text-xs">{origin}/library/index.json</code>.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -192,7 +192,7 @@ function Library() {
         <div className="flex items-center text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin mr-2" /> Loading…</div>
       )}
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3 [&>*]:min-w-0">
         {visible.map((s) => (
           <Card key={s.id} className="flex flex-col">
             <CardHeader className="pb-2">

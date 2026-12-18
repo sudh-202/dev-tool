@@ -17,7 +17,7 @@ import {
 import { useLocalStorage } from './useLocalStorage';
 import { toast } from '@/hooks/use-toast';
 import { useAuth } from '@clerk/react';
-import { getPublicTools, mergeTools, isSharedId } from '@/services/publicToolsService';
+import { getPublicTools, mergeTools, isSharedId, publishTool, OWNER_USER_ID } from '@/services/publicToolsService';
 import { neon } from '@/integrations/neon/client';
 
 export function useNeonTools() {
@@ -114,10 +114,26 @@ export function useNeonTools() {
       
       setTools(prev => [newTool, ...prev]);
       setCachedTools(prev => [newTool, ...prev]);
-      
+
+      // The admin's tools go to everyone; everyone else's stay in their own inventory.
+      const isOwner = !!OWNER_USER_ID && userId === OWNER_USER_ID;
+      let sharedNow = false;
+      if (isOwner && newTool.url) {
+        try {
+          await publishTool(newTool);
+          sharedNow = true;
+          const shared = await getPublicTools();
+          setTools(prev => mergeTools(prev.filter(t => !t.isShared), shared));
+        } catch (err) {
+          console.warn('Could not share the new tool:', err instanceof Error ? err.message : err);
+        }
+      }
+
       toast({
         title: "Tool added",
-        description: `${tool.name} has been added to your dashboard`,
+        description: sharedNow
+          ? `${tool.name} is now visible to everyone`
+          : `${tool.name} has been added to your dashboard`,
       });
       
       return newTool;
@@ -133,7 +149,7 @@ export function useNeonTools() {
       
       throw err;
     }
-  }, []);
+  }, [userId]);
 
   // Add multiple tools (for AI generation)
   const addMultipleTools = useCallback(async (newTools: Array<Omit<Tool, 'id' | 'createdAt' | 'updatedAt'>>) => {

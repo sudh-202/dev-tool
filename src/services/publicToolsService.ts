@@ -99,3 +99,34 @@ export const mergeTools = (own: Tool[], shared: Tool[]): Tool[] => {
   const ownWithFlag = own.map((t) => ({ ...t, isPublished: sharedUrls.has(normalizeUrl(t.url)) }));
   return [...ownWithFlag, ...shared.filter((t) => !ownUrls.has(normalizeUrl(t.url)))];
 };
+
+/** Owner only (enforced by the database): create or edit a shared tool directly. `id` is the shared id. */
+export const saveSharedTool = async (input: {
+  id?: string;
+  title: string;
+  url: string;
+  description?: string;
+  category?: string;
+  tags?: string[];
+}): Promise<void> => {
+  const row = {
+    title: input.title.trim(),
+    url: input.url.trim(),
+    description: input.description?.trim() || null,
+    category: input.category?.trim() || 'Other',
+    tags: input.tags || [],
+    updated_at: new Date().toISOString(),
+  };
+  const rawId = input.id?.startsWith(SHARED_PREFIX) ? input.id.slice(SHARED_PREFIX.length) : input.id;
+  const { error } = rawId
+    ? await db.from('public_tools').update(row).eq('id', rawId)
+    : await db.from('public_tools').upsert(row, { onConflict: 'url' });
+  if (error) throw error;
+};
+
+/** Owner only (enforced by the database): delete a shared tool by its shared id. */
+export const deleteSharedTool = async (id: string): Promise<void> => {
+  const rawId = id.startsWith(SHARED_PREFIX) ? id.slice(SHARED_PREFIX.length) : id;
+  const { error } = await db.from('public_tools').delete().eq('id', rawId);
+  if (error) throw error;
+};
