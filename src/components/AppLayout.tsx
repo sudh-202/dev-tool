@@ -106,7 +106,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
 
   return (
     <AppDataContext.Provider value={{ tools, loading, addTool, updateTool, removeTool, refreshTools }}>
-      <div className="min-h-screen bg-background flex w-full">
+      <div className="dt-page min-h-screen bg-background flex w-full">
         <Sidebar
           categories={categories}
           selectedCategory=""

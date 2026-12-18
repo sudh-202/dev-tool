@@ -706,7 +706,7 @@ const Index = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background flex w-full">
+    <div className="dt-page min-h-screen bg-background flex w-full">
       <Sidebar
         categories={[
           ...categories,

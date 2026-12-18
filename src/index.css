@@ -169,3 +169,12 @@
   .group:hover .dt-reveal,
   .group:focus-within .dt-reveal { opacity: 1; }
 }
+
+/* Site-wide dot grid on the page background; cards sit on top of it. */
+.dt-page {
+  background-image: radial-gradient(rgba(11, 20, 36, 0.13) 1.2px, transparent 1.5px);
+  background-size: 22px 22px;
+}
+.dark .dt-page {
+  background-image: radial-gradient(rgba(169, 226, 255, 0.11) 1.2px, transparent 1.5px);
+}
