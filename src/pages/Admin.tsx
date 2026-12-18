@@ -7,13 +7,13 @@ import { PageHero } from '@/components/PageHero';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from '@/hooks/use-toast';
-import { useAppData } from '@/components/AppLayout';
+import { AppLayout, useAppData } from '@/components/AppLayout';
 import { useIsAdmin } from '@/hooks/useIsAdmin';
 import { deleteSharedTool, publishTool, saveSharedTool } from '@/services/publicToolsService';
 
 const EMPTY = { id: '', title: '', url: '', category: '', tags: '', description: '' };
 
-export default function Admin() {
+function AdminPanel() {
   const { isLoaded, isAdmin, userId } = useIsAdmin();
   const { tools, refreshTools } = useAppData();
   const [form, setForm] = useState(EMPTY);
@@ -150,5 +150,14 @@ export default function Admin() {
         </section>
       )}
     </div>
+  );
+}
+
+// useAppData needs the shell's data provider, otherwise the catalog always looks empty.
+export default function Admin() {
+  return (
+    <AppLayout>
+      <AdminPanel />
+    </AppLayout>
   );
 }
