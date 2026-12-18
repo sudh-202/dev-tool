@@ -1,3 +1,4 @@
+import { LoadingAnimation } from '@/components/ui/LoadingAnimation';
 import { useMemo, useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { Globe, Pencil, Plus, Trash2, X } from 'lucide-react';
@@ -24,7 +25,7 @@ export default function Admin() {
   );
   const unpublished = useMemo(() => tools.filter((t) => !t.isShared && !t.isPublished && t.url), [tools]);
 
-  if (!isLoaded) return <div className="p-8 text-sm text-[#a9e2ff]">Loading…</div>;
+  if (!isLoaded) return <LoadingAnimation label="Opening the admin panel" />;
   if (!isAdmin) return <Navigate to="/" replace />;
 
   const run = async (fn: () => Promise<void>, done: string) => {

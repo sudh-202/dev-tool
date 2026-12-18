@@ -1,0 +1,87 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display&display=swap');
+
+/* One loader for the whole app: the DevTools mark assembles itself on the flat sky background,
+   tool chips circle it like the sign-in orbit, and a short bar keeps moving underneath. */
+.bl {
+  --sky: #00a8e8;
+  --light: #a9e2ff;
+  --navy: #0b1424;
+  position: fixed; inset: 0; z-index: 60;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.6rem;
+  background: var(--sky); color: var(--navy);
+  font-family: 'Kantumruy Pro', Inter, system-ui, sans-serif;
+  background-image: radial-gradient(rgba(11, 20, 36, 0.16) 1.2px, transparent 1.4px);
+  background-size: 22px 22px;
+}
+.bl[data-inline] { position: relative; inset: auto; min-height: 60vh; background: none; z-index: auto; }
+
+.bl-stage { position: relative; width: 13rem; height: 13rem; display: grid; place-items: center; }
+
+/* orbit of tool chips */
+.bl-orbit { position: absolute; inset: 0; border-radius: 9999px; border: 1.5px solid rgba(11, 20, 36, 0.16); animation: bl-turn 6s linear infinite; }
+.bl-orbit.inner { inset: 2.4rem; border-style: dashed; animation-duration: 9s; animation-direction: reverse; }
+.bl-chip {
+  position: absolute; left: 50%; top: 50%; width: 2.3rem; height: 2.3rem; margin: -1.15rem 0 0 -1.15rem;
+  display: grid; place-items: center; border-radius: 0.75rem; background: #fff;
+  box-shadow: 0 6px 14px -8px rgba(11, 20, 36, 0.55);
+  transform: rotate(var(--a)) translateX(6.5rem) rotate(calc(var(--a) * -1));
+}
+.bl-chip img { width: 1.15rem; height: 1.15rem; animation: bl-turn 6s linear infinite reverse; }
+.bl-chip { animation: bl-chip 2.8s ease-in-out infinite; animation-delay: var(--d); }
+
+/* the mark: navy disc, ring and petal arrive separately and snap together */
+.bl-mark { position: relative; width: 6.2rem; height: 6.2rem; display: grid; place-items: center; }
+.bl-disc { position: absolute; inset: 0; border-radius: 9999px; background: var(--navy); animation: bl-disc 2.8s cubic-bezier(0.3, 1.4, 0.5, 1) infinite; }
+.bl-ripple { position: absolute; inset: 0; border-radius: 9999px; border: 2px solid var(--navy); opacity: 0; animation: bl-ripple 2.8s ease-out infinite; }
+.bl-mark svg { position: relative; width: 2.9rem; height: 2.9rem; overflow: visible; color: #fff; }
+.bl-ring { transform-origin: 20.9px 20.6px; animation: bl-ring 2.8s cubic-bezier(0.5, 0, 0.2, 1) infinite; }
+.bl-petal { transform-origin: 10.9px 10.6px; animation: bl-petal 2.8s cubic-bezier(0.3, 1.5, 0.5, 1) infinite; }
+
+/* wordmark + status */
+.bl-word { font-family: 'DM Serif Display', Georgia, serif; font-size: 2.4rem; line-height: 1; letter-spacing: -0.02em; display: flex; }
+.bl-word span { display: inline-block; animation: bl-letter 2.8s ease-in-out infinite; animation-delay: calc(var(--i) * 60ms); }
+.bl-word .dev { color: #fff; }
+.bl-status { display: grid; justify-items: center; gap: 0.7rem; font-size: 0.85rem; font-weight: 600; letter-spacing: 0.02em; }
+.bl-bar { position: relative; width: 9rem; height: 4px; border-radius: 9999px; background: rgba(11, 20, 36, 0.18); overflow: hidden; }
+.bl-bar::after { content: ''; position: absolute; inset: 0 auto 0 0; width: 40%; border-radius: inherit; background: var(--navy); animation: bl-bar 1.4s cubic-bezier(0.6, 0, 0.3, 1) infinite; }
+
+@keyframes bl-turn { to { transform: rotate(360deg); } }
+@keyframes bl-disc {
+  0% { transform: scale(0.55); }
+  22%, 82% { transform: scale(1); }
+  100% { transform: scale(0.55); }
+}
+@keyframes bl-ripple {
+  0%, 38% { opacity: 0; transform: scale(1); }
+  40% { opacity: 0.9; transform: scale(1); }
+  70%, 100% { opacity: 0; transform: scale(1.9); }
+}
+@keyframes bl-ring {
+  0% { transform: rotate(-200deg) scale(0.3); opacity: 0; }
+  30% { transform: rotate(12deg) scale(1.04); opacity: 1; }
+  38%, 70% { transform: rotate(0deg) scale(1); opacity: 1; }
+  86% { transform: rotate(360deg) scale(1); opacity: 1; }
+  100% { transform: rotate(420deg) scale(0.3); opacity: 0; }
+}
+@keyframes bl-petal {
+  0%, 22% { transform: translate(-16px, -16px) scale(0); opacity: 0; }
+  40% { transform: translate(0, 0) scale(1.18); opacity: 1; }
+  48%, 70% { transform: translate(0, 0) scale(1); opacity: 1; }
+  86% { transform: translate(0, 0) scale(1); opacity: 1; }
+  100% { transform: translate(-16px, -16px) scale(0); opacity: 0; }
+}
+@keyframes bl-chip {
+  0%, 100% { scale: 0.85; }
+  40% { scale: 1.08; }
+}
+@keyframes bl-letter {
+  0%, 30%, 100% { transform: none; }
+  40% { transform: translateY(-5px); }
+  50% { transform: none; }
+}
+@keyframes bl-bar { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .bl *, .bl *::after { animation: none !important; }
+  .bl-ripple { display: none; }
+}

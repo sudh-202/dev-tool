@@ -1,3 +1,4 @@
+import { LoadingAnimation } from '@/components/ui/LoadingAnimation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { SignIn, SignUp, useAuth, useClerk } from '@clerk/react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
@@ -280,12 +281,7 @@ export default function Login() {
 
   return (
     <div ref={rootRef} className="auth-page">
-      {finishing && (
-        <div className="auth-finishing" role="status">
-          <span className="spin" />
-          Signing you in…
-        </div>
-      )}
+      {finishing && <LoadingAnimation label="Signing you in" />}
       <div className="auth-dots" aria-hidden="true" />
 
       {/* ── Left: brand stage ── */}

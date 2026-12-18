@@ -1,23 +1,59 @@
-import React from 'react';
+import './brand-loader.css';
 
-export const LoadingAnimation = () => {
-  return (
-    <div className="fixed inset-0 flex items-center justify-center bg-background/80 backdrop-blur-sm z-50">
-      <div className="relative flex flex-col items-center">
-        {/* Outer ring */}
-        <div className="h-24 w-24 rounded-full border-t-4 border-b-4 border-primary animate-spin shadow-[0_0_15px_rgba(var(--primary),0.5)]"></div>
-        
-        {/* Inner ring */}
-        <div className="absolute top-0 left-0 h-24 w-24 rounded-full border-r-4 border-l-4 border-secondary animate-spin-reverse opacity-70"></div>
-        
-        {/* Center pulse */}
-        <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 h-4 w-4 bg-primary rounded-full animate-pulse shadow-[0_0_10px_var(--primary)]"></div>
-        
-        {/* Loading text */}
-        <div className="mt-8 text-xl font-medium text-foreground animate-pulse tracking-widest">
-          LOADING
-        </div>
+const CHIPS = ['react', 'vercel', 'figma', 'github', 'tailwindcss', 'supabase'];
+const WORD = 'devtools'.split('');
+
+/**
+ * The one loader for the whole app (startup, session check, Google sign-in hand-off):
+ * the DevTools mark assembles on the flat sky background with tool chips circling it.
+ * `inline` renders it inside the page instead of covering the screen.
+ */
+export const LoadingAnimation = ({ label = 'Loading your toolbox', inline = false }: { label?: string; inline?: boolean }) => (
+  <div className="bl" role="status" aria-live="polite" data-inline={inline ? '' : undefined}>
+    <div className="bl-stage" aria-hidden="true">
+      <div className="bl-orbit">
+        {CHIPS.map((slug, i) => (
+          <span
+            key={slug}
+            className="bl-chip"
+            style={{ ['--a' as string]: `${(360 / CHIPS.length) * i}deg`, ['--d' as string]: `${i * 0.18}s` }}
+          >
+            <img src={`https://cdn.simpleicons.org/${slug}`} alt="" width={18} height={18} onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }} />
+          </span>
+        ))}
+      </div>
+      <div className="bl-orbit inner" />
+      <div className="bl-mark">
+        <span className="bl-ripple" />
+        <span className="bl-disc" />
+        <svg viewBox="0 0 42 41">
+          <path
+            className="bl-ring"
+            fill="currentColor"
+            fillRule="evenodd"
+            d="M26.461 12.3052C24.8165 11.2064 22.8831 10.6199 20.9053 10.6199V0.619934C24.8609 0.619934 28.7277 1.79291 32.0167 3.99054C35.3056 6.18817 37.8691 9.31174 39.3829 12.9663C40.8966 16.6208 41.2927 20.6421 40.521 24.5217C39.7493 28.4014 37.8444 31.965 35.0474 34.7621C32.2503 37.5591 28.6867 39.4639 24.8071 40.2356C20.9275 41.0073 16.9061 40.6113 13.2516 39.0975C9.59708 37.5838 6.47351 35.0203 4.27588 31.7313C2.07825 28.4423 0.905273 24.5756 0.905273 20.6199H10.9053C10.9053 22.5977 11.4918 24.5311 12.5906 26.1756C13.6894 27.8201 15.2512 29.1018 17.0784 29.8587C18.9057 30.6156 20.9164 30.8136 22.8562 30.4278C24.796 30.0419 26.5778 29.0895 27.9763 27.691C29.3749 26.2925 30.3273 24.5106 30.7131 22.5708C31.099 20.631 30.9009 18.6204 30.1441 16.7931C29.3872 14.9658 28.1055 13.404 26.461 12.3052Z"
+          />
+          <path
+            className="bl-petal"
+            fill="currentColor"
+            fillRule="evenodd"
+            d="M10.9053 0.619965C10.9053 1.93318 10.6466 3.23354 10.1441 4.4468C9.64153 5.66006 8.90493 6.76245 7.97635 7.69103C7.04776 8.61962 5.94537 9.35621 4.73211 9.85876C3.51886 10.3613 2.2185 10.62 0.905279 10.62L0.905273 20.6199C3.53171 20.6199 6.13244 20.1026 8.55895 19.0976C10.9855 18.0925 13.1902 16.6193 15.0474 14.7621C16.9046 12.9049 18.3778 10.7001 19.3829 8.27363C20.388 5.84712 20.9053 3.24637 20.9053 0.619934L10.9053 0.619965Z"
+          />
+        </svg>
       </div>
     </div>
-  );
-};
+
+    <div className="bl-word" aria-hidden="true">
+      {WORD.map((ch, i) => (
+        <span key={i} className={i < 3 ? 'dev' : undefined} style={{ ['--i' as string]: i }}>{ch}</span>
+      ))}
+    </div>
+
+    <div className="bl-status">
+      <span>{label}</span>
+      <span className="bl-bar" aria-hidden="true" />
+    </div>
+  </div>
+);
+
+export default LoadingAnimation;
