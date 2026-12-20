@@ -16,6 +16,7 @@ import { AdminStats, UsageRow, getAdminStats, isMissingFunction } from '@/servic
 import { GithubPickRow, addGithubPick, deleteGithubPick, fetchGithubPicks, lookupRepo, parseRepo } from '@/services/githubPicksService';
 import { PICK_CATEGORIES, type PickCategory } from '@/data/githubPicks';
 import { AiSkillsAdmin } from '@/components/admin/AiSkillsAdmin';
+import { BulkAddTools } from '@/components/admin/BulkAddTools';
 
 const EMPTY = { id: '', title: '', url: '', category: '', tags: '', description: '' };
 const PAGE = 10;
@@ -301,6 +302,10 @@ function AdminPanel() {
     () => tools.filter((t) => t.isShared && `${t.name} ${t.category} ${t.url}`.toLowerCase().includes(filter.toLowerCase())),
     [tools, filter]
   );
+  const sharedCategories = useMemo(
+    () => [...new Set(tools.filter((t) => t.isShared).map((t) => t.category).filter(Boolean))].sort(),
+    [tools]
+  );
   const unpublished = useMemo(() => tools.filter((t) => !t.isShared && !t.isPublished && t.url), [tools]);
   const [people, setPeople] = useState<AppUser[]>([]);
   const [suggestions, setSuggestions] = useState<ToolSuggestion[]>([]);
@@ -515,6 +520,8 @@ function AdminPanel() {
       <GithubPicksAdmin />
 
       <AiSkillsAdmin />
+
+      <BulkAddTools tools={tools} categories={sharedCategories} onSaved={refreshTools} />
 
       <form onSubmit={submit} className="grid gap-3 rounded-3xl border border-border bg-card p-5 sm:grid-cols-2">
         <div className="flex items-center justify-between sm:col-span-2">
