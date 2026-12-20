@@ -6,7 +6,17 @@ import { getUserId } from './authService';
 
 let isDbAvailable = true;
 
+// Every service call used to ask "is the database there?" first, costing a round trip
+// (~1 s) each time. Remember a good answer for 10 minutes.
+let availableUntil = 0;
 export const checkNeonAvailability = async (): Promise<boolean> => {
+  if (isDbAvailable && Date.now() < availableUntil) return true;
+  const ok = await probeNeonAvailability();
+  if (ok) availableUntil = Date.now() + 10 * 60_000;
+  return ok;
+};
+
+const probeNeonAvailability = async (): Promise<boolean> => {
   try {
     const { error } = await neon.from('tools').select('id').limit(1);
     if (error) {

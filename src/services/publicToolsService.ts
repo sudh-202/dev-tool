@@ -1,10 +1,11 @@
 import type { PostgrestClient } from '@supabase/postgrest-js';
-import { neon } from '@/integrations/neon/client';
+import { neon, neonPublic } from '@/integrations/neon/client';
 import { Tool } from '@/types';
 
 // The shared catalog: tools the owner publishes for everyone. Readable without signing in.
 // The table is not in the generated Database types, so query it loosely.
 const db = neon as unknown as PostgrestClient;
+const dbRead = neonPublic as unknown as PostgrestClient;
 
 export const SHARED_PREFIX = 'shared:';
 export const isSharedId = (id: string) => id.startsWith(SHARED_PREFIX);
@@ -43,9 +44,26 @@ const fromRow = (r: PublicToolRow): Tool => ({
   updatedAt: new Date(r.updated_at),
 });
 
-export const getPublicTools = async (): Promise<Tool[]> => {
+/** The last shared catalog this browser saw, for an instant first paint. */
+export const readCachedPublicTools = (): Tool[] => {
   try {
-    const { data, error } = await db
+    const cached = JSON.parse(localStorage.getItem(CACHE_KEY) || '[]') as Tool[];
+    return cached.map((t) => ({ ...t, createdAt: new Date(t.createdAt), updatedAt: new Date(t.updatedAt) }));
+  } catch {
+    return [];
+  }
+};
+
+// One request at a time: several hooks asking at once share it.
+let inflight: Promise<Tool[]> | null = null;
+export const getPublicTools = (): Promise<Tool[]> => {
+  if (!inflight) inflight = fetchPublicTools().finally(() => { inflight = null; });
+  return inflight;
+};
+
+const fetchPublicTools = async (): Promise<Tool[]> => {
+  try {
+    const { data, error } = await dbRead
       .from('public_tools')
       .select('*')
       .order('sort_order', { ascending: true })
@@ -57,12 +75,7 @@ export const getPublicTools = async (): Promise<Tool[]> => {
   } catch (err) {
     // Not set up yet, offline, or blocked: fall back to the last copy we saw.
     console.warn('Could not load shared tools:', err instanceof Error ? err.message : err);
-    try {
-      const cached = JSON.parse(localStorage.getItem(CACHE_KEY) || '[]') as Tool[];
-      return cached.map((t) => ({ ...t, createdAt: new Date(t.createdAt), updatedAt: new Date(t.updatedAt) }));
-    } catch {
-      return [];
-    }
+    return readCachedPublicTools();
   }
 };
 

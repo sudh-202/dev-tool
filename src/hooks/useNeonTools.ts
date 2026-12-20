@@ -17,22 +17,80 @@ import {
 } from '@/services/neonService';
 import { useLocalStorage } from './useLocalStorage';
 import { toast } from '@/hooks/use-toast';
-import { useAuth } from '@clerk/react';
-import { getPublicTools, mergeTools, isSharedId, publishTool, OWNER_USER_ID } from '@/services/publicToolsService';
+import { useAuth, useUser } from '@clerk/react';
+import { touchUser } from '@/services/communityService';
+import { getPublicTools, readCachedPublicTools, mergeTools, isSharedId, publishTool, unpublishTool, deleteSharedTool, normalizeUrl, OWNER_USER_ID } from '@/services/publicToolsService';
 import { neon } from '@/integrations/neon/client';
 
+// Last full list this browser showed (own + shared), so a reload paints instantly and then
+// refreshes in the background instead of showing a spinner for several seconds.
+const SNAPSHOT_KEY = 'tools-snapshot-v1';
+type Snapshot = { uid: string; tools: Tool[] };
+
+const reviveTool = (t: Tool): Tool => ({
+  ...t,
+  createdAt: new Date(t.createdAt),
+  updatedAt: new Date(t.updatedAt),
+  lastUsed: t.lastUsed ? new Date(t.lastUsed) : undefined,
+});
+
+const readSnapshot = (): Snapshot | null => {
+  try {
+    const raw = localStorage.getItem(SNAPSHOT_KEY);
+    if (!raw) return null;
+    const snap = JSON.parse(raw) as Snapshot;
+    return { uid: snap.uid, tools: (snap.tools || []).map(reviveTool) };
+  } catch {
+    return null;
+  }
+};
+
+const writeSnapshot = (uid: string, tools: Tool[]) => {
+  try { localStorage.setItem(SNAPSHOT_KEY, JSON.stringify({ uid, tools })); } catch { /* quota */ }
+};
+
+// Shared tools this user chose to hide from their own dashboard.
+const HIDDEN_KEY = 'hidden-shared-tools';
+const readHidden = (): string[] => {
+  try { return JSON.parse(localStorage.getItem(HIDDEN_KEY) || '[]'); } catch { return []; }
+};
+
+export type RemoveScope = 'mine' | 'everyone';
+
 export function useNeonTools() {
-  const [tools, setTools] = useState<Tool[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [initial] = useState(() => {
+    const snap = readSnapshot();
+    if (snap?.tools.length) return snap.tools;
+    const shared = readCachedPublicTools();
+    return shared.length ? shared : null;
+  });
+  const [tools, setTools] = useState<Tool[]>(initial ?? []);
+  const [loading, setLoading] = useState(!initial);
   const [error, setError] = useState<Error | null>(null);
   const [isNeonConnected, setIsNeonConnected] = useState(false);
   const [visitTick, setVisitTick] = useState(0);
-  
+  const [hiddenShared, setHiddenShared] = useState<string[]>(readHidden);
+
   // Keep tools in localStorage as a fallback/cache
   const [cachedTools, setCachedTools] = useLocalStorage<Tool[]>('dev-dashboard-tools-cache', []);
 
   const { isLoaded, isSignedIn, userId } = useAuth();
+  const { user } = useUser();
   const signedIn = !!isSignedIn;
+
+  // Start fetching the shared catalog immediately: it does not depend on who is signed in.
+  useEffect(() => {
+    let cancelled = false;
+    getPublicTools().then((shared) => {
+      if (cancelled || !shared.length) return;
+      // First visit with nothing cached: show the catalog as soon as it arrives.
+      setLoading((wasLoading) => {
+        if (wasLoading) setTools(shared);
+        return false;
+      });
+    });
+    return () => { cancelled = true; };
+  }, []);
 
   // Own tools (signed in only) merged with the shared catalog everyone can see.
   useEffect(() => {
@@ -41,35 +99,50 @@ export function useNeonTools() {
 
     async function loadTools() {
       try {
-        setLoading(true);
         setError(null);
 
-        let ownTools: Tool[] = [];
-        if (signedIn) {
+        const loadOwn = async (): Promise<Tool[]> => {
+          if (!signedIn) return [];
           const neonAvailable = await checkNeonAvailability();
-          if (cancelled) return;
+          if (cancelled) return [];
           setIsNeonConnected(neonAvailable);
-
-          if (neonAvailable) await checkAndFixCategoriesColumn();
-          ownTools = await getAllTools();
-
+          let own = await getAllTools();
           // Nothing under this account: try to recover tools saved under an older id.
-          if (ownTools.length === 0 && neonAvailable) {
+          if (own.length === 0 && neonAvailable) {
             const recovered = await recoverTools();
             if (recovered) {
-              ownTools = await getAllTools();
+              own = await getAllTools();
               toast({ title: "Tools recovered", description: "Your previous tools have been restored." });
             }
           }
-        } else {
-          setIsNeonConnected(false);
-        }
+          return own;
+        };
 
-        const shared = await getPublicTools();
+        if (!signedIn) setIsNeonConnected(false);
+        const [ownTools, shared] = await Promise.all([loadOwn(), getPublicTools()]);
         if (cancelled) return;
 
-        setTools(mergeTools(ownTools, shared));
+        const merged = mergeTools(ownTools, shared);
+        setTools(merged);
         setCachedTools(ownTools);
+        writeSnapshot(userId || 'anon', merged);
+
+        // Lets the admin see who uses the app (once per session, in the background).
+        if (signedIn) {
+          void touchUser({
+            email: user?.primaryEmailAddress?.emailAddress,
+            name: user?.fullName || user?.username || undefined,
+            imageUrl: user?.imageUrl,
+            toolCount: ownTools.length,
+          }).catch(() => undefined);
+        }
+
+        // One-off repair of an old column format; no need to pay for it on every load.
+        if (signedIn && !localStorage.getItem('categories-column-checked')) {
+          checkAndFixCategoriesColumn()
+            .then(() => localStorage.setItem('categories-column-checked', '1'))
+            .catch(() => undefined);
+        }
       } catch (err) {
         console.error('Failed to load tools:', err);
         if (cancelled) return;
@@ -88,6 +161,12 @@ export function useNeonTools() {
     loadTools();
     return () => { cancelled = true; };
   }, [isLoaded, signedIn, userId]);
+
+  // Keep the snapshot in step with edits made during this visit.
+  useEffect(() => {
+    if (!isLoaded || loading) return;
+    writeSnapshot(userId || 'anon', tools);
+  }, [tools, isLoaded, loading, userId]);
 
   // Shared tools are read-only. Saving one (pin / favourite / edit) copies it into the user's own
   // tools; signed-out visitors are asked to sign in first.
@@ -473,7 +552,47 @@ export function useNeonTools() {
     }
   };
 
-  const toolsWithVisits = useMemo(() => applyVisits(tools, isSharedId), [tools, visitTick]);
+  const isOwner = !!OWNER_USER_ID && userId === OWNER_USER_ID;
+
+  /**
+   * 'mine' removes the tool from this user's own list only (a shared one is just hidden here).
+   * 'everyone' (admin only) also takes it out of the public catalog.
+   */
+  const removeWithScope = async (id: string, scope: RemoveScope = 'mine') => {
+    const tool = tools.find((t) => t.id === id);
+    if (!tool) return;
+    // The UI only offers 'everyone' to the admin; the database rejects it for anyone else.
+    const everyone = scope === 'everyone';
+    const key = normalizeUrl(tool.url);
+
+    if (isSharedId(id)) {
+      if (everyone) {
+        await deleteSharedTool(id);
+      } else {
+        const next = Array.from(new Set([...hiddenShared, key]));
+        localStorage.setItem(HIDDEN_KEY, JSON.stringify(next));
+        setHiddenShared(next);
+        return;
+      }
+    } else {
+      if (everyone && tool.url) await unpublishTool(tool.url);
+      await removeTool(id);
+    }
+
+    if (everyone) {
+      setTools((prev) => prev.filter((t) => normalizeUrl(t.url) !== key));
+    } else {
+      // Own copy gone: if it is still in the shared catalog it shows again as a shared tool.
+      const shared = await getPublicTools();
+      setTools((prev) => mergeTools(prev.filter((t) => !t.isShared && t.id !== id), shared));
+    }
+  };
+
+  const toolsWithVisits = useMemo(() => {
+    const hidden = new Set(hiddenShared);
+    const visible = hidden.size ? tools.filter((t) => !(t.isShared && hidden.has(normalizeUrl(t.url)))) : tools;
+    return applyVisits(visible, isSharedId);
+  }, [tools, visitTick, hiddenShared]);
 
   return {
     tools: toolsWithVisits,
@@ -491,13 +610,8 @@ export function useNeonTools() {
       if (isSharedId(tool.id)) return (await saveCopyOfShared(tool)) as Tool;
       return updateToolData(tool);
     },
-    removeTool: async (id: string) => {
-      if (isSharedId(id)) {
-        toast({ title: "Shared tool", description: "This tool comes from the shared catalog. Save it to your tools to manage your own copy." });
-        return;
-      }
-      return removeTool(id);
-    },
+    removeTool: removeWithScope,
+    isOwner,
     togglePin: async (id: string) => {
       const shared = tools.find(t => t.id === id && isSharedId(id));
       if (shared) { await saveCopyOfShared(shared, { isPinned: true }); return; }

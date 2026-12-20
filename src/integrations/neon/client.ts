@@ -48,3 +48,17 @@ const fetchWithClerkToken: typeof fetch = async (input, init) => {
 export const neon = new PostgrestClient<Database>(NEON_DATA_API_URL, {
   fetch: fetchWithClerkToken,
 });
+
+// Reads of the shared catalog need no account, so they use the anonymous token straight away
+// instead of waiting 1-2 s for Clerk to finish loading.
+const fetchAnonymous: typeof fetch = async (input, init) => {
+  const token = await getAnonymousToken();
+  if (!token) return fetch(input, init);
+  const headers = new Headers(init?.headers);
+  headers.set('Authorization', `Bearer ${token}`);
+  return fetch(input, { ...init, headers });
+};
+
+export const neonPublic = new PostgrestClient<Database>(NEON_DATA_API_URL, {
+  fetch: fetchAnonymous,
+});

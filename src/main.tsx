@@ -1,9 +1,9 @@
-import React from 'react'
+import React, { lazy, Suspense } from 'react'
 import ReactDOM from 'react-dom/client'
 import { BrowserRouter as Router, Routes, Route, useNavigate } from 'react-router-dom'
 import { ClerkProvider } from '@clerk/react'
 import App from './App'
-import Login from './pages/Login'
+const Login = lazy(() => import('./pages/Login'))
 import './index.css'
 
 const PUBLISHABLE_KEY = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY as string | undefined
@@ -32,7 +32,7 @@ function Root() {
       signUpFallbackRedirectUrl="/"
     >
       <Routes>
-        <Route path="/login/*" element={<Login />} />
+        <Route path="/login/*" element={<Suspense fallback={null}><Login /></Suspense>} />
         <Route path="/*" element={<App />} />
       </Routes>
     </ClerkProvider>

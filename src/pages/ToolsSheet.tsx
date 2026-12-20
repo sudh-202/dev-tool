@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { DeleteToolDialog } from '@/components/DeleteToolDialog';
+import { useIsAdmin } from '@/hooks/useIsAdmin';
+import type { RemoveScope } from '@/hooks/useNeonTools';
 import { AppLayout, useAppData } from '@/components/AppLayout';
 import { Tool } from '@/types';
 import { Button } from '@/components/ui/button';
@@ -324,12 +327,18 @@ function SheetGrid() {
     }
   };
 
-  const deleteRow = async () => {
+  const [pendingDelete, setPendingDelete] = useState<Tool | null>(null);
+  const { isAdmin: canRemoveForEveryone } = useIsAdmin();
+
+  const deleteRow = () => {
     const tool = selected ? rows[selected.row] : null;
-    if (!tool) return;
-    if (!window.confirm(`Delete "${tool.name}"? This cannot be undone.`)) return;
+    if (tool) setPendingDelete(tool);
+  };
+
+  const confirmDeleteRow = async (tool: Tool, scope: RemoveScope) => {
     try {
-      await removeTool(tool.id);
+      await removeTool(tool.id, scope);
+      setPendingDelete(null);
       setSelected(null);
     } catch (err) {
       toast({
@@ -346,7 +355,7 @@ function SheetGrid() {
   return (
     <div className="flex flex-col h-screen">
       {/* Toolbar */}
-      <div className="flex flex-wrap items-center gap-2 border-b px-4 py-3 mt-12 md:mt-0">
+      <div className="flex flex-wrap items-center gap-2 border-b px-4 py-3">
         <h1 className="font-display text-3xl leading-none mr-3">Tools <em className="text-primary">Sheet</em></h1>
         <div className="relative">
           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
@@ -527,6 +536,12 @@ function SheetGrid() {
         )}
       </div>
 
+      <DeleteToolDialog
+        tool={pendingDelete}
+        isAdmin={canRemoveForEveryone}
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={confirmDeleteRow}
+      />
       <div className="border-t px-4 py-1.5 text-xs text-muted-foreground">
         {rows.length} of {tools.length} tools
       </div>
