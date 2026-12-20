@@ -111,12 +111,12 @@ export function AIModelSelector({ variant = 'default' }: AIModelSelectorProps) {
         <Button 
           variant={isSidebar ? 'ghost' : 'outline'} 
           size="sm" 
-          className={`${isSidebar ? 'w-full justify-between h-9' : 'h-8 gap-2 pr-3 shadow-md'}`}
+          className={`${isSidebar ? 'w-full justify-between h-8 px-2' : 'h-8 gap-2 pr-3 shadow-md'}`}
         >
           <div className="flex items-center">
             <Sparkles className={`${isSidebar ? 'h-4 w-4 mr-1.5 sm:mr-2 text-sidebar-foreground' : 'h-3.5 w-3.5'}`} />
             {isSidebar ? (
-              <span className="text-sidebar-foreground">{getProviderDisplayName(currentProvider)}</span>
+              <span className="text-sidebar-foreground text-[13px]"><span className="text-sidebar-foreground/60">AI · </span>{getProviderDisplayName(currentProvider)}</span>
             ) : (
               <Badge 
                 variant="outline" 

@@ -8,45 +8,25 @@ import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Logo } from './Logo';
-import { GroupIcon } from '@/lib/groupIcons';
 import { useState, useMemo, useEffect } from 'react';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { 
   ChevronDown, 
   ChevronUp,
-
-  Plus,
   X, 
 
   LayoutGrid,
-
-
-
-
-
-
-  Server, 
-  Palette, 
-  Wrench, 
-  Rocket, 
-  Zap, 
-  GraduationCap, 
   Folder,
-  ChevronRight,
   ChevronLeft,
   LogOut,
   Heart,
   Check,
   FolderPlus,
   Settings,
-  Bookmark,
-  ExternalLink,
 Table2,
   ShieldCheck,
-  LayoutDashboard,
   Github,
-  NotebookPen,
-  Users
+  NotebookPen
 } from 'lucide-react';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { AIPromptInput } from './AIPromptInput';
@@ -54,7 +34,6 @@ import { cn } from '@/lib/utils';
 import { logout } from '@/services/authService';
 import { useAuth } from '@clerk/react';
 import { useIsAdmin } from '@/hooks/useIsAdmin';
-import { usePublicUserCount } from '@/services/usageService';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { toast } from '@/hooks/use-toast';
 import { AIModelSelector } from './AIModelSelector';
@@ -88,10 +67,6 @@ export function Sidebar({
   onCreateCategory,
   onDeleteCategory,
   customCategories = [],
-  bookmarkGroups = [],
-  ungroupedBookmarks = [],
-  onBookmarkClick,
-  onRemoveBookmark
 }: SidebarProps) {
   const [showAllCategories, setShowAllCategories] = useState(false);
   const [showTechNews, setShowTechNews] = useState(false);
@@ -104,60 +79,14 @@ export function Sidebar({
   const [isAddingCategory, setIsAddingCategory] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState('');
   const [categoryToDelete, setCategoryToDelete] = useState<string | null>(null);
-  const [moreOpen, setMoreOpen] = useLocalStorage('sidebar-more-open', false);
-  const [bookmarksOpen, setBookmarksOpen] = useLocalStorage('sidebar-bookmarks-open', true);
   const [categoriesOpen, setCategoriesOpen] = useLocalStorage('sidebar-categories-open', false);
-  const [collapsedGroups, setCollapsedGroups] = useLocalStorage<Record<string, boolean>>('sidebar-bookmark-groups-collapsed', {});
   const navigate = useNavigate();
   const { pathname } = useLocation();
-
-  const toggleGroup = (id: string) =>
-    setCollapsedGroups((prev) => ({ ...prev, [id]: !prev[id] }));
-
-  // Total unique bookmarked tools (group members + ungrouped) for the badge.
-  const totalBookmarks = useMemo(() => {
-    const ids = new Set<string>();
-    bookmarkGroups.forEach((g) => g.tools.forEach((t) => ids.add(t.id)));
-    ungroupedBookmarks.forEach((t) => ids.add(t.id));
-    return ids.size;
-  }, [bookmarkGroups, ungroupedBookmarks]);
-
-  const getFaviconUrl = (url: string) => {
-    try {
-      return `https://www.google.com/s2/favicons?domain=${new URL(url).hostname}&sz=32`;
-    } catch {
-      return null;
-    }
-  };
 
   const closeOnMobile = () => {
     if (window.innerWidth < 768) setIsMobileOpen(false);
   };
 
-  // A single bookmarked tool row, reused inside groups and the ungrouped list.
-  const renderBookmark = (tool: Tool) => {
-    const favicon = getFaviconUrl(tool.url);
-    return (
-      <div key={tool.id}>
-        <Button
-          variant="ghost"
-          className="w-full justify-start h-8 pl-2 pr-2 font-normal text-sm"
-          onClick={() => {
-            onBookmarkClick?.(tool);
-            closeOnMobile();
-          }}
-        >
-          {favicon ? (
-            <img src={favicon} alt="" className="h-4 w-4 mr-2 rounded-sm flex-shrink-0" />
-          ) : (
-            <ExternalLink className="h-3.5 w-3.5 mr-2 flex-shrink-0 text-sidebar-foreground/60" />
-          )}
-          <span className="text-sidebar-foreground truncate">{tool.name}</span>
-        </Button>
-      </div>
-    );
-  };
-  
   // Sort categories by toolCount (highest first)
   const sortedCategories = useMemo(() => {
     return [...categories].sort((a, b) => b.toolCount - a.toolCount);
@@ -182,7 +111,6 @@ export function Sidebar({
 
   const { isSignedIn } = useAuth();
   const { isAdmin } = useIsAdmin();
-  const userCount = usePublicUserCount();
 
   const handleLogout = async () => {
     try {
@@ -264,19 +192,32 @@ export function Sidebar({
                 {allToolsCount}
               </Badge>
             </Button>
-            <Button
-              variant={selectedCategory === 'favorites' ? 'secondary' : 'ghost'}
-              className="w-full justify-between h-9 px-2 sm:px-3 font-normal text-sm"
-              onClick={() => handleCategorySelect('favorites')}
-            >
-              <div className="flex items-center min-w-0 overflow-hidden">
-                <span className="mr-2 grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-[#7A5CFA] text-white"><Heart className="h-4 w-4" /></span>
-                <span className="text-sidebar-foreground truncate">Favorites</span>
-              </div>
-              <Badge variant="secondary" className="bg-sidebar-accent/50 text-sidebar-foreground text-xs flex-shrink-0">
-                {favoritesCount}
-              </Badge>
-            </Button>
+            {/* Favorites and the tools sheet share one row: the row opens favorites, the grid icon opens the sheet. */}
+            <div className="flex items-center gap-1">
+              <Button
+                variant={selectedCategory === 'favorites' ? 'secondary' : 'ghost'}
+                className="flex-1 min-w-0 justify-between h-9 px-2 sm:px-3 font-normal text-sm"
+                onClick={() => handleCategorySelect('favorites')}
+              >
+                <div className="flex items-center min-w-0 overflow-hidden">
+                  <span className="mr-2 grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-[#7A5CFA] text-white"><Heart className="h-4 w-4" /></span>
+                  <span className="text-sidebar-foreground truncate">Favorites</span>
+                </div>
+                <Badge variant="secondary" className="bg-sidebar-accent/50 text-sidebar-foreground text-xs flex-shrink-0">
+                  {favoritesCount}
+                </Badge>
+              </Button>
+              <Button
+                variant={pathname === '/sheet' ? 'secondary' : 'ghost'}
+                size="icon"
+                title="Open as a sheet"
+                aria-label="Open your tools as a sheet"
+                className="h-9 w-9 shrink-0"
+                onClick={() => { navigate('/sheet'); closeOnMobile(); }}
+              >
+                <span className="grid h-6 w-6 place-items-center rounded-lg bg-[#F5B83D] text-[#0B1424]"><Table2 className="h-3.5 w-3.5" /></span>
+              </Button>
+            </div>
 
             <Button
               variant={pathname === '/notebook' ? 'secondary' : 'ghost'}
@@ -296,102 +237,6 @@ export function Sidebar({
               <span className="text-sidebar-foreground truncate">GitHub picks</span>
             </Button>
 
-            <Button
-              variant={pathname === '/sheet' ? 'secondary' : 'ghost'}
-              className="w-full justify-start h-9 px-2 sm:px-3 font-normal text-sm"
-              onClick={() => { navigate('/sheet'); closeOnMobile(); }}
-            >
-              <span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-[#F5B83D] text-[#0B1424]"><Table2 className="h-4 w-4" /></span>
-              <span className="text-sidebar-foreground truncate">Tools sheet</span>
-            </Button>
-
-            {/* Bookmarks bar — a simple, flat quick-launch list of starred tools */}
-            <Collapsible open={bookmarksOpen} onOpenChange={setBookmarksOpen} className="pt-1">
-              <div className="flex items-center">
-                <CollapsibleTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    className="flex-1 justify-between h-9 px-2 sm:px-3 font-normal text-sm"
-                  >
-                    <div className="flex items-center min-w-0">
-                      <Bookmark className="h-4 w-4 mr-1.5 sm:mr-2 flex-shrink-0 text-sidebar-foreground" />
-                      <span className="text-sidebar-foreground truncate">Bookmarks</span>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      {totalBookmarks > 0 && (
-                        <Badge variant="secondary" className="bg-sidebar-accent/50 text-sidebar-foreground text-xs flex-shrink-0">
-                          {totalBookmarks}
-                        </Badge>
-                      )}
-                      <ChevronDown className={cn("h-4 w-4 text-sidebar-foreground/60 transition-transform", bookmarksOpen && "rotate-180")} />
-                    </div>
-                  </Button>
-                </CollapsibleTrigger>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  title="Manage bookmarks"
-                  className="h-7 w-7 p-0 ml-1 text-sidebar-foreground/60 hover:text-sidebar-foreground"
-                  onClick={() => { navigate('/bookmarks'); closeOnMobile(); }}
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                </Button>
-              </div>
-              <CollapsibleContent className="pt-0.5">
-                {/* Left guide line makes nesting clear */}
-                <div className="ml-3 pl-3 border-l border-sidebar-border/50 space-y-0.5">
-                  {totalBookmarks === 0 ? (
-                    <button
-                      onClick={() => { navigate('/bookmarks'); closeOnMobile(); }}
-                      className="w-full text-left px-2 py-1.5 text-xs text-sidebar-foreground/50 hover:text-sidebar-foreground leading-relaxed"
-                    >
-                      No bookmarks yet — click + to add tools and organise them into groups.
-                    </button>
-                  ) : (
-                    <>
-                      {/* Grouped bookmarks */}
-                      {bookmarkGroups
-                        .filter((g) => g.tools.length > 0)
-                        .map((g) => {
-                          const collapsed = collapsedGroups[g.id];
-                          return (
-                            <div key={g.id}>
-                              <Button
-                                variant="ghost"
-                                className="w-full justify-between h-8 px-2 font-normal text-sm"
-                                onClick={() => toggleGroup(g.id)}
-                              >
-                                <div className="flex items-center min-w-0">
-                                  <span className="mr-1.5 flex-shrink-0 text-sidebar-foreground/80">
-                                    <GroupIcon icon={g.icon} className="h-3.5 w-3.5" />
-                                  </span>
-                                  <span className="text-sidebar-foreground truncate text-xs">{g.name}</span>
-                                </div>
-                                <div className="flex items-center gap-1">
-                                  <Badge variant="secondary" className="bg-sidebar-accent/50 text-sidebar-foreground text-xs flex-shrink-0">
-                                    {g.tools.length}
-                                  </Badge>
-                                  <ChevronDown className={cn("h-3 w-3 text-sidebar-foreground/60 transition-transform", !collapsed && "rotate-180")} />
-                                </div>
-                              </Button>
-                              {!collapsed && (
-                                /* Second-level indent for tools inside a group */
-                                <div className="ml-2 pl-2 border-l border-sidebar-border/30 space-y-0.5">
-                                  {g.tools.map((tool) => renderBookmark(tool))}
-                                </div>
-                              )}
-                            </div>
-                          );
-                        })}
-
-                      {/* Ungrouped bookmarks listed flat */}
-                      {ungroupedBookmarks.map((tool) => renderBookmark(tool))}
-                    </>
-                  )}
-                </div>
-              </CollapsibleContent>
-            </Collapsible>
-
             {/* Categories — collapsed by default to reduce sidebar clutter */}
             <Collapsible open={categoriesOpen} onOpenChange={setCategoriesOpen}>
               <div className="flex items-center">
@@ -401,7 +246,7 @@ export function Sidebar({
                     className="flex-1 justify-between h-9 px-2 sm:px-3 font-normal text-sm"
                   >
                     <div className="flex items-center min-w-0">
-                      <LayoutGrid className="h-4 w-4 mr-1.5 sm:mr-2 flex-shrink-0 text-sidebar-foreground" />
+                      <span className="mr-2 grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-[#FF6B6B] text-[#0B1424]"><LayoutGrid className="h-4 w-4" /></span>
                       <span className="text-sidebar-foreground truncate">Categories</span>
                     </div>
                     <ChevronDown className={cn("h-4 w-4 text-sidebar-foreground/60 transition-transform", categoriesOpen && "rotate-180")} />
@@ -517,52 +362,11 @@ export function Sidebar({
               </CollapsibleContent>
             </Collapsible>
 
-            {/* More — workbench tools tucked away to keep the sidebar clean */}
-            <Collapsible open={moreOpen} onOpenChange={setMoreOpen}>
-              <CollapsibleTrigger asChild>
-                <Button
-                  variant="ghost"
-                  className="w-full justify-between h-9 px-2 sm:px-3 font-normal text-sm"
-                >
-                  <div className="flex items-center min-w-0">
-                    <LayoutDashboard className="h-4 w-4 mr-1.5 sm:mr-2 flex-shrink-0 text-sidebar-foreground" />
-                    <span className="text-sidebar-foreground truncate">More</span>
-                  </div>
-                  <ChevronDown className={cn("h-4 w-4 text-sidebar-foreground/60 transition-transform", moreOpen && "rotate-180")} />
-                </Button>
-              </CollapsibleTrigger>
-              <CollapsibleContent className="space-y-0.5 pt-0.5 pl-2">
-                {/* Images, Handwriting, Convert, Code Vault, Tasks and Prompt / Docs are hidden for now;
-                    their pages still exist (/workbench, /prompts) and can come back here later. */}
-                <Button
-                  variant="ghost"
-                  className="w-full justify-start h-8 px-2 sm:px-3 font-normal text-sm"
-                  onClick={() => { navigate('/skills'); closeOnMobile(); }}
-                >
-                  <Palette className="h-4 w-4 mr-1.5 sm:mr-2 flex-shrink-0 text-sidebar-foreground" />
-                  <span className="text-sidebar-foreground truncate">Design Library</span>
-                </Button>
-              </CollapsibleContent>
-            </Collapsible>
           </div>
         </ScrollArea>
 
-        {userCount && userCount.users > 0 && (
-          <p className="flex items-center gap-2 border-t border-sidebar-border px-4 py-2.5 text-xs text-sidebar-foreground/70 shrink-0">
-            <Users className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>
-              <span className="font-semibold text-sidebar-foreground">{userCount.users.toLocaleString()}</span>
-              {userCount.users === 1 ? ' person uses' : ' people use'} DevTools
-              {userCount.active7 > 0 && <span className="text-sidebar-foreground/50"> · {userCount.active7} this week</span>}
-            </span>
-          </p>
-        )}
-
         {/* AI Provider section - fixed at bottom */}
-        <div className="p-3 sm:p-4 border-t border-sidebar-border shrink-0">
-          <div className="mb-2 text-xs font-semibold text-sidebar-foreground/60 uppercase tracking-wider px-1">
-            AI Provider
-          </div>
+        <div className="px-3 py-1.5 sm:px-4 border-t border-sidebar-border shrink-0">
           <AIModelSelector variant="sidebar" />
         </div>
 

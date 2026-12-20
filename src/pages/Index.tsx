@@ -17,7 +17,7 @@ import { QuickNotes } from "@/components/QuickNotes";
 import { Button } from "@/components/ui/button";
 import { MostUsedTools } from "@/components/MostUsedTools";
 import { CategoryLegend } from "@/components/CategoryLegend";
-import { trackUsage } from "@/services/usageService";
+import { trackUsage, usePublicUserCount } from "@/services/usageService";
 import { CategoryHero } from "@/components/CategoryHero";
 import { TourDialog, TourButton, TourNudge } from "@/components/ProductTour";
 import { DeleteToolDialog } from "@/components/DeleteToolDialog";
@@ -42,6 +42,7 @@ import {
   Download,
   Upload,
   MoreHorizontal,
+  Users,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -205,6 +206,7 @@ const Index = () => {
   };
   const [editingTool, setEditingTool] = useState<Tool | null>(null);
   const [sortBy, setSortBy] = useState<"recent" | "usage">("recent");
+  const userCount = usePublicUserCount();
   const [viewMode, setViewMode] = useLocalStorage<"grid" | "list">(
     "view-mode",
     "grid"
@@ -838,6 +840,16 @@ const Index = () => {
             </div>
 
             <div className="flex items-center gap-2 sm:flex-wrap sm:gap-3">
+              {userCount && userCount.users > 0 && (
+                <span
+                  className="hidden items-center gap-1.5 whitespace-nowrap rounded-full bg-white/70 px-3 py-2 text-[13px] dark:bg-white/10 lg:inline-flex"
+                  title={`${userCount.users.toLocaleString()} ${userCount.users === 1 ? "person uses" : "people use"} DevTools, ${userCount.active7} active this week`}
+                >
+                  <Users className="h-4 w-4" aria-hidden="true" />
+                  <strong>{userCount.users.toLocaleString()}</strong> {userCount.users === 1 ? "user" : "users"}
+                  {userCount.active7 > 0 && <span className="opacity-60">· {userCount.active7} this week</span>}
+                </span>
+              )}
               <div className="hidden items-center gap-3 sm:flex">
                 <ThemeToggle />
                 <TourButton onClick={() => setIsTourOpen(true)} />
