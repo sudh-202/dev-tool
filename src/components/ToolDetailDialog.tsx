@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { categoryColor } from '@/lib/categoryColors';
 import { ExternalLink, Copy, Pencil, Clock, TrendingUp, CalendarDays, Link2 } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
+import { ToolNotes } from '@/components/notebook/ToolNotes';
 
 interface ToolDetailDialogProps {
   tool: Tool;
@@ -81,6 +82,8 @@ export function ToolDetailDialog({ tool, open, onOpenChange, onVisit, onEdit }: 
               <p className="whitespace-pre-line rounded-2xl bg-muted p-3 text-sm font-medium text-foreground">{tool.notes}</p>
             </section>
           )}
+
+          <ToolNotes toolId={tool.id} onNavigate={() => onOpenChange(false)} />
 
           <section className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {[
