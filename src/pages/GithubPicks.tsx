@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, ArrowUpRight, BookOpen, Bot, Box, Code2, Dumbbell, Route, Search, Sparkles, Star, Users, X } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, BookOpen, Bot, Box, Code2, Cpu, Dumbbell, Eye, Route, Search, Sparkles, Star, Users, X } from 'lucide-react';
 import { AppLayout } from '@/components/AppLayout';
 import { Magpie } from '@/components/github/Magpie';
 import {
@@ -19,6 +19,8 @@ const CATEGORY_ICONS: Partial<Record<PickCategory, typeof Bot>> = {
   simulation: Box,
   control: Route,
   learning: BookOpen,
+  vision: Eye,
+  hardware: Cpu,
 };
 const categoryIcon = (c: PickCategory) => CATEGORY_ICONS[c] ?? Sparkles;
 
@@ -68,9 +70,24 @@ function useLiveStars(repos: string[]): StarMap {
         return data.items ?? [];
       })
     )
-      .then((lists) => {
+      .then(async (lists) => {
         const next: StarMap = {};
         lists.flat().forEach((i) => (next[i.full_name.toLowerCase()] = i.stargazers_count));
+        // GitHub search sometimes leaves a repo out: ask for those directly (a few at most).
+        const missing = repos.filter((r) => !(r.toLowerCase() in next)).slice(0, 5);
+        await Promise.all(
+          missing.map(async (r) => {
+            try {
+              const res = await fetch(`https://api.github.com/repos/${r}`, {
+                headers: { Accept: 'application/vnd.github+json' },
+                signal: ctrl.signal,
+              });
+              if (res.ok) next[r.toLowerCase()] = ((await res.json()) as { stargazers_count: number }).stargazers_count;
+            } catch {
+              /* stars are optional */
+            }
+          })
+        );
         setStars(next);
         try {
           localStorage.setItem(STARS_KEY, JSON.stringify({ at: Date.now(), stars: next }));
@@ -463,6 +480,25 @@ function GithubPicksView() {
             <Search className="h-5 w-5" />
           </button>
         </form>
+        {collections.length > 1 && (
+          <label className={cn(panel, 'flex min-h-[44px] items-center gap-3 rounded-full px-5 sm:hidden')}>
+            <span className="shrink-0 text-[11px] text-muted-foreground">Collection</span>
+            <select
+              value={collection.id}
+              onChange={(e) => {
+                setCollectionId(e.target.value);
+                setCategory('');
+              }}
+              className="min-w-0 flex-1 truncate bg-transparent py-2 text-[15px] font-medium text-foreground focus:outline-none"
+            >
+              {collections.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.title}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
       </header>
 
       {/* category pills: what you want to do */}
