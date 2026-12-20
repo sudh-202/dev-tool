@@ -17,6 +17,7 @@ import { QuickNotes } from "@/components/QuickNotes";
 import { Button } from "@/components/ui/button";
 import { MostUsedTools } from "@/components/MostUsedTools";
 import { CategoryLegend } from "@/components/CategoryLegend";
+import { trackUsage } from "@/services/usageService";
 import { CategoryHero } from "@/components/CategoryHero";
 import { TourDialog, TourButton, TourNudge } from "@/components/ProductTour";
 import { DeleteToolDialog } from "@/components/DeleteToolDialog";
@@ -151,6 +152,13 @@ const Index = () => {
     : selectedCategory === "recently-used" ? "Recently Used"
     : selectedCategory;
   const heroMascot = selectedCategory === "all" || selectedCategory === "categories" ? "All" : heroTitle;
+
+  // Count category page views for the admin's "hot categories" (batched, see usageService).
+  useEffect(() => {
+    if (!["all", "categories", "favorites", "pinned", "recently-used"].includes(selectedCategory)) {
+      trackUsage("category", selectedCategory);
+    }
+  }, [selectedCategory]);
 
   // Old links used `?cat=<name>`: move them to the category's own address.
   const [searchParams] = useSearchParams();
@@ -584,6 +592,8 @@ const Index = () => {
   };
 
   const handleToolClick = async (tool: Tool) => {
+    // Counted in this browser and sent in a batch later (see usageService).
+    trackUsage("tool", tool.name);
     // Update usage tracking
     try {
       await trackToolUsage(tool.id);

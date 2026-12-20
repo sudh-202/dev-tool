@@ -14,6 +14,7 @@ export const PICK_CATEGORIES = {
   simulation: { label: 'Simulate', blurb: 'Test robots in a virtual world before touching hardware.' },
   control: { label: 'Plan and control', blurb: 'Move arms, drive mobile robots and work out the physics.' },
   learning: { label: 'Learn the basics', blurb: 'Readable code and toolboxes for studying robotics.' },
+  other: { label: 'Worth a look', blurb: 'Useful repos that do not fit the groups above.' },
 } as const;
 
 export type PickCategory = keyof typeof PICK_CATEGORIES;

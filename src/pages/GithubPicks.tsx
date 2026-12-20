@@ -11,6 +11,7 @@ import {
   type PickCategory,
 } from '@/data/githubPicks';
 import { cn } from '@/lib/utils';
+import { useDbGithubCollections } from '@/services/githubPicksService';
 
 const CATEGORY_ICONS: Partial<Record<PickCategory, typeof Bot>> = {
   agents: Bot,
@@ -338,13 +339,16 @@ function RepoCard({ pick, stars }: { pick: GithubRepoPick; stars?: number }) {
 /* ------------------------------------------------------------------ page */
 
 function GithubPicksView() {
+  // Built-in collections first, then repos the owner added from the admin page.
+  const dbCollections = useDbGithubCollections();
+  const collections = useMemo(() => [...GITHUB_COLLECTIONS, ...dbCollections], [dbCollections]);
   const [collectionId, setCollectionId] = useState(GITHUB_COLLECTIONS[0]?.id ?? '');
-  const collection = GITHUB_COLLECTIONS.find((c) => c.id === collectionId) ?? GITHUB_COLLECTIONS[0];
+  const collection = collections.find((c) => c.id === collectionId) ?? collections[0];
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<PickCategory | ''>('');
   const searchRef = useRef<HTMLInputElement>(null);
 
-  const allRepos = useMemo(() => GITHUB_COLLECTIONS.flatMap((c) => c.repos.map((r) => r.repo)), []);
+  const allRepos = useMemo(() => collections.flatMap((c) => c.repos.map((r) => r.repo)), [collections]);
   const stars = useLiveStars(allRepos);
   const starsOf = (repo: string) => stars[repo.toLowerCase()];
 
@@ -436,7 +440,7 @@ function GithubPicksView() {
               )}
             </span>
           </label>
-          {GITHUB_COLLECTIONS.length > 1 && (
+          {collections.length > 1 && (
             <label className="hidden border-l border-border pl-4 sm:block">
               <span className="block text-[11px] text-muted-foreground">Collection</span>
               <select
@@ -447,7 +451,7 @@ function GithubPicksView() {
                 }}
                 className="max-w-[10rem] bg-transparent text-[15px] font-medium text-foreground focus:outline-none"
               >
-                {GITHUB_COLLECTIONS.map((c) => (
+                {collections.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.title}
                   </option>

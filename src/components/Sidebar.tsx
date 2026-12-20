@@ -14,16 +14,16 @@ import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { 
   ChevronDown, 
   ChevronUp,
-  StickyNote,
+
   Plus,
   X, 
-  Newspaper,
+
   LayoutGrid,
-  Code, 
-  Image,
-  PenTool,
-  ArrowRightLeft,
-  ListTodo,
+
+
+
+
+
 
   Server, 
   Palette, 
@@ -45,15 +45,16 @@ Table2,
   ShieldCheck,
   LayoutDashboard,
   Github,
-  NotebookPen
+  NotebookPen,
+  Users
 } from 'lucide-react';
-import { QuickNotes } from './QuickNotes';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { AIPromptInput } from './AIPromptInput';
 import { cn } from '@/lib/utils';
 import { logout } from '@/services/authService';
 import { useAuth } from '@clerk/react';
 import { useIsAdmin } from '@/hooks/useIsAdmin';
+import { usePublicUserCount } from '@/services/usageService';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { toast } from '@/hooks/use-toast';
 import { AIModelSelector } from './AIModelSelector';
@@ -93,7 +94,6 @@ export function Sidebar({
   onRemoveBookmark
 }: SidebarProps) {
   const [showAllCategories, setShowAllCategories] = useState(false);
-  const [showNotes, setShowNotes] = useState(false);
   const [showTechNews, setShowTechNews] = useState(false);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   useEffect(() => {
@@ -182,6 +182,7 @@ export function Sidebar({
 
   const { isSignedIn } = useAuth();
   const { isAdmin } = useIsAdmin();
+  const userCount = usePublicUserCount();
 
   const handleLogout = async () => {
     try {
@@ -284,6 +285,24 @@ export function Sidebar({
             >
               <span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-[#14B8A6] text-[#0B1424]"><NotebookPen className="h-4 w-4" /></span>
               <span className="text-sidebar-foreground truncate">Notebook</span>
+            </Button>
+
+            <Button
+              variant={pathname === '/github' ? 'secondary' : 'ghost'}
+              className="w-full justify-start h-9 px-2 sm:px-3 font-normal text-sm"
+              onClick={() => { navigate('/github'); closeOnMobile(); }}
+            >
+              <span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-[#0B1424] text-white dark:bg-white dark:text-[#0B1424]"><Github className="h-4 w-4" /></span>
+              <span className="text-sidebar-foreground truncate">GitHub picks</span>
+            </Button>
+
+            <Button
+              variant={pathname === '/sheet' ? 'secondary' : 'ghost'}
+              className="w-full justify-start h-9 px-2 sm:px-3 font-normal text-sm"
+              onClick={() => { navigate('/sheet'); closeOnMobile(); }}
+            >
+              <span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-[#F5B83D] text-[#0B1424]"><Table2 className="h-4 w-4" /></span>
+              <span className="text-sidebar-foreground truncate">Tools sheet</span>
             </Button>
 
             {/* Bookmarks bar — a simple, flat quick-launch list of starred tools */}
@@ -513,14 +532,8 @@ export function Sidebar({
                 </Button>
               </CollapsibleTrigger>
               <CollapsibleContent className="space-y-0.5 pt-0.5 pl-2">
-                <Button
-                  variant="ghost"
-                  className="w-full justify-start h-8 px-2 sm:px-3 font-normal text-sm"
-                  onClick={() => { setShowNotes(!showNotes); closeOnMobile(); }}
-                >
-                  <StickyNote className="h-4 w-4 mr-1.5 sm:mr-2 flex-shrink-0 text-sidebar-foreground" />
-                  <span className="text-sidebar-foreground truncate">Quick Notes</span>
-                </Button>
+                {/* Images, Handwriting, Convert, Code Vault, Tasks and Prompt / Docs are hidden for now;
+                    their pages still exist (/workbench, /prompts) and can come back here later. */}
                 <Button
                   variant="ghost"
                   className="w-full justify-start h-8 px-2 sm:px-3 font-normal text-sm"
@@ -529,84 +542,21 @@ export function Sidebar({
                   <Palette className="h-4 w-4 mr-1.5 sm:mr-2 flex-shrink-0 text-sidebar-foreground" />
                   <span className="text-sidebar-foreground truncate">Design Library</span>
                 </Button>
-                <Button
-                  variant="ghost"
-                  className="w-full justify-start h-8 px-2 sm:px-3 font-normal text-sm"
-                  onClick={() => { navigate('/github'); closeOnMobile(); }}
-                >
-                  <Github className="h-4 w-4 mr-1.5 sm:mr-2 flex-shrink-0 text-sidebar-foreground" />
-                  <span className="text-sidebar-foreground truncate">GitHub picks</span>
-                </Button>
-                {isAdmin && (
-                  <Button
-                    variant="ghost"
-                    className="w-full justify-start h-8 px-2 sm:px-3 font-normal text-sm"
-                    onClick={() => { navigate('/admin'); closeOnMobile(); }}
-                  >
-                    <ShieldCheck className="h-4 w-4 mr-1.5 sm:mr-2 flex-shrink-0 text-sidebar-foreground" />
-                    <span className="text-sidebar-foreground truncate">Admin</span>
-                  </Button>
-                )}
-                <Button
-                  variant="ghost"
-                  className="w-full justify-start h-8 px-2 sm:px-3 font-normal text-sm"
-                  onClick={() => { navigate('/sheet'); closeOnMobile(); }}
-                >
-                  <Table2 className="h-4 w-4 mr-1.5 sm:mr-2 flex-shrink-0 text-sidebar-foreground" />
-                  <span className="text-sidebar-foreground truncate">Tools Sheet</span>
-                </Button>
-                <Button
-                  variant="ghost"
-                  className="w-full justify-start h-8 px-2 sm:px-3 font-normal text-sm"
-                  onClick={() => { navigate('/prompts'); closeOnMobile(); }}
-                >
-                  <Newspaper className="h-4 w-4 mr-1.5 sm:mr-2 flex-shrink-0 text-sidebar-foreground" />
-                  <span className="text-sidebar-foreground truncate">Prompt / Docs</span>
-                </Button>
-                <Button
-                  variant="ghost"
-                  className="w-full justify-start h-8 px-2 sm:px-3 font-normal text-sm"
-                  onClick={() => { navigate('/workbench?tab=images'); closeOnMobile(); }}
-                >
-                  <Image className="h-4 w-4 mr-1.5 sm:mr-2 flex-shrink-0 text-sidebar-foreground" />
-                  <span className="text-sidebar-foreground truncate">Images</span>
-                </Button>
-                <Button
-                  variant="ghost"
-                  className="w-full justify-start h-8 px-2 sm:px-3 font-normal text-sm"
-                  onClick={() => { navigate('/workbench?tab=handwriting'); closeOnMobile(); }}
-                >
-                  <PenTool className="h-4 w-4 mr-1.5 sm:mr-2 flex-shrink-0 text-sidebar-foreground" />
-                  <span className="text-sidebar-foreground truncate">Handwriting</span>
-                </Button>
-                <Button
-                  variant="ghost"
-                  className="w-full justify-start h-8 px-2 sm:px-3 font-normal text-sm"
-                  onClick={() => { navigate('/workbench?tab=convert'); closeOnMobile(); }}
-                >
-                  <ArrowRightLeft className="h-4 w-4 mr-1.5 sm:mr-2 flex-shrink-0 text-sidebar-foreground" />
-                  <span className="text-sidebar-foreground truncate">Convert</span>
-                </Button>
-                <Button
-                  variant="ghost"
-                  className="w-full justify-start h-8 px-2 sm:px-3 font-normal text-sm"
-                  onClick={() => { navigate('/workbench?tab=code'); closeOnMobile(); }}
-                >
-                  <Code className="h-4 w-4 mr-1.5 sm:mr-2 flex-shrink-0 text-sidebar-foreground" />
-                  <span className="text-sidebar-foreground truncate">Code Vault</span>
-                </Button>
-                <Button
-                  variant="ghost"
-                  className="w-full justify-start h-8 px-2 sm:px-3 font-normal text-sm"
-                  onClick={() => { navigate('/workbench?tab=tasks'); closeOnMobile(); }}
-                >
-                  <ListTodo className="h-4 w-4 mr-1.5 sm:mr-2 flex-shrink-0 text-sidebar-foreground" />
-                  <span className="text-sidebar-foreground truncate">Tasks</span>
-                </Button>
               </CollapsibleContent>
             </Collapsible>
           </div>
         </ScrollArea>
+
+        {userCount && userCount.users > 0 && (
+          <p className="flex items-center gap-2 border-t border-sidebar-border px-4 py-2.5 text-xs text-sidebar-foreground/70 shrink-0">
+            <Users className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>
+              <span className="font-semibold text-sidebar-foreground">{userCount.users.toLocaleString()}</span>
+              {userCount.users === 1 ? ' person uses' : ' people use'} DevTools
+              {userCount.active7 > 0 && <span className="text-sidebar-foreground/50"> · {userCount.active7} this week</span>}
+            </span>
+          </p>
+        )}
 
         {/* AI Provider section - fixed at bottom */}
         <div className="p-3 sm:p-4 border-t border-sidebar-border shrink-0">
@@ -632,6 +582,16 @@ export function Sidebar({
         )}
         {isSignedIn && (
         <div className="p-3 sm:p-4 border-t border-sidebar-border mt-auto shrink-0 space-y-2">
+          {isAdmin && (
+            <Button
+              variant={pathname === '/admin' ? 'secondary' : 'ghost'}
+              className="w-full justify-start h-9 px-2 sm:px-3 font-normal text-sm"
+              onClick={() => { navigate('/admin'); closeOnMobile(); }}
+            >
+              <ShieldCheck className="h-4 w-4 mr-1.5 sm:mr-2 flex-shrink-0 text-sidebar-foreground" />
+              <span className="text-sidebar-foreground truncate">Admin panel</span>
+            </Button>
+          )}
           <Button
             variant="ghost"
             className="w-full justify-start h-9 px-2 sm:px-3 font-normal text-sm"
@@ -654,29 +614,6 @@ export function Sidebar({
             <span className="text-sidebar-foreground truncate">Logout</span>
           </Button>
         </div>
-        )}
-
-        {showNotes && (
-          <Dialog open={showNotes} onOpenChange={setShowNotes}>
-            <DialogContent className="sm:max-w-[500px] max-h-[80vh] overflow-y-auto">
-              <DialogTitle className="flex items-center">
-                <div className="flex items-center gap-2">
-                  <StickyNote className="h-5 w-5" />
-                  Quick Notes
-                </div>
-              </DialogTitle>
-              <DialogDescription>
-                Create and manage your quick notes
-              </DialogDescription>
-              <QuickNotes onOpenPromptDocs={() => {
-                setShowNotes(false);
-                navigate('/prompts');
-                if (window.innerWidth < 768) {
-                  setIsMobileOpen(false);
-                }
-              }} />
-            </DialogContent>
-          </Dialog>
         )}
 
         {/* Category delete confirmation dialog */}
