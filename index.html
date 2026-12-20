@@ -46,6 +46,38 @@
         document.documentElement.classList.add(t);
       } catch (e) {}
     </script>
+    <script>
+      // Self-heal a bad cached build file. Files in /assets are cached for a year, so if a browser
+      // ever stored a wrong answer for one (for example mid-deploy), the app would show a blank
+      // page until the cache expired. When one fails to load, fetch it again past the cache,
+      // which replaces the stored copy, then reload. At most once a minute per tab.
+      (function () {
+        function heal(extra) {
+          try {
+            var last = +sessionStorage.getItem('asset-heal-at') || 0;
+            if (Date.now() - last < 60000) return;
+            sessionStorage.setItem('asset-heal-at', String(Date.now()));
+          } catch (e) {}
+          var nodes = document.querySelectorAll('script[src*="/assets/"],link[href*="/assets/"]');
+          var urls = [];
+          for (var i = 0; i < nodes.length; i++) urls.push(nodes[i].src || nodes[i].href);
+          if (extra) urls.push(extra);
+          Promise.all(urls.map(function (u) { return fetch(u, { cache: 'reload' }).catch(function () {}); })).then(function () {
+            location.reload();
+          });
+        }
+        window.addEventListener('error', function (e) {
+          var t = e.target, u = t && (t.src || t.href);
+          if (u && /\/assets\//.test(u)) heal(u);
+        }, true);
+        // A lazily loaded page whose file fails (Vite fires this before the import rejects).
+        window.addEventListener('vite:preloadError', function (e) {
+          var m = String((e.payload && e.payload.message) || '').match(/https?:\/\/\S+\/assets\/\S+?\.(?:js|css)/);
+          if (e.preventDefault) e.preventDefault();
+          heal(m && m[0]);
+        });
+      })();
+    </script>
   </head>
 
   <body>
