@@ -1,12 +1,13 @@
 import { categoryColor } from '@/lib/categoryColors';
 import { ToolDetailDialog } from '@/components/ToolDetailDialog';
+import { CategoryIcon } from '@/components/CategoryIcon';
 import { useState } from 'react';
 import { Tool } from '@/types';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import {
   Clock, TrendingUp, ExternalLink,
-  Pencil, Trash2, Heart, FolderPlus, Bookmark, BookmarkCheck, MoreHorizontal
+  Pencil, Trash2, Heart, FolderPlus, Bookmark, BookmarkCheck, MoreHorizontal, Send
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
@@ -31,9 +32,12 @@ interface ToolCardProps {
   availableCategories?: string[];
   isBookmarked?: boolean;
   onToggleBookmark?: (id: string) => void;
+  /** Offer this own tool for the public catalog (non-admins send a suggestion). */
+  onSuggest?: (tool: Tool) => void;
+  suggestLabel?: string;
 }
 
-export function ToolCard({ tool, onEdit, onDelete, onTogglePin, onToggleFavorite, onToolClick, onAddToCategory, availableCategories, isBookmarked, onToggleBookmark }: ToolCardProps) {
+export function ToolCard({ tool, onEdit, onDelete, onTogglePin, onToggleFavorite, onToolClick, onAddToCategory, availableCategories, isBookmarked, onToggleBookmark, onSuggest, suggestLabel = 'Suggest for everyone' }: ToolCardProps) {
   const [imageError, setImageError] = useState(false);
   const [detailOpen, setDetailOpen] = useState(false);
   // Open the big view when the card itself is clicked, not its buttons or portalled menus.
@@ -61,8 +65,13 @@ export function ToolCard({ tool, onEdit, onDelete, onTogglePin, onToggleFavorite
   return (
     <Card
       onClick={openDetail}
+      onMouseMove={(e) => {
+        const r = e.currentTarget.getBoundingClientRect();
+        e.currentTarget.style.setProperty('--mx', `${e.clientX - r.left}px`);
+        e.currentTarget.style.setProperty('--my', `${e.clientY - r.top}px`);
+      }}
       style={{ ['--accent' as string]: accent.bg }}
-      className="group relative flex h-full cursor-pointer flex-col rounded-xl border border-border bg-card p-4 shadow-none transition-[border-color,box-shadow] duration-150 hover:border-[var(--accent)] hover:shadow-[0_0_0_1px_var(--accent)] focus-within:border-[var(--accent)]"
+      className="dt-spot ci-host group relative flex h-full cursor-pointer flex-col rounded-2xl border border-border bg-card p-3.5 shadow-none sm:p-4 transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-[var(--accent)] hover:shadow-[0_12px_32px_-16px_var(--accent)] focus-within:border-[var(--accent)] motion-reduce:hover:translate-y-0"
     >
       <div className="flex items-start gap-3">
         {faviconUrl && !imageError ? (
@@ -110,13 +119,13 @@ export function ToolCard({ tool, onEdit, onDelete, onTogglePin, onToggleFavorite
         </div>
       </div>
 
-      <p className="mt-3 line-clamp-2 min-h-[2.6rem] text-[0.8125rem] font-medium leading-[1.3rem] text-foreground/75">
+      <p className="mt-2.5 line-clamp-2 text-[0.8125rem] sm:mt-3 sm:min-h-[2.6rem] font-medium leading-[1.3rem] text-foreground/75">
         {tool.description || 'No description yet.'}
       </p>
 
-      <div className="mt-3 flex items-center justify-between gap-2 text-xs">
+      <div className="mt-3 hidden items-center justify-between gap-2 text-xs sm:flex">
         <span className="flex min-w-0 items-center gap-1.5 font-semibold text-foreground">
-          <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: accent.bg }} aria-hidden="true" />
+          <CategoryIcon name={mainCategory} size={11} tile draw={false} className="rounded-md" />
           <span className="truncate">{mainCategory}</span>
           {allCategories.length > 1 && <span className="shrink-0 font-medium text-foreground/60">+{allCategories.length - 1}</span>}
         </span>
@@ -130,15 +139,20 @@ export function ToolCard({ tool, onEdit, onDelete, onTogglePin, onToggleFavorite
         </span>
       </div>
 
-      <div className="mt-3 flex items-center gap-1 border-t border-border pt-3">
+      <div className="mt-3 flex items-center gap-1 sm:border-t sm:border-border sm:pt-3">
+        {/* Phones: category and actions share one row to keep cards short. */}
+        <span className="flex min-w-0 flex-1 items-center gap-1.5 text-xs font-semibold text-foreground sm:hidden">
+          <CategoryIcon name={mainCategory} size={13} tile draw={false} />
+          <span className="truncate">{mainCategory}</span>
+        </span>
         <Button
           variant="outline"
           size="sm"
           onClick={() => onToolClick(tool)}
-          className="h-8 min-w-0 flex-1 rounded-lg border-border bg-transparent text-xs font-semibold text-foreground hover:border-primary hover:bg-primary hover:text-primary-foreground"
+          className="h-9 min-w-0 flex-none rounded-full border-border bg-transparent px-4 text-xs font-semibold text-foreground hover:border-primary hover:bg-primary hover:text-primary-foreground sm:h-8 sm:flex-1 sm:rounded-lg"
         >
           <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          <span className="truncate">Visit site</span>
+          <span className="truncate">Visit<span className="hidden sm:inline"> site</span></span>
         </Button>
           <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -165,9 +179,14 @@ export function ToolCard({ tool, onEdit, onDelete, onTogglePin, onToggleFavorite
                 </DropdownMenuSubContent>
               </DropdownMenuSub>
             )}
+            {onSuggest && !tool.isShared && !tool.isPublished && tool.url && (
+              <DropdownMenuItem onClick={() => onSuggest(tool)}>
+                <Send className="mr-2 h-4 w-4" aria-hidden="true" /> {suggestLabel}
+              </DropdownMenuItem>
+            )}
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => onDelete(tool.id)} className="text-destructive focus:text-destructive">
-              <Trash2 className="mr-2 h-4 w-4" aria-hidden="true" /> Delete
+              <Trash2 className="mr-2 h-4 w-4" aria-hidden="true" /> {tool.isShared ? 'Remove…' : 'Delete…'}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

@@ -178,3 +178,211 @@
 .dark .dt-page {
   background-image: radial-gradient(rgba(169, 226, 255, 0.11) 1.2px, transparent 1.5px);
 }
+
+/* ---- Animated category icons (CategoryIcon) ---- */
+@layer components {
+  .ci svg { transform-box: fill-box; transform-origin: center; overflow: visible; }
+  .ci[data-draw] svg :is(path, circle, rect, line, polyline, polygon, ellipse) {
+    stroke-dasharray: 100;
+    animation: ci-draw 0.9s cubic-bezier(0.65, 0, 0.35, 1) backwards;
+  }
+  .ci[data-draw] svg :is(path, circle, rect, line, polyline, polygon, ellipse):nth-child(2) { animation-delay: 0.08s; }
+  .ci[data-draw] svg :is(path, circle, rect, line, polyline, polygon, ellipse):nth-child(3) { animation-delay: 0.16s; }
+  .ci[data-draw] svg :is(path, circle, rect, line, polyline, polygon, ellipse):nth-child(n + 4) { animation-delay: 0.24s; }
+
+  .ci-host:hover .ci svg, .ci-host:focus-visible .ci svg, .ci[data-loop] svg {
+    animation-duration: 1.1s; animation-timing-function: ease-in-out; animation-iteration-count: infinite;
+  }
+  .ci-host:hover .ci[data-motion='wiggle'] svg, .ci[data-loop][data-motion='wiggle'] svg { animation-name: ci-wiggle; }
+  .ci-host:hover .ci[data-motion='spin'] svg, .ci[data-loop][data-motion='spin'] svg { animation-name: ci-spin; animation-duration: 2.4s; animation-timing-function: linear; }
+  .ci-host:hover .ci[data-motion='bob'] svg, .ci[data-loop][data-motion='bob'] svg { animation-name: ci-bob; }
+  .ci-host:hover .ci[data-motion='pulse'] svg, .ci[data-loop][data-motion='pulse'] svg { animation-name: ci-pulse; }
+  .ci-host:hover .ci[data-motion='twinkle'] svg, .ci[data-loop][data-motion='twinkle'] svg { animation-name: ci-twinkle; animation-duration: 1.6s; }
+  .ci-host:hover .ci[data-motion='tilt'] svg, .ci[data-loop][data-motion='tilt'] svg { animation-name: ci-tilt; animation-duration: 2.2s; }
+  .ci-host:hover .ci[data-motion='pop'] svg, .ci[data-loop][data-motion='pop'] svg { animation-name: ci-pop; }
+  .ci-host:hover .ci[data-motion='rise'] svg, .ci[data-loop][data-motion='rise'] svg { animation-name: ci-rise; }
+  .ci-host:hover .ci[data-motion='swing'] svg, .ci[data-loop][data-motion='swing'] svg { animation-name: ci-swing; transform-origin: top center; }
+  .ci-host:hover .ci[data-motion='blink'] svg, .ci[data-loop][data-motion='blink'] svg { animation-name: ci-blink; animation-duration: 1.6s; }
+}
+@keyframes ci-draw { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+@keyframes ci-wiggle { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-12deg); } 75% { transform: rotate(12deg); } }
+@keyframes ci-spin { to { transform: rotate(360deg); } }
+@keyframes ci-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2.5px); } }
+@keyframes ci-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.14); } }
+@keyframes ci-twinkle { 0%, 100% { transform: scale(1) rotate(0); opacity: 1; } 40% { transform: scale(1.18) rotate(18deg); opacity: .85; } 70% { transform: scale(.94) rotate(-6deg); } }
+@keyframes ci-tilt { 0% { transform: perspective(60px) rotateY(0); } 100% { transform: perspective(60px) rotateY(360deg); } }
+@keyframes ci-pop { 0%, 100% { transform: scale(1); } 30% { transform: scale(1.2); } 55% { transform: scale(.94); } }
+@keyframes ci-rise { 0%, 100% { transform: translate(0, 0) rotate(0); } 50% { transform: translate(1.5px, -3px) rotate(-6deg); } }
+@keyframes ci-swing { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(14deg); } 65% { transform: rotate(-10deg); } }
+@keyframes ci-blink { 0%, 100% { opacity: 1; filter: none; } 50% { opacity: .55; filter: drop-shadow(0 0 4px currentColor); } }
+@media (prefers-reduced-motion: reduce) {
+  .ci svg, .ci svg * { animation: none !important; }
+}
+
+/* Cursor spotlight on cards, tinted with the card's category colour (--accent). */
+@layer components {
+  .dt-spot { isolation: isolate; }
+  .dt-spot::before {
+    content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 0;
+    opacity: 0; transition: opacity 250ms;
+    background: radial-gradient(280px circle at var(--mx, 50%) var(--my, 0%), color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%);
+  }
+  .dt-spot:hover::before { opacity: 1; }
+  .dt-spot > * { position: relative; z-index: 1; }
+}
+
+/* ---- Mascot ("Dot") ---- */
+/* Only animated parts: a blanket rule would also shift parts placed with a transform attribute. */
+.mascot [class*='m-'] { transform-box: fill-box; transform-origin: center; }
+.mascot .m-eyes { transform-origin: center; animation: m-blink 4.5s infinite; animation-delay: var(--blink-delay, 0s); }
+.mascot .m-arm-wave { transform-origin: 100% 100%; }
+.mascot .m-clap { transform-origin: 0% 100%; }
+.mascot .m-bar { transform-origin: 50% 100%; }
+.mascot .m-hand-long, .mascot .m-hand-short { transform-origin: 0% 100%; }
+.mascot .m-hand-short { transform-origin: 0% 50%; }
+
+/* Everything below only moves while "playing": always, or when the parent .ci-host is hovered/focused. */
+:is(.mascot[data-play='always'], .ci-host:hover .mascot[data-play='hover'], .ci-host:focus-visible .mascot[data-play='hover']) {
+  --m-run: running;
+}
+
+.mascot .m-body { animation: m-bob 2.6s ease-in-out infinite; }
+.mascot .m-shadow { animation: m-shadow 2.6s ease-in-out infinite; }
+.mascot .m-antenna { animation: m-antenna 2.6s ease-in-out infinite; }
+.mascot .m-arm-wave { animation: m-wave 1.4s ease-in-out infinite; }
+
+.mascot .m-prop[data-anim='write'] { animation: m-write 1.1s ease-in-out infinite; }
+.mascot .m-prop[data-anim='twinkle'] { animation: m-twinkle 1.8s ease-in-out infinite; }
+.mascot .m-prop[data-anim='pulse'] { animation: m-pulse 1.4s ease-in-out infinite; }
+.mascot .m-prop[data-anim='spin'] { animation: m-spin 4s linear infinite; }
+.mascot .m-prop[data-anim='float'] { animation: m-float 2.2s ease-in-out infinite; }
+.mascot .m-prop[data-anim='rise'] { animation: m-rise 1.6s ease-in-out infinite; }
+.mascot .m-prop[data-anim='swing'] { animation: m-swing 1s ease-in-out infinite; transform-origin: 50% 100%; }
+.mascot .m-prop[data-anim='wiggle'] { animation: m-wiggle 1s ease-in-out infinite; }
+.mascot .m-prop[data-anim='pop'] { animation: m-pop 1.6s ease-in-out infinite; }
+.mascot .m-prop[data-anim='sweep'] { animation: m-sweep 2.4s ease-in-out infinite; }
+.mascot .m-prop[data-anim='tilt'] { animation: m-tilt 2.4s ease-in-out infinite; }
+
+.mascot .m-twinkle-2 { animation: m-twinkle 1.8s ease-in-out infinite reverse; }
+.mascot .m-blink { animation: m-light 1.2s steps(2, jump-none) infinite; }
+.mascot .m-blink-2 { animation-delay: -0.6s; }
+.mascot .m-pop-a { animation: m-pop 1.6s ease-in-out infinite; }
+.mascot .m-pop-b { animation: m-pop 1.6s ease-in-out infinite -0.8s; }
+.mascot .m-grow { transform-origin: 0% 50%; animation: m-grow 2s ease-in-out infinite; }
+.mascot .m-grow-2 { animation-delay: -1s; }
+.mascot .m-dash { animation: m-dash 1.6s linear infinite; }
+.mascot .m-flame { transform-origin: 50% 0%; animation: m-flame 0.25s ease-in-out infinite alternate; }
+.mascot .m-bar { animation: m-bar 1.6s ease-in-out infinite; }
+.mascot .m-bar-2 { animation-delay: -0.5s; }
+.mascot .m-bar-3 { animation-delay: -1s; }
+.mascot .m-check { stroke-dasharray: 20; animation: m-check 2.4s ease-in-out infinite; }
+.mascot .m-check-2 { animation-delay: 0.4s; }
+.mascot .m-clap { animation: m-clap 1.4s ease-in-out infinite; }
+.mascot .m-meridian { animation: m-meridian 2.4s linear infinite; }
+.mascot .m-glow { animation: m-glow 1.8s ease-in-out infinite; }
+.mascot .m-rays { animation: m-rays 1.8s ease-in-out infinite; }
+.mascot .m-steam { animation: m-steam 2s ease-in-out infinite; }
+.mascot .m-steam-2 { animation-delay: -1s; }
+.mascot .m-dot { animation: m-typing 1.2s ease-in-out infinite; }
+.mascot .m-dot-2 { animation-delay: 0.15s; }
+.mascot .m-dot-3 { animation-delay: 0.3s; }
+.mascot .m-hand-long { animation: m-spin 3s linear infinite; transform-origin: 50% 100%; }
+.mascot .m-hand-short { animation: m-spin 18s linear infinite; transform-origin: 0% 50%; }
+
+@keyframes m-blink { 0%, 93%, 100% { transform: scaleY(1); } 95.5% { transform: scaleY(0.1); } }
+@keyframes m-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+@keyframes m-shadow { 0%, 100% { transform: scaleX(1); opacity: .16; } 50% { transform: scaleX(.82); opacity: .1; } }
+@keyframes m-antenna { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-14deg); } 75% { transform: rotate(10deg); } }
+@keyframes m-wave { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-28deg); } }
+@keyframes m-write { 0%, 100% { transform: translate(0, 0) rotate(0); } 25% { transform: translate(-3px, 2px) rotate(-8deg); } 50% { transform: translate(1px, 3px) rotate(4deg); } 75% { transform: translate(-2px, 1px) rotate(-4deg); } }
+@keyframes m-twinkle { 0%, 100% { transform: scale(1) rotate(0); } 45% { transform: scale(1.2) rotate(20deg); } 70% { transform: scale(.9) rotate(-6deg); } }
+@keyframes m-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.14); } }
+@keyframes m-spin { to { transform: rotate(360deg); } }
+@keyframes m-float { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-5px) rotate(3deg); } }
+@keyframes m-rise { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(3px, -6px); } }
+@keyframes m-swing { 0%, 100% { transform: rotate(0); } 35% { transform: rotate(-30deg); } 60% { transform: rotate(8deg); } }
+@keyframes m-wiggle { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-10deg); } 75% { transform: rotate(10deg); } }
+@keyframes m-pop { 0%, 100% { transform: scale(1); } 30% { transform: scale(1.18); } 55% { transform: scale(.94); } }
+@keyframes m-sweep { 0%, 100% { transform: translate(0, 0) rotate(0); } 33% { transform: translate(-4px, 2px) rotate(-10deg); } 66% { transform: translate(3px, -3px) rotate(8deg); } }
+@keyframes m-tilt { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
+@keyframes m-light { 0% { opacity: 1; } 100% { opacity: .25; } }
+@keyframes m-grow { 0%, 100% { transform: scaleX(1); } 50% { transform: scaleX(.45); } }
+@keyframes m-dash { to { stroke-dashoffset: -100; } }
+@keyframes m-flame { from { transform: scaleY(.7); } to { transform: scaleY(1.25); } }
+@keyframes m-bar { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(.55); } }
+@keyframes m-check { 0% { stroke-dashoffset: 20; } 35%, 80% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 20; } }
+@keyframes m-clap { 0%, 60%, 100% { transform: rotate(0); } 30% { transform: rotate(-22deg); } }
+@keyframes m-meridian { 0% { transform: scaleX(1); } 50% { transform: scaleX(.1); } 100% { transform: scaleX(1); } }
+@keyframes m-glow { 0%, 100% { filter: none; } 50% { filter: drop-shadow(0 0 5px #FFD166); } }
+@keyframes m-rays { 0%, 100% { opacity: .2; } 50% { opacity: 1; } }
+@keyframes m-steam { 0% { transform: translateY(2px); opacity: 0; } 40% { opacity: .8; } 100% { transform: translateY(-5px); opacity: 0; } }
+@keyframes m-typing { 0%, 60%, 100% { transform: translateY(0); } 30% { transform: translateY(-3px); } }
+
+/* Parts each animal moves: tails wag, ears twitch, wings flap, legs wiggle. */
+.mascot .m-o-b { transform-origin: 50% 100%; }
+.mascot .m-o-t { transform-origin: 50% 0%; }
+.mascot .m-o-r { transform-origin: 100% 50%; }
+.mascot .m-o-br { transform-origin: 100% 100%; }
+.mascot .m-tail { animation: m-wag 1.3s ease-in-out infinite; }
+.mascot .m-ear { animation: m-ear 2.6s ease-in-out infinite; }
+.mascot .m-wing { animation: m-flap 0.45s ease-in-out infinite alternate; }
+.mascot .m-leg { animation: m-wag 1.1s ease-in-out infinite; }
+.mascot .m-leg-2 { animation-delay: -0.55s; }
+.mascot .m-spout { transform-origin: 50% 100%; animation: m-spout 1.6s ease-in-out infinite; }
+@keyframes m-wag { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(7deg); } }
+@keyframes m-ear { 0%, 80%, 100% { transform: rotate(0); } 86% { transform: rotate(-9deg); } 93% { transform: rotate(5deg); } }
+@keyframes m-flap { from { transform: rotate(-8deg); } to { transform: rotate(14deg); } }
+@keyframes m-spout { 0%, 100% { transform: scale(.7); opacity: .5; } 50% { transform: scale(1.05); opacity: 1; } }
+
+/* After the shorthands above, which would otherwise reset the play state to running. */
+.mascot.mascot [class*='m-']:not(.m-eyes):not(.m-pupil) { animation-play-state: var(--m-run, paused); }
+
+@media (prefers-reduced-motion: reduce) {
+  .mascot, .mascot * { animation: none !important; }
+}
+/* On dark pages the navy outlines would vanish: give each mascot a light "sticker" edge. */
+.dark .mascot .m-char {
+  filter: drop-shadow(0 0 0.7px #dceeff) drop-shadow(0 0 0.7px #dceeff) drop-shadow(0 0 0.7px #dceeff);
+}
+.mascot[data-tiny] .m-eyes { animation: none; }
+
+/* Hero controls: segmented pills and round buttons on the sky-blue hero (same in light and dark). */
+@layer components {
+  .dt-seg {
+    display: inline-flex; align-items: center; height: 2.5rem; padding: 3px; gap: 2px;
+    border-radius: 9999px; background: rgba(255, 255, 255, 0.55); border: 1.5px solid #0b1424;
+  }
+  .dt-seg > button {
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem;
+    height: 100%; min-width: 2.5rem; padding: 0 0.85rem; border-radius: 9999px;
+    font-size: 0.8125rem; font-weight: 700; color: #0b1424; white-space: nowrap;
+    transition: background-color 150ms, color 150ms;
+  }
+  .dt-seg > button[aria-pressed='true'] { background: #0b1424; color: #fff; }
+  .dt-seg > button:focus-visible, .dt-round:focus-visible { outline: 2px solid #0b1424; outline-offset: 2px; }
+  .dt-round {
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem;
+    height: 2.5rem; min-width: 2.5rem; padding: 0 0.75rem; border-radius: 9999px;
+    background: #fff; color: #0b1424; border: 1.5px solid #0b1424; font-size: 0.8125rem; font-weight: 700;
+  }
+  @media (max-width: 639px) {
+    .dt-seg > button { padding: 0 0.7rem; }
+  }
+}
+
+
+
+/* Frame-strip mascots */
+.fm { image-rendering: auto; filter: drop-shadow(0 2px 0 rgba(11, 20, 36, 0.12)); }
+.fm[data-play='never'], .fm[data-play='hover'] { animation-play-state: paused !important; }
+.ci-host:hover .fm[data-play='hover'], .fm[data-play='hover']:hover { animation-play-state: running !important; }
+@media (prefers-reduced-motion: reduce) { .fm { animation: none !important; } }
+.fm[data-play='never'], .fm[data-play='hover'] { animation-play-state: paused !important; }
+.ci-host:hover .fm[data-play='hover'], .fm-box:hover .fm[data-play='hover'] { animation-play-state: running !important; }
+.dark .fm { filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.35)); }
+
+/* Keep the scrollbar's space reserved so pages don't shift sideways when it appears. */
+html { scrollbar-gutter: stable; }
+/* Dialogs lock scrolling and pad the body by the scrollbar width; the gutter above already
+   reserves that space, so cancel the padding or the page would shift the other way. */
+html body[data-scroll-locked] { margin-right: 0 !important; padding-right: 0 !important; }

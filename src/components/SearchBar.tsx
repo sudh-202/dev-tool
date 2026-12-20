@@ -165,7 +165,7 @@ export function SearchBar({
   };
 
   return (
-    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-4 mb-4 sm:mb-6">
+    <div className="flex items-center gap-2 sm:gap-4 mb-5 sm:mb-6">
       <div className="relative flex-1" ref={dropdownRef}>
         <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
         {isApiLoading && (
@@ -196,7 +196,7 @@ export function SearchBar({
           value={query}
           onChange={handleSearch}
           onFocus={() => (localResults.length > 0 || apiResults.length > 0) && setIsDropdownOpen(true)}
-          className="pl-10 pr-12 h-9 sm:h-11 bg-card border-border/50 focus:border-border transition-colors"
+          className="pl-10 pr-12 h-11 rounded-xl bg-card border-border/50 focus:border-border transition-colors"
         />
         
         {isDropdownOpen && (
@@ -361,15 +361,6 @@ export function SearchBar({
           </div>
         )}
       </div>
-      
-      {/* Mobile add button */}
-      <Button
-        onClick={onAddTool}
-        className="sm:hidden h-10 w-full flex items-center justify-center gap-2 bg-primary text-primary-foreground"
-      >
-        <Plus className="h-5 w-5" />
-        Add Tool
-      </Button>
       
       {/* Desktop add button */}
       <Button

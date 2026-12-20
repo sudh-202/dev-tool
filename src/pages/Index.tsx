@@ -1,5 +1,6 @@
-import { useState, useEffect, useMemo } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useState, useEffect, useMemo, useCallback } from "react";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { pathForCategory, viewForPath } from "@/lib/categoryRoutes";
 import { Tool, Category } from "@/types";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { useBookmarks, resolveBookmarkView } from "@/hooks/useBookmarks";
@@ -16,7 +17,18 @@ import { QuickNotes } from "@/components/QuickNotes";
 import { Button } from "@/components/ui/button";
 import { MostUsedTools } from "@/components/MostUsedTools";
 import { CategoryLegend } from "@/components/CategoryLegend";
+import { CategoryHero } from "@/components/CategoryHero";
 import { TourDialog, TourButton, TourNudge } from "@/components/ProductTour";
+import { DeleteToolDialog } from "@/components/DeleteToolDialog";
+import { Mascot } from "@/components/Mascot";
+import { Logo } from "@/components/Logo";
+import { MobileTabBar, ADD_TOOL_EVENT } from "@/components/MobileTabBar";
+import { SuggestToolDialog } from "@/components/SuggestToolDialog";
+import { CategoryIcon } from "@/components/CategoryIcon";
+import { publishTool } from "@/services/publicToolsService";
+import { useAuth as useClerkAuth } from "@clerk/react";
+import { useIsAdmin } from "@/hooks/useIsAdmin";
+import type { RemoveScope } from "@/hooks/useNeonTools";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { toast } from "@/hooks/use-toast";
 import {
@@ -27,6 +39,8 @@ import {
   List,
   Loader2,
   Download,
+  Upload,
+  MoreHorizontal,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -113,20 +127,41 @@ const Index = () => {
     runDiagnostics,
   } = useNeonTools();
 
-  const [selectedCategory, setSelectedCategory] = useState("all");
+  // The view comes from the address: /, /favorites, /recent, /categories or /category/<name>.
+  const location = useLocation();
+  const navigate = useNavigate();
+  const categoryNames = useMemo(
+    () => Array.from(new Set(tools.flatMap((t) => (t.categories?.length ? t.categories : [t.category || "Other"])))),
+    [tools]
+  );
+  const selectedCategory = viewForPath(location.pathname, categoryNames);
+  const setSelectedCategory = useCallback(
+    (view: string) => {
+      const path = pathForCategory(view);
+      if (path !== location.pathname) navigate(path);
+      window.scrollTo({ top: 0 });
+    },
+    [navigate, location.pathname]
+  );
 
-  // Sync category selection from a `?cat=` param (set when navigating here from
-  // the sidebar on a secondary page like Bookmarks/Settings).
-  const [searchParams, setSearchParams] = useSearchParams();
+  const heroTitle =
+    selectedCategory === "all" ? "All Tools"
+    : selectedCategory === "favorites" || selectedCategory === "pinned" ? "Favorites"
+    : selectedCategory === "categories" ? "Categories"
+    : selectedCategory === "recently-used" ? "Recently Used"
+    : selectedCategory;
+  const heroMascot = selectedCategory === "all" || selectedCategory === "categories" ? "All" : heroTitle;
+
+  // Old links used `?cat=<name>`: move them to the category's own address.
+  const [searchParams] = useSearchParams();
   useEffect(() => {
     const cat = searchParams.get("cat");
-    if (cat) {
-      setSelectedCategory(cat);
-      // Clear the param so it doesn't override later in-app navigation.
-      searchParams.delete("cat");
-      setSearchParams(searchParams, { replace: true });
+    if (cat) navigate(pathForCategory(cat), { replace: true });
+    if (searchParams.get("add")) {
+      setIsAddModalOpen(true);
+      navigate(location.pathname, { replace: true });
     }
-  }, [searchParams, setSearchParams]);
+  }, [searchParams, navigate]);
 
   // Reset category filter when switching away from categories view
   useEffect(() => {
@@ -136,8 +171,30 @@ const Index = () => {
   }, [selectedCategory]);
   const [searchQuery, setSearchQuery] = useState("");
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  // The bottom bar's + button (and `/?add=1` from other pages) opens the add form.
+  useEffect(() => {
+    const open = () => setIsAddModalOpen(true);
+    window.addEventListener(ADD_TOOL_EVENT, open);
+    return () => window.removeEventListener(ADD_TOOL_EVENT, open);
+  }, []);
   const [isAIPromptOpen, setIsAIPromptOpen] = useState(false);
   const [isTourOpen, setIsTourOpen] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState<Tool | null>(null);
+  const { isAdmin } = useIsAdmin();
+  const { isSignedIn } = useClerkAuth();
+  const [suggesting, setSuggesting] = useState<Tool | null>(null);
+
+  // The admin publishes straight away; everyone else sends a suggestion for review.
+  const handleSuggest = async (tool: Tool) => {
+    if (!isAdmin) { setSuggesting(tool); return; }
+    try {
+      await publishTool(tool);
+      await refreshTools();
+      toast({ title: "Shared with everyone", description: `${tool.name} is now in the public catalog.` });
+    } catch (err) {
+      toast({ title: "Could not share", description: err instanceof Error ? err.message : String(err), variant: "destructive" });
+    }
+  };
   const [editingTool, setEditingTool] = useState<Tool | null>(null);
   const [sortBy, setSortBy] = useState<"recent" | "usage">("recent");
   const [viewMode, setViewMode] = useLocalStorage<"grid" | "list">(
@@ -461,16 +518,25 @@ const Index = () => {
     }
   };
 
-  const handleDeleteTool = async (id: string) => {
+  // Every delete goes through the confirmation dialog first.
+  const handleDeleteTool = (id: string) => {
+    const tool = tools.find((t) => t.id === id);
+    if (tool) setPendingDelete(tool);
+  };
+
+  const confirmDeleteTool = async (tool: Tool, scope: RemoveScope) => {
     try {
-      const tool = tools.find((t) => t.id === id);
-      if (tool) {
-        await removeTool(id);
-        toast({
-          title: "Tool deleted",
-          description: `${tool.name} has been removed from your dashboard.`,
-        });
-      }
+      await removeTool(tool.id, scope);
+      setPendingDelete(null);
+      toast({
+        title: scope === "everyone" ? "Removed for everyone" : tool.isShared ? "Tool hidden" : "Tool removed",
+        description:
+          scope === "everyone"
+            ? `${tool.name} is no longer in the public catalog.`
+            : tool.isShared
+              ? `${tool.name} is hidden from your dashboard.`
+              : `${tool.name} has been removed from your tools.`,
+      });
     } catch (err) {
       toast({
         title: "Error",
@@ -708,7 +774,7 @@ const Index = () => {
   };
 
   return (
-    <div className="dt-page min-h-screen bg-background flex w-full">
+    <div className="dt-page min-h-screen bg-background flex w-full overflow-x-clip">
       <Sidebar
         categories={[
           ...categories,
@@ -734,233 +800,91 @@ const Index = () => {
         onRemoveBookmark={toggleBookmark}
       />
 
-      <div className="flex-1 flex flex-col md:ml-60">
-        <header className="dt-hero mx-3 sm:mx-6 mt-14 md:mt-5">
-          <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-2 sm:gap-4">
-            <div className="flex items-center justify-between">
-              <div className="w-full sm:w-auto">
-                <h2 className="text-3xl sm:text-4xl leading-none text-center md:text-left whitespace-nowrap">
-                  {selectedCategory === "all"
-                    ? "All Tools"
-                    : selectedCategory === "favorites"
-                      ? "Favorites"
-                      : selectedCategory === "categories"
-                        ? "Categories"
-                        : selectedCategory === "recently-used"
-                          ? "Recently Used"
-                          : selectedCategory}
-                </h2>
-                <p className="mt-1.5 text-sm font-semibold text-center md:text-left">
-                  {filteredTools.length} tool
-                  {filteredTools.length !== 1 ? "s" : ""} found
+      <div className="flex min-w-0 flex-1 flex-col md:ml-60">
+        {/* Phones: a compact app bar; the rest of the navigation sits in the bottom tab bar. */}
+        <div className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border/60 bg-background/85 px-4 backdrop-blur-xl md:hidden">
+          <Logo size={26} />
+          <div className="flex items-center gap-2">
+            <TourButton iconOnly onClick={() => setIsTourOpen(true)} />
+            <ThemeToggle />
+          </div>
+        </div>
+
+        <header className="dt-hero mx-3 mt-3 sm:mx-6 md:mt-5">
+          <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
+            <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+              <Mascot
+                category={heroMascot}
+                size={68}
+                play="always"
+                className="-my-2 -ml-1 sm:h-[76px] sm:w-[76px]"
+              />
+              <div className="min-w-0">
+                <h2 className="truncate text-[1.85rem] leading-none sm:text-4xl">{heroTitle}</h2>
+                <p className="mt-1.5 text-sm font-semibold">
+                  {filteredTools.length} {filteredTools.length === 1 ? "tool" : "tools"}
                 </p>
               </div>
-              <div className="sm:hidden mr-8 flex items-center gap-2">
-                <TourButton iconOnly onClick={() => setIsTourOpen(true)} />
+            </div>
+
+            <div className="flex items-center gap-2 sm:flex-wrap sm:gap-3">
+              <div className="hidden items-center gap-3 sm:flex">
                 <ThemeToggle />
+                <TourButton onClick={() => setIsTourOpen(true)} />
               </div>
-            </div>
 
-            <div className="hidden sm:flex flex-wrap items-center gap-3 xl:gap-4">
-              <ThemeToggle />
-              <TourButton onClick={() => setIsTourOpen(true)} />
+              <div role="group" aria-label="Sort tools" className="dt-seg min-w-0">
+                <button type="button" aria-pressed={sortBy === "recent"} onClick={() => setSortBy("recent")}>
+                  <Clock className="hidden h-4 w-4 sm:block" aria-hidden="true" /> Recent
+                </button>
+                <button type="button" aria-pressed={sortBy === "usage"} onClick={() => setSortBy("usage")}>
+                  <TrendingUp className="hidden h-4 w-4 sm:block" aria-hidden="true" /> Popular
+                </button>
+              </div>
 
-              <div className="flex flex-wrap items-center gap-3 xl:gap-4">
-                <div className="flex flex-wrap items-center gap-2 xl:gap-3">
-                  <Button
-                    variant={sortBy === "recent" ? "default" : "outline"}
-                    size="sm"
-                    onClick={() => {
-                      setSortBy("recent");
-                      setSelectedCategory("all");
-                    }}
-                  >
-                    <Clock className="h-4 w-4 mr-1" />
-                    Recent
-                  </Button>
-
-                  <Button
-                    variant={sortBy === "usage" ? "default" : "outline"}
-                    size="sm"
-                    onClick={() => {
-                      setSortBy("usage");
-                      setSelectedCategory("all");
-                    }}
-                  >
-                    <TrendingUp className="h-4 w-4 mr-1" />
-                    Usage
-                  </Button>
-                  {/* Debug and Recovery utilities */}
-                  <div className=" flex justify-end">
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="outline" size="sm" className="text-xs">
-                          <Download className="h-3 w-3 mr-1" />
-                          Manage
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent className="w-56">
-                        <DropdownMenuItem
-                          onClick={() => exportToolsAsCSV(tools)}
-                        >
-                          Export Tools (CSV)
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          onClick={() => exportToolsAsJSON(tools)}
-                        >
-                          Export Tools (JSON)
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem
-                          onClick={() => handleImportClick('csv')}
-                        >
-                          Import Tools (CSV)
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          onClick={() => handleImportClick('json')}
-                        >
-                          Import Tools (JSON)
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        {/* <DropdownMenuItem 
-                      onClick={async () => {
-                        const recovered = await recoverTools();
-                        if (recovered) {
-                          refreshTools();
-                        }
-                      }}
-                    >
-                      Recover Missing Tools
-                    </DropdownMenuItem>
-                    <DropdownMenuItem 
-                      onClick={() => runDiagnostics()}
-                    >
-                      Run Database Diagnostics
-                    </DropdownMenuItem>
-                    <DropdownMenuItem 
-                      onClick={() => checkAndFixCategoriesColumn()}
-                    >
-                      Fix Categories Format
-                    </DropdownMenuItem> */}
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </div>
+              <div className="ml-auto flex items-center gap-2 sm:ml-0 sm:gap-3">
+                <div role="group" aria-label="Layout" className="dt-seg">
+                  <button type="button" aria-pressed={viewMode === "grid"} aria-label="Grid view" onClick={() => setViewMode("grid")}>
+                    <Grid className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                  <button type="button" aria-pressed={viewMode === "list"} aria-label="List view" onClick={() => setViewMode("list")}>
+                    <List className="h-4 w-4" aria-hidden="true" />
+                  </button>
                 </div>
-                <div className="flex items-center">
-                  <div className="flex items-center border-2 border-[#0b1424] rounded-full overflow-hidden h-9">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className={`h-9 px-3.5 rounded-none ${viewMode === "grid" ? "bg-[#0b1424] text-white hover:bg-[#0b1424] hover:text-white" : "bg-white text-[#0b1424] hover:bg-[#d9f1ff] hover:text-[#0b1424]"}`}
-                      onClick={() => setViewMode("grid")}
-                    >
-                      <Grid className="h-4 w-4" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className={`h-9 px-3.5 rounded-none ${viewMode === "list" ? "bg-[#0b1424] text-white hover:bg-[#0b1424] hover:text-white" : "bg-white text-[#0b1424] hover:bg-[#d9f1ff] hover:text-[#0b1424]"}`}
-                      onClick={() => setViewMode("list")}
-                    >
-                      <List className="h-4 w-4" />
-                    </Button>
-                  </div>
-                </div>
+
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button type="button" className="dt-round" aria-label="Import, export and AI">
+                      <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+                      <span className="hidden sm:inline">Manage</span>
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-56">
+                    <DropdownMenuItem onClick={() => setIsAIPromptOpen(true)}>
+                      <Sparkles className="mr-2 h-4 w-4" aria-hidden="true" /> Generate tools with AI
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onClick={() => exportToolsAsCSV(tools)}>
+                      <Download className="mr-2 h-4 w-4" aria-hidden="true" /> Export as CSV
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => exportToolsAsJSON(tools)}>
+                      <Download className="mr-2 h-4 w-4" aria-hidden="true" /> Export as JSON
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onClick={() => handleImportClick("csv")}>
+                      <Upload className="mr-2 h-4 w-4" aria-hidden="true" /> Import CSV
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => handleImportClick("json")}>
+                      <Upload className="mr-2 h-4 w-4" aria-hidden="true" /> Import JSON
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
-            </div>
-          </div>
-
-          {/* Mobile-only sorting and view options */}
-          <div className="flex sm:hidden items-center justify-between mt-3 pt-3 border-t border-border/50">
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                variant={sortBy === "recent" ? "default" : "outline"}
-                size="sm"
-                className="h-8 px-2 text-xs"
-                onClick={() => {
-                  setSortBy("recent");
-                  setSelectedCategory("all");
-                }}
-              >
-                <Clock className="h-3 w-3 mr-1" />
-                Recent
-              </Button>
-
-              <Button
-                variant={sortBy === "usage" ? "default" : "outline"}
-                size="sm"
-                className="h-8 px-2 text-xs"
-                onClick={() => {
-                  setSortBy("usage");
-                  setSelectedCategory("all");
-                }}
-              >
-                <TrendingUp className="h-3 w-3 mr-1" />
-                Usage
-              </Button>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <div className="flex items-center border-2 border-[#0b1424] rounded-full overflow-hidden h-9">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className={`h-9 px-3 rounded-none ${viewMode === "grid" ? "bg-[#0b1424] text-white hover:bg-[#0b1424] hover:text-white" : "bg-white text-[#0b1424] hover:bg-[#d9f1ff] hover:text-[#0b1424]"}`}
-                  onClick={() => setViewMode("grid")}
-                >
-                  <Grid className="h-3 w-3" />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className={`h-9 px-3 rounded-none ${viewMode === "list" ? "bg-[#0b1424] text-white hover:bg-[#0b1424] hover:text-white" : "bg-white text-[#0b1424] hover:bg-[#d9f1ff] hover:text-[#0b1424]"}`}
-                  onClick={() => setViewMode("list")}
-                >
-                  <List className="h-3 w-3" />
-                </Button>
-              </div>
-              {/* Export button at top of dashboard */}
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="h-8 flex items-center gap-1"
-                    title="Export tools"
-                  >
-                    <Download className="h-3 w-3" />
-                    <span className="hidden sm:inline">Manage</span>
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent className="w-44">
-                  <DropdownMenuItem onClick={() => exportToolsAsCSV(tools)}>
-                    Export CSV
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => exportToolsAsJSON(tools)}>
-                    Export JSON
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={() => handleImportClick('csv')}>
-                    Import CSV
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => handleImportClick('json')}>
-                    Import JSON
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setIsAIPromptOpen(true)}
-                className="h-8 flex items-center"
-              >
-                <Sparkles className="h-3 w-3" />
-              </Button>
             </div>
           </div>
         </header>
 
-        <main className="flex-1 p-3 sm:p-6 md:p-8">
+        <main className="flex-1 px-3 pb-28 pt-4 sm:p-6 md:p-8">
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 sm:gap-6">
             <div className="lg:col-span-3">
               <SearchBar
@@ -970,6 +894,17 @@ const Index = () => {
                 onNavigateToTool={handleNavigateToTool}
                 tools={tools}
               />
+
+              {!["all", "categories", "favorites", "pinned", "recently-used"].includes(selectedCategory) && (
+                <CategoryHero
+                  name={selectedCategory}
+                  count={filteredTools.length}
+                  related={categories
+                    .filter((c) => c.toolCount > 0 || c.name === selectedCategory)
+                    .sort((a, b) => b.toolCount - a.toolCount)}
+                  onSelect={setSelectedCategory}
+                />
+              )}
 
               {!loading && !error && !searchQuery && ["all", "categories"].includes(selectedCategory) && (
                 <CategoryLegend categories={categories} selected={selectedCategory} onSelect={setSelectedCategory} />
@@ -1099,17 +1034,18 @@ const Index = () => {
                   </div>
                 </div>
               ) : viewMode === "grid" ? (
-                <div className="space-y-8 mt-6">
+                <div className="mt-4 space-y-8 sm:mt-6">
                   {Object.entries(filteredGroupedTools).map(
                     ([category, tools]) => (
                       <div key={category}>
-                        <h3 className="text-lg font-medium mb-4 pb-1 border-b">
-                          {category}{" "}
-                          <span className="text-muted-foreground text-sm font-normal">
-                            ({tools.length})
-                          </span>
+                        {category !== selectedCategory && Object.keys(filteredGroupedTools).length > 1 && (
+                        <h3 className="ci-host mb-4 flex items-center gap-2.5 border-b pb-2 text-lg font-semibold">
+                          <CategoryIcon name={category} size={14} tile />
+                          {category}
+                          <span className="text-sm font-medium tabular-nums text-muted-foreground">{tools.length}</span>
                         </h3>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
+                        )}
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
                           {tools.map((tool) => (
                             <ToolCard
                               key={tool.id}
@@ -1123,6 +1059,8 @@ const Index = () => {
                               availableCategories={allCategoryNames}
                               isBookmarked={bookmarkIds.includes(tool.id)}
                               onToggleBookmark={toggleBookmark}
+                              onSuggest={isSignedIn ? handleSuggest : undefined}
+                              suggestLabel={isAdmin ? "Share with everyone" : "Suggest for everyone"}
                             />
                           ))}
                         </div>
@@ -1184,6 +1122,14 @@ const Index = () => {
       </Dialog>
 
       <TourDialog open={isTourOpen} onOpenChange={setIsTourOpen} />
+      <MobileTabBar />
+      <SuggestToolDialog tool={suggesting} onClose={() => setSuggesting(null)} />
+      <DeleteToolDialog
+        tool={pendingDelete}
+        isAdmin={isAdmin}
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={confirmDeleteTool}
+      />
       <TourNudge ready={!loading && tools.length > 0} onWatch={() => setIsTourOpen(true)} />
 
       {/* Hidden file input for imports */}

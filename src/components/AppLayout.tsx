@@ -1,3 +1,5 @@
+import { pathForCategory } from '@/lib/categoryRoutes';
+import { MobileTabBar } from '@/components/MobileTabBar';
 import { createContext, useContext, useMemo, ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Tool, Category } from '@/types';
@@ -22,7 +24,7 @@ interface AppData {
   loading: boolean;
   addTool: (tool: Omit<Tool, 'id' | 'createdAt' | 'updatedAt'>) => Promise<unknown>;
   updateTool: (tool: Tool) => Promise<unknown>;
-  removeTool: (id: string) => Promise<unknown>;
+  removeTool: (id: string, scope?: 'mine' | 'everyone') => Promise<unknown>;
   refreshTools: () => Promise<unknown>;
 }
 
@@ -95,7 +97,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
   );
 
   const goToCategory = (category: string) =>
-    navigate(`/?cat=${encodeURIComponent(category)}`);
+    navigate(pathForCategory(category));
 
   const handleCreateCategory = (name: string) => {
     if (name && !allCategoryNames.includes(name)) {
@@ -122,7 +124,8 @@ export function AppLayout({ children }: { children: ReactNode }) {
           onBookmarkClick={(tool) => window.open(tool.url, '_blank')}
           onRemoveBookmark={toggleBookmark}
         />
-        <div className="flex-1 min-w-0 flex flex-col md:ml-60">{children}</div>
+        <div className="flex-1 min-w-0 flex flex-col pb-24 md:ml-60 md:pb-0">{children}</div>
+        <MobileTabBar />
       </div>
     </AppDataContext.Provider>
   );

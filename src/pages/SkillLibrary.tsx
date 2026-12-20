@@ -151,7 +151,7 @@ function Library() {
   };
 
   return (
-    <div className="container mx-auto max-w-6xl space-y-6 px-4 py-6 mt-12 md:mt-0">
+    <div className="container mx-auto max-w-6xl space-y-6 px-4 py-6">
       <PageHero title="Design" accent="Library" back="/" subtitle="Real UI and component sources Claude can choose from, so pages are built from shipped components instead of generic markup." />
 
       <ClaudeSetup />

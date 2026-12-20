@@ -73,7 +73,7 @@ export function TourNudge({ ready, onWatch }: { ready: boolean; onWatch: () => v
     <div
       role="region"
       aria-label="Product tour"
-      className="fixed inset-x-4 bottom-4 z-40 sm:inset-x-auto sm:right-6 sm:bottom-6 sm:w-80 animate-in fade-in slide-in-from-bottom-4 duration-500"
+      className="fixed inset-x-4 bottom-24 z-40 md:bottom-6 sm:inset-x-auto sm:right-6 sm:bottom-6 sm:w-80 animate-in fade-in slide-in-from-bottom-4 duration-500"
     >
       <div className="relative rounded-2xl border border-border bg-card p-4 shadow-xl">
         <button

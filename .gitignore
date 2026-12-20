@@ -32,3 +32,4 @@ supabase_export*.sql
 *.njsproj
 *.sln
 *.sw?
+mascot-src/

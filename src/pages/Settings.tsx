@@ -35,7 +35,7 @@ export default function Settings() {
   return (
     <ProtectedRoute>
       <AppLayout>
-        <div className="container mx-auto py-6 max-w-4xl px-4 mt-12 md:mt-0">
+        <div className="container mx-auto py-6 max-w-4xl px-4">
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-2">
             <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
