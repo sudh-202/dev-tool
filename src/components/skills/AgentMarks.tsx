@@ -102,11 +102,16 @@ export function AgentTrio({ size = 24, className }: { size?: number; className?:
  * One tile that morphs Claude → Gemini → Codex → Claude, one second each. Shows only Claude when the
  * visitor prefers reduced motion. `size` is the tile; the mark fills about two thirds of it.
  */
-export function AgentCycle({ size = 24, className }: { size?: number; className?: string }) {
-  const mark = Math.round(size * 0.7);
+export function AgentCycle({ size = 24, filled = false, className }: { size?: number; filled?: boolean; className?: string }) {
+  // Filled: a solid navy tile like the other sidebar icons, with the mark nearly filling it.
+  const mark = Math.round(size * (filled ? 0.78 : 0.7));
   return (
     <span
-      className={cn('agent-cycle relative inline-grid shrink-0 place-items-center rounded-lg bg-white shadow-[inset_0_0_0_1.5px_rgba(11,20,36,0.12)]', className)}
+      className={cn(
+        'agent-cycle relative inline-grid shrink-0 place-items-center rounded-lg',
+        filled ? 'bg-[#0B1424] dark:bg-white' : 'bg-white shadow-[inset_0_0_0_1.5px_rgba(11,20,36,0.12)]',
+        className
+      )}
       style={{ width: size, height: size }}
       aria-hidden="true"
     >

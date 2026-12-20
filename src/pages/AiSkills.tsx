@@ -31,6 +31,7 @@ import {
   type SkillCategory,
 } from '@/data/aiSkills';
 import { cn } from '@/lib/utils';
+import { useCustomSkills, useSkillsSh, type SkillsShSkill } from '@/services/aiSkillsService';
 
 const CATEGORY_ICONS: Record<SkillCategory, LucideIcon> = {
   design: Palette,
@@ -139,34 +140,106 @@ function SkillCard({ skill }: { skill: AiSkill }) {
   );
 }
 
+const installsFmt = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
+
+function SkillsShRow({ skill, rank }: { skill: SkillsShSkill; rank: number }) {
+  const owner = skill.source.split('/')[0];
+  const [failed, setFailed] = useState(false);
+  const install = `npx skills add ${skill.source} --skill ${skill.skill}`;
+  return (
+    <li className="flex items-center gap-3 border-b border-border/60 py-3 last:border-b-0">
+      <span className="w-6 shrink-0 text-right font-mono text-sm tabular-nums text-muted-foreground">{rank}</span>
+      <span className="grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded-full bg-muted text-xs font-bold" aria-hidden="true">
+        {failed ? owner.charAt(0).toUpperCase() : (
+          <img src={`https://github.com/${owner}.png?size=64`} alt="" width={32} height={32} loading="lazy" onError={() => setFailed(true)} />
+        )}
+      </span>
+      <span className="min-w-0 flex-1">
+        <a href={skill.url} target="_blank" rel="noreferrer" className={cn('block truncate font-semibold hover:underline', focus)}>
+          {skill.name}
+        </a>
+        <span className="block truncate text-xs text-muted-foreground">{skill.source}</span>
+      </span>
+      <span className="shrink-0 text-right text-sm font-semibold tabular-nums" title={`${skill.installs.toLocaleString('en')} installs`}>
+        {installsFmt.format(skill.installs)}
+        <span className="block text-[11px] font-normal text-muted-foreground">installs</span>
+      </span>
+      <span className="shrink-0 rounded-lg bg-[#0B1424]">
+        <CopyButton text={install} label={`Copy the install command for ${skill.name}`} />
+      </span>
+    </li>
+  );
+}
+
+/** The most installed skills on skills.sh, refreshed every 6 hours. */
+function SkillsShTop({ skills }: { skills: SkillsShSkill[] }) {
+  const half = Math.ceil(skills.length / 2);
+  return (
+    <section className="mt-14" aria-labelledby="skills-sh-title">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 id="skills-sh-title" className="font-display text-2xl sm:text-3xl">Most installed on skills.sh</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            The top {skills.length} across every agent, updated a few times a day. The copy button gives you the{' '}
+            <code className="rounded bg-muted px-1 font-mono text-[12px]">npx skills</code> command.
+          </p>
+        </div>
+        <a
+          href="https://skills.sh"
+          target="_blank"
+          rel="noreferrer"
+          className={cn('inline-flex items-center gap-1 text-sm font-semibold text-[#0077a6] hover:underline dark:text-[#7fd4ff]', focus)}
+        >
+          Full leaderboard <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+        </a>
+      </div>
+      <div className="mt-5 grid gap-x-8 rounded-[24px] border border-border/70 bg-card px-5 py-1 md:grid-cols-2">
+        <ol>{skills.slice(0, half).map((s, i) => <SkillsShRow key={s.id} skill={s} rank={i + 1} />)}</ol>
+        <ol className="border-t border-border/60 md:border-t-0">
+          {skills.slice(half).map((s, i) => <SkillsShRow key={s.id} skill={s} rank={half + i + 1} />)}
+        </ol>
+      </div>
+    </section>
+  );
+}
+
 function AiSkillsView() {
   const [query, setQuery] = useState('');
   const [agent, setAgent] = useState<Agent | ''>('');
   const [category, setCategory] = useState<SkillCategory | ''>('');
   const [postOnly, setPostOnly] = useState(false);
   const resultsRef = useRef<HTMLDivElement>(null);
+  const custom = useCustomSkills();
+  const topSkills = useSkillsSh();
+
+  // Built-in list first, then skills the owner added from the admin page (skipping any link
+  // that is already in the built-in list).
+  const skills = useMemo(() => {
+    const known = new Set(AI_SKILLS.map((s) => s.url));
+    return [...AI_SKILLS, ...custom.filter((s) => !known.has(s.url))];
+  }, [custom]);
 
   const categories = useMemo(
     () =>
       (Object.keys(SKILL_CATEGORIES) as SkillCategory[])
-        .map((id) => ({ id, count: AI_SKILLS.filter((s) => s.category === id).length }))
+        .map((id) => ({ id, count: skills.filter((s) => s.category === id).length }))
         .filter((c) => c.count > 0),
-    []
+    [skills]
   );
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return AI_SKILLS.filter(
+    return skills.filter(
       (s) =>
         (!agent || s.agents.includes(agent)) &&
         (!category || s.category === category) &&
         (!postOnly || s.fromPost) &&
         (!q || [s.name, s.what, s.bestFor, s.publisher, s.repo ?? '', SKILL_CATEGORIES[s.category].label].join(' ').toLowerCase().includes(q))
     );
-  }, [query, agent, category, postOnly]);
+  }, [skills, query, agent, category, postOnly]);
 
   const filtered = !!(query.trim() || agent || category || postOnly);
-  const postCount = AI_SKILLS.filter((s) => s.fromPost).length;
+  const postCount = skills.filter((s) => s.fromPost).length;
   const clear = () => {
     setQuery('');
     setAgent('');
@@ -184,7 +257,7 @@ function AiSkillsView() {
           What should your agent learn next?
         </h1>
         <p className="mx-auto mt-3 max-w-xl text-[15px] text-muted-foreground">
-          {AI_SKILLS.length} skills, plugins and extensions for Claude, Codex and Gemini, each linked to its original source.
+          {skills.length} skills, plugins and extensions for Claude, Codex and Gemini, each linked to its original source.
         </p>
 
         <form
@@ -314,6 +387,8 @@ function AiSkillsView() {
         </section>
       )}
 
+      {!filtered && topSkills && topSkills.length > 0 && <SkillsShTop skills={topSkills} />}
+
       <div ref={resultsRef} className="scroll-mt-20" />
 
       {filtered ? (
@@ -341,7 +416,7 @@ function AiSkillsView() {
       ) : (
         categories.map(({ id }) => {
           const Icon = CATEGORY_ICONS[id];
-          const list = AI_SKILLS.filter((s) => s.category === id);
+          const list = skills.filter((s) => s.category === id);
           return (
             <section key={id} className="mt-14" aria-labelledby={`cat-${id}`}>
               <div className="flex items-end gap-3">

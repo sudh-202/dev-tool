@@ -23,7 +23,6 @@ import {
   Check,
   FolderPlus,
   Settings,
-Table2,
   ShieldCheck,
   Github,
   NotebookPen
@@ -193,32 +192,19 @@ export function Sidebar({
                 {allToolsCount}
               </Badge>
             </Button>
-            {/* Favorites and the tools sheet share one row: the row opens favorites, the grid icon opens the sheet. */}
-            <div className="flex items-center gap-1">
-              <Button
-                variant={selectedCategory === 'favorites' ? 'secondary' : 'ghost'}
-                className="flex-1 min-w-0 justify-between h-9 px-2 sm:px-3 font-normal text-sm"
-                onClick={() => handleCategorySelect('favorites')}
-              >
-                <div className="flex items-center min-w-0 overflow-hidden">
-                  <span className="mr-2 grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-[#7A5CFA] text-white"><Heart className="h-4 w-4" /></span>
-                  <span className="text-sidebar-foreground truncate">Favorites</span>
-                </div>
-                <Badge variant="secondary" className="bg-sidebar-accent/50 text-sidebar-foreground text-xs flex-shrink-0">
-                  {favoritesCount}
-                </Badge>
-              </Button>
-              <Button
-                variant={pathname === '/sheet' ? 'secondary' : 'ghost'}
-                size="icon"
-                title="Open as a sheet"
-                aria-label="Open your tools as a sheet"
-                className="h-9 w-9 shrink-0"
-                onClick={() => { navigate('/sheet'); closeOnMobile(); }}
-              >
-                <span className="grid h-6 w-6 place-items-center rounded-lg bg-[#F5B83D] text-[#0B1424]"><Table2 className="h-3.5 w-3.5" /></span>
-              </Button>
-            </div>
+            <Button
+              variant={selectedCategory === 'favorites' ? 'secondary' : 'ghost'}
+              className="w-full justify-between h-9 px-2 sm:px-3 font-normal text-sm"
+              onClick={() => handleCategorySelect('favorites')}
+            >
+              <div className="flex items-center min-w-0 overflow-hidden">
+                <span className="mr-2 grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-[#7A5CFA] text-white"><Heart className="h-4 w-4" /></span>
+                <span className="text-sidebar-foreground truncate">Favorites</span>
+              </div>
+              <Badge variant="secondary" className="bg-sidebar-accent/50 text-sidebar-foreground text-xs flex-shrink-0">
+                {favoritesCount}
+              </Badge>
+            </Button>
 
             <Button
               variant={pathname === '/notebook' ? 'secondary' : 'ghost'}
@@ -238,14 +224,6 @@ export function Sidebar({
               <span className="text-sidebar-foreground truncate">GitHub picks</span>
             </Button>
 
-            <Button
-              variant={pathname === '/ai-skills' ? 'secondary' : 'ghost'}
-              className="w-full justify-start h-9 px-2 sm:px-3 font-normal text-sm"
-              onClick={() => { navigate('/ai-skills'); closeOnMobile(); }}
-            >
-              <AgentCycle size={24} />
-              <span className="text-sidebar-foreground truncate">AI skills</span>
-            </Button>
 
             {/* Categories — collapsed by default to reduce sidebar clutter */}
             <Collapsible open={categoriesOpen} onOpenChange={setCategoriesOpen}>
@@ -372,6 +350,14 @@ export function Sidebar({
               </CollapsibleContent>
             </Collapsible>
 
+            <Button
+              variant={pathname === '/ai-skills' ? 'secondary' : 'ghost'}
+              className="w-full justify-start h-9 px-2 sm:px-3 font-normal text-sm"
+              onClick={() => { navigate('/ai-skills'); closeOnMobile(); }}
+            >
+              <AgentCycle size={24} filled />
+              <span className="text-sidebar-foreground truncate">AI skills</span>
+            </Button>
           </div>
         </ScrollArea>
 

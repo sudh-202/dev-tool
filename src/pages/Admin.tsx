@@ -1,7 +1,7 @@
 import { LoadingAnimation } from '@/components/ui/LoadingAnimation';
 import { useEffect, useMemo, useState } from 'react';
-import { Navigate } from 'react-router-dom';
-import { BarChart3, Check, Github, Globe, Inbox, Pencil, Plus, RefreshCw, Trash2, Users, X } from 'lucide-react';
+import { Link, Navigate } from 'react-router-dom';
+import { BarChart3, Check, Github, Globe, Inbox, Pencil, Plus, RefreshCw, Table2, Trash2, Users, X } from 'lucide-react';
 import { AppUser, ToolSuggestion, getAppUsers, getSuggestions, isMissingTable, reviewSuggestion } from '@/services/communityService';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { Button } from '@/components/ui/button';
@@ -15,6 +15,7 @@ import { deleteSharedTool, publishTool, saveSharedTool } from '@/services/public
 import { AdminStats, UsageRow, getAdminStats, isMissingFunction } from '@/services/usageService';
 import { GithubPickRow, addGithubPick, deleteGithubPick, fetchGithubPicks, lookupRepo, parseRepo } from '@/services/githubPicksService';
 import { PICK_CATEGORIES, type PickCategory } from '@/data/githubPicks';
+import { AiSkillsAdmin } from '@/components/admin/AiSkillsAdmin';
 
 const EMPTY = { id: '', title: '', url: '', category: '', tags: '', description: '' };
 const PAGE = 10;
@@ -374,6 +375,9 @@ function AdminPanel() {
           >
             Copy
           </button>
+          <Link to="/sheet" className="inline-flex items-center gap-1.5 rounded-full bg-[#F5B83D] px-3 py-1 font-semibold text-[#0B1424] hover:bg-[#f7c75f]">
+            <Table2 className="h-4 w-4" aria-hidden="true" /> Open the tools sheet
+          </Link>
         </div>
       </PageHero>
 
@@ -509,6 +513,8 @@ function AdminPanel() {
       )}
 
       <GithubPicksAdmin />
+
+      <AiSkillsAdmin />
 
       <form onSubmit={submit} className="grid gap-3 rounded-3xl border border-border bg-card p-5 sm:grid-cols-2">
         <div className="flex items-center justify-between sm:col-span-2">

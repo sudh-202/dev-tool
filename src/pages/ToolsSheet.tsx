@@ -1,3 +1,4 @@
+import { Navigate } from 'react-router-dom';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { DeleteToolDialog } from '@/components/DeleteToolDialog';
 import { useIsAdmin } from '@/hooks/useIsAdmin';
@@ -549,7 +550,11 @@ function SheetGrid() {
   );
 }
 
+// Admin only: the sheet is opened from the admin panel and is not linked for other people.
 export default function ToolsSheet() {
+  const { isLoaded, isAdmin } = useIsAdmin();
+  if (!isLoaded) return null;
+  if (!isAdmin) return <Navigate to="/" replace />;
   return (
     <AppLayout>
       <SheetGrid />
