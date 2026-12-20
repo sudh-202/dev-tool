@@ -1,4 +1,6 @@
 import { categoryColor } from '@/lib/categoryColors';
+import { CategoryIcon } from '@/components/CategoryIcon';
+import { OPEN_MENU_EVENT } from '@/components/MobileTabBar';
 import { Category, Tool } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -7,7 +9,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Logo } from './Logo';
 import { GroupIcon } from '@/lib/groupIcons';
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { 
   ChevronDown, 
@@ -41,7 +43,9 @@ import {
   ExternalLink,
 Table2,
   ShieldCheck,
-  LayoutDashboard
+  LayoutDashboard,
+  Github,
+  NotebookPen
 } from 'lucide-react';
 import { QuickNotes } from './QuickNotes';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
@@ -50,7 +54,7 @@ import { cn } from '@/lib/utils';
 import { logout } from '@/services/authService';
 import { useAuth } from '@clerk/react';
 import { useIsAdmin } from '@/hooks/useIsAdmin';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { toast } from '@/hooks/use-toast';
 import { AIModelSelector } from './AIModelSelector';
 
@@ -92,6 +96,11 @@ export function Sidebar({
   const [showNotes, setShowNotes] = useState(false);
   const [showTechNews, setShowTechNews] = useState(false);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
+  useEffect(() => {
+    const open = () => setIsMobileOpen(true);
+    window.addEventListener(OPEN_MENU_EVENT, open);
+    return () => window.removeEventListener(OPEN_MENU_EVENT, open);
+  }, []);
   const [isAddingCategory, setIsAddingCategory] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState('');
   const [categoryToDelete, setCategoryToDelete] = useState<string | null>(null);
@@ -100,6 +109,7 @@ export function Sidebar({
   const [categoriesOpen, setCategoriesOpen] = useLocalStorage('sidebar-categories-open', false);
   const [collapsedGroups, setCollapsedGroups] = useLocalStorage<Record<string, boolean>>('sidebar-bookmark-groups-collapsed', {});
   const navigate = useNavigate();
+  const { pathname } = useLocation();
 
   const toggleGroup = (id: string) =>
     setCollapsedGroups((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -158,28 +168,6 @@ export function Sidebar({
   const hiddenCategories = sortedCategories.slice(4);
   const visibleCategories = showAllCategories ? sortedCategories : initialCategories;
 
-  // Get category icon
-  const getCategoryIcon = (category: string) => {
-    switch (category.toLowerCase()) {
-      case 'frontend':
-        return <Code className="h-4 w-4" />;
-      case 'backend':
-        return <Server className="h-4 w-4" />;
-      case 'design':
-        return <Palette className="h-4 w-4" />;
-      case 'devops':
-        return <Wrench className="h-4 w-4" />;
-      case 'productivity':
-        return <Zap className="h-4 w-4" />;
-      case 'learning':
-        return <GraduationCap className="h-4 w-4" />;
-      case 'ai tools':
-        return <Rocket className="h-4 w-4" />;
-      default:
-        return <Folder className="h-4 w-4" />;
-    }
-  };
-
   // Toggle mobile sidebar and also close it when a category is selected on mobile
   const toggleMobileSidebar = () => {
     setIsMobileOpen(!isMobileOpen);
@@ -227,18 +215,16 @@ export function Sidebar({
 
   return (
     <>
-      {/* Sidebar toggle button - positioned to be always visible */}
-      <button 
-        onClick={toggleMobileSidebar}
-        className="md:hidden fixed right-4 top-4 z-[60] bg-primary text-primary-foreground rounded-md p-2 shadow-md"
-        aria-label="Toggle sidebar"
-      >
-        {isMobileOpen ? (
+      {/* On phones the drawer opens from the bottom bar's Menu tab; this closes it. */}
+      {isMobileOpen && (
+        <button
+          onClick={toggleMobileSidebar}
+          className="md:hidden fixed left-[min(15rem,80vw)] top-4 z-[60] ml-3 grid h-10 w-10 place-items-center rounded-full bg-background text-foreground shadow-lg"
+          aria-label="Close menu"
+        >
           <ChevronLeft className="h-5 w-5" />
-        ) : (
-          <ChevronRight className="h-5 w-5" />
-        )}
-      </button>
+        </button>
+      )}
 
       {/* Sidebar overlay for mobile */}
       {isMobileOpen && (
@@ -254,7 +240,7 @@ export function Sidebar({
         isMobileOpen ? "translate-x-0" : "-translate-x-full"
       )}>
         {/* Header section - always visible */}
-        <div className="p-4 sm:p-6 pt-14 md:pt-6 border-b border-sidebar-border shrink-0">
+        <div className="p-5 sm:p-6 border-b border-sidebar-border shrink-0">
           <Logo />
           <p className="text-xs text-sidebar-foreground/60 mt-2 tracking-wide">
             Your developer tools hub
@@ -289,6 +275,15 @@ export function Sidebar({
               <Badge variant="secondary" className="bg-sidebar-accent/50 text-sidebar-foreground text-xs flex-shrink-0">
                 {favoritesCount}
               </Badge>
+            </Button>
+
+            <Button
+              variant={pathname === '/notebook' ? 'secondary' : 'ghost'}
+              className="w-full justify-start h-9 px-2 sm:px-3 font-normal text-sm"
+              onClick={() => { navigate('/notebook'); closeOnMobile(); }}
+            >
+              <span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-[#14B8A6] text-[#0B1424]"><NotebookPen className="h-4 w-4" /></span>
+              <span className="text-sidebar-foreground truncate">Notebook</span>
             </Button>
 
             {/* Bookmarks bar — a simple, flat quick-launch list of starred tools */}
@@ -450,11 +445,11 @@ export function Sidebar({
                     <div key={category.id} className="relative group">
                       <Button
                         variant={selectedCategory === category.name ? 'secondary' : 'ghost'}
-                        className="w-full justify-between h-8 px-2 sm:px-3 font-normal text-sm"
+                        className="ci-host w-full justify-between h-8 px-2 sm:px-3 font-normal text-sm"
                         onClick={() => handleCategorySelect(category.name)}
                       >
                         <div className="flex items-center min-w-0 overflow-hidden">
-                          <span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg" style={{ background: categoryColor(category.name).bg, color: categoryColor(category.name).fg }}>{getCategoryIcon(category.name)}</span>
+                          <CategoryIcon name={category.name} size={12} tile draw={false} className="h-6 w-6 rounded-lg" />
                           <span className="text-sidebar-foreground truncate ml-1.5 sm:ml-2">{category.name}</span>
                         </div>
                         <div className="flex items-center">
@@ -533,6 +528,14 @@ export function Sidebar({
                 >
                   <Palette className="h-4 w-4 mr-1.5 sm:mr-2 flex-shrink-0 text-sidebar-foreground" />
                   <span className="text-sidebar-foreground truncate">Design Library</span>
+                </Button>
+                <Button
+                  variant="ghost"
+                  className="w-full justify-start h-8 px-2 sm:px-3 font-normal text-sm"
+                  onClick={() => { navigate('/github'); closeOnMobile(); }}
+                >
+                  <Github className="h-4 w-4 mr-1.5 sm:mr-2 flex-shrink-0 text-sidebar-foreground" />
+                  <span className="text-sidebar-foreground truncate">GitHub picks</span>
                 </Button>
                 {isAdmin && (
                   <Button

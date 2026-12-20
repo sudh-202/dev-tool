@@ -1,17 +1,23 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, lazy, Suspense } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Routes, Route } from "react-router-dom";
 import Index from "./pages/Index";
-import NotFound from "./pages/NotFound";
-import Settings from "./pages/Settings";
-import PromptDocs from "./pages/PromptDocs";
-import Workbench from "./pages/Workbench";
-import Bookmarks from "./pages/Bookmarks";
-import ToolsSheet from "./pages/ToolsSheet";
-import SkillLibrary from "./pages/SkillLibrary";
+// Secondary pages load on demand so the dashboard's first download stays small.
+const NotFound = lazy(() => import("./pages/NotFound"));
+const Settings = lazy(() => import("./pages/Settings"));
+const PromptDocs = lazy(() => import("./pages/PromptDocs"));
+const Notebook = lazy(() => import("./pages/Notebook"));
+const Workbench = lazy(() => import("./pages/Workbench"));
+const Bookmarks = lazy(() => import("./pages/Bookmarks"));
+const ToolsSheet = lazy(() => import("./pages/ToolsSheet"));
+const SkillLibrary = lazy(() => import("./pages/SkillLibrary"));
+const GithubPicks = lazy(() => import("./pages/GithubPicks"));
+const Admin = lazy(() => import("./pages/Admin"));
+const MascotGallery = lazy(() => import("./pages/MascotGallery"));
+const ShareCard = lazy(() => import("./pages/ShareCard"));
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { MigrationPrompt } from "./components/MigrationPrompt";
 import { testNeonConnection } from "./utils/neonTest";
@@ -19,7 +25,6 @@ import { toast } from "@/hooks/use-toast";
 import { DatabaseSetupHelper } from "./components/DatabaseSetupHelper";
 import { initAuth, migrateAnonymousTools, isLoggedIn } from "./services/authService";
 import { ProtectedRoute } from "./components/ProtectedRoute";
-import Admin from "./pages/Admin";
 import { checkMigrationNeeded } from "./utils/migrationUtils";
 import { Button } from "@/components/ui/button";
 import { AIProviderProvider } from "@/contexts/AIProviderContext";
@@ -56,20 +61,17 @@ const App = () => {
       await initAuth();
 
       // Signed-out visitors only browse the shared catalog: no account database to check.
-      if (!(await isLoggedIn())) {
+      // The checks below run in the background, once per browser session, and never hold
+      // up the page (they used to add 2-3 s to every reload).
+      if (!(await isLoggedIn()) || sessionStorage.getItem("db-checked")) {
         setIsLoading(false);
         return;
       }
       console.log("Testing Neon DB connection...");
-      
-      // Simulate a minimum loading time for the animation to be seen
-      const minLoadTime = new Promise(resolve => setTimeout(resolve, 1500));
-      
+
       try {
-        const [result] = await Promise.all([
-          testNeonConnection(),
-          minLoadTime
-        ]);
+        const result = await testNeonConnection();
+        if (result.success && !result.needsSetup) sessionStorage.setItem("db-checked", "1");
         
         console.log("Connection test result:", result);
         
@@ -172,9 +174,7 @@ const App = () => {
     setTimeout(recheckConnection, 1000);
   };
 
-  if (isLoading) {
-    return <LoadingAnimation />;
-  }
+  void isLoading;
 
   return (
     <QueryClientProvider client={queryClient}>
@@ -261,18 +261,28 @@ const App = () => {
             </div>
           )}
 
+          <Suspense fallback={<LoadingAnimation />}>
           <Routes>
             <Route path="/" element={<Index />} />
+          <Route path="/favorites" element={<Index />} />
+          <Route path="/recent" element={<Index />} />
+          <Route path="/categories" element={<Index />} />
+          <Route path="/category/:slug" element={<Index />} />
             <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
             <Route path="/prompts" element={<ProtectedRoute><PromptDocs /></ProtectedRoute>} />
+            <Route path="/notebook" element={<ProtectedRoute><Notebook /></ProtectedRoute>} />
             <Route path="/workbench" element={<ProtectedRoute><Workbench /></ProtectedRoute>} />
             <Route path="/bookmarks" element={<ProtectedRoute><Bookmarks /></ProtectedRoute>} />
             <Route path="/admin" element={<ProtectedRoute><Admin /></ProtectedRoute>} />
 <Route path="/sheet" element={<ToolsSheet />} />
             <Route path="/skills" element={<SkillLibrary />} />
+            <Route path="/github" element={<GithubPicks />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-            <Route path="*" element={<NotFound />} />
+            {import.meta.env.DEV && <Route path="/dev/mascots" element={<MascotGallery />} />}
+          {import.meta.env.DEV && <Route path="/dev/share-card" element={<ShareCard />} />}
+          <Route path="*" element={<NotFound />} />
           </Routes>
+          </Suspense>
         </TooltipProvider>
       </AIProviderProvider>
     </QueryClientProvider>
