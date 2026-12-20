@@ -1,7 +1,9 @@
 import { LoadingAnimation } from '@/components/ui/LoadingAnimation';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Navigate } from 'react-router-dom';
-import { Globe, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { Check, Globe, Inbox, Pencil, Plus, Trash2, Users, X } from 'lucide-react';
+import { AppUser, ToolSuggestion, getAppUsers, getSuggestions, isMissingTable, reviewSuggestion } from '@/services/communityService';
+import { CategoryIcon } from '@/components/CategoryIcon';
 import { Button } from '@/components/ui/button';
 import { PageHero } from '@/components/PageHero';
 import { Input } from '@/components/ui/input';
@@ -25,6 +27,25 @@ function AdminPanel() {
     [tools, filter]
   );
   const unpublished = useMemo(() => tools.filter((t) => !t.isShared && !t.isPublished && t.url), [tools]);
+  const [people, setPeople] = useState<AppUser[]>([]);
+  const [suggestions, setSuggestions] = useState<ToolSuggestion[]>([]);
+  const [communityState, setCommunityState] = useState<'loading' | 'ready' | 'missing' | 'error'>('loading');
+  const [tab, setTab] = useState<'pending' | 'done'>('pending');
+
+  const loadCommunity = async () => {
+    try {
+      const [u, s] = await Promise.all([getAppUsers(), getSuggestions()]);
+      setPeople(u);
+      setSuggestions(s);
+      setCommunityState('ready');
+    } catch (err) {
+      setCommunityState(isMissingTable(err) ? 'missing' : 'error');
+    }
+  };
+  useEffect(() => { if (isAdmin) void loadCommunity(); }, [isAdmin]);
+
+  const pending = suggestions.filter((x) => x.status === 'pending');
+  const reviewed = suggestions.filter((x) => x.status !== 'pending');
 
   if (!isLoaded) return <LoadingAnimation label="Opening the admin panel" />;
   if (!isAdmin) return <Navigate to="/" replace />;
@@ -59,7 +80,7 @@ function AdminPanel() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-6 p-3 sm:p-6 mt-12 md:mt-0">
+    <div className="mx-auto w-full max-w-5xl space-y-6 p-3 sm:p-6">
       <PageHero
         title="Admin"
         accent="panel"
@@ -68,6 +89,8 @@ function AdminPanel() {
       >
         <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
           <span className="dt-chip">{shared.length} shared</span>
+          <span className="dt-chip">{people.length} people</span>
+          {pending.length > 0 && <span className="dt-chip">{pending.length} waiting for review</span>}
           <span className="dt-chip light">Your account ID</span>
           <code className="rounded-full bg-[#0b1424] px-3 py-1 text-[#a9e2ff]">{userId}</code>
           <button
@@ -79,6 +102,135 @@ function AdminPanel() {
           </button>
         </div>
       </PageHero>
+
+      {communityState === 'missing' && (
+        <div className="rounded-3xl border border-dashed border-border bg-card p-5 text-sm">
+          <p className="font-semibold">People and suggestions are not switched on yet.</p>
+          <p className="mt-1 text-muted-foreground">Run <code>neon-community.sql</code> once in the Neon SQL Editor, then reload this page.</p>
+        </div>
+      )}
+      {communityState === 'error' && (
+        <div className="rounded-3xl border border-destructive/40 bg-card p-5 text-sm">
+          Could not load people and suggestions. <button type="button" className="font-semibold underline" onClick={() => void loadCommunity()}>Try again</button>
+        </div>
+      )}
+
+      {communityState === 'ready' && (
+        <section className="space-y-3" aria-labelledby="suggestions-title">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 id="suggestions-title" className="flex items-center gap-2 font-display text-2xl">
+              <Inbox className="h-5 w-5 text-primary" /> Suggested tools
+            </h2>
+            <div role="tablist" className="inline-flex rounded-full border border-border bg-card p-1 text-sm font-semibold">
+              {(['pending', 'done'] as const).map((k) => (
+                <button
+                  key={k}
+                  role="tab"
+                  type="button"
+                  aria-selected={tab === k}
+                  onClick={() => setTab(k)}
+                  className={`rounded-full px-3 py-1 ${tab === k ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'}`}
+                >
+                  {k === 'pending' ? `Waiting (${pending.length})` : `Reviewed (${reviewed.length})`}
+                </button>
+              ))}
+            </div>
+          </div>
+          <ul className="divide-y divide-border overflow-hidden rounded-3xl border border-border bg-card">
+            {(tab === 'pending' ? pending : reviewed).length === 0 && (
+              <li className="p-4 text-sm text-muted-foreground">
+                {tab === 'pending' ? 'No suggestions waiting. When someone suggests a tool, it shows up here.' : 'Nothing reviewed yet.'}
+              </li>
+            )}
+            {(tab === 'pending' ? pending : reviewed).map((x) => (
+              <li key={x.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
+                <CategoryIcon name={x.category} size={15} tile />
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-baseline gap-x-2">
+                    <a href={x.url} target="_blank" rel="noreferrer" className="truncate font-semibold hover:underline">{x.title}</a>
+                    <span className="text-xs text-muted-foreground">{x.category}</span>
+                  </div>
+                  <div className="truncate text-xs text-muted-foreground">{x.url}</div>
+                  <div className="mt-1 text-xs">
+                    From <span className="font-semibold">{x.user_name || x.user_email || 'a user'}</span>
+                    {x.user_email && x.user_name ? <span className="text-muted-foreground"> ({x.user_email})</span> : null}
+                    <span className="text-muted-foreground"> on {new Date(x.created_at).toLocaleDateString()}</span>
+                  </div>
+                  {x.note && <p className="mt-1.5 rounded-xl bg-muted/60 px-3 py-2 text-sm">{x.note}</p>}
+                </div>
+                {x.status === 'pending' ? (
+                  <div className="flex shrink-0 gap-2">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={busy}
+                      onClick={() => void run(async () => { await reviewSuggestion(x, 'rejected'); await loadCommunity(); }, 'Suggestion rejected')}
+                    >
+                      <X className="mr-1 h-4 w-4" /> Reject
+                    </Button>
+                    <Button
+                      size="sm"
+                      disabled={busy}
+                      onClick={() => void run(async () => { await reviewSuggestion(x, 'approved'); await loadCommunity(); }, `${x.title} added for everyone`)}
+                    >
+                      <Check className="mr-1 h-4 w-4" /> Approve
+                    </Button>
+                  </div>
+                ) : (
+                  <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${x.status === 'approved' ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'}`}>
+                    {x.status === 'approved' ? 'Approved' : 'Rejected'}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {communityState === 'ready' && (
+        <section className="space-y-3" aria-labelledby="people-title">
+          <h2 id="people-title" className="flex items-center gap-2 font-display text-2xl">
+            <Users className="h-5 w-5 text-primary" /> People using DevTools <span className="text-muted-foreground">({people.length})</span>
+          </h2>
+          <div className="overflow-x-auto rounded-3xl border border-border bg-card">
+            <table className="w-full min-w-[560px] text-sm">
+              <thead className="text-left text-xs text-muted-foreground">
+                <tr className="border-b border-border">
+                  <th className="p-3 font-semibold">Person</th>
+                  <th className="p-3 font-semibold">Own tools</th>
+                  <th className="p-3 font-semibold">Joined</th>
+                  <th className="p-3 font-semibold">Last seen</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {people.length === 0 && (
+                  <tr><td colSpan={4} className="p-4 text-muted-foreground">Nobody yet. People appear here the next time they open the app signed in.</td></tr>
+                )}
+                {people.map((p) => (
+                  <tr key={p.user_id}>
+                    <td className="p-3">
+                      <div className="flex items-center gap-3">
+                        {p.image_url ? (
+                          <img src={p.image_url} alt="" className="h-8 w-8 rounded-full object-cover" loading="lazy" />
+                        ) : (
+                          <span className="grid h-8 w-8 place-items-center rounded-full bg-muted text-xs font-bold">{(p.name || p.email || '?').charAt(0).toUpperCase()}</span>
+                        )}
+                        <div className="min-w-0">
+                          <div className="truncate font-semibold">{p.name || p.email || 'Unnamed user'}{p.user_id === userId && <span className="ml-1.5 text-xs font-medium text-primary">you</span>}</div>
+                          {p.name && p.email && <div className="truncate text-xs text-muted-foreground">{p.email}</div>}
+                        </div>
+                      </div>
+                    </td>
+                    <td className="p-3 tabular-nums">{p.tool_count ?? 0}</td>
+                    <td className="p-3 text-muted-foreground">{new Date(p.first_seen).toLocaleDateString()}</td>
+                    <td className="p-3 text-muted-foreground">{new Date(p.last_seen).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
 
       <form onSubmit={submit} className="grid gap-3 rounded-3xl border border-border bg-card p-5 sm:grid-cols-2">
         <div className="flex items-center justify-between sm:col-span-2">
