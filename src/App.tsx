@@ -15,6 +15,7 @@ const Bookmarks = lazy(() => import("./pages/Bookmarks"));
 const ToolsSheet = lazy(() => import("./pages/ToolsSheet"));
 const SkillLibrary = lazy(() => import("./pages/SkillLibrary"));
 const GithubPicks = lazy(() => import("./pages/GithubPicks"));
+const AiSkills = lazy(() => import("./pages/AiSkills"));
 const Admin = lazy(() => import("./pages/Admin"));
 const MascotGallery = lazy(() => import("./pages/MascotGallery"));
 const ShareCard = lazy(() => import("./pages/ShareCard"));
@@ -277,6 +278,7 @@ const App = () => {
 <Route path="/sheet" element={<ToolsSheet />} />
             <Route path="/skills" element={<SkillLibrary />} />
             <Route path="/github" element={<GithubPicks />} />
+            <Route path="/ai-skills" element={<AiSkills />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             {import.meta.env.DEV && <Route path="/dev/mascots" element={<MascotGallery />} />}
           {import.meta.env.DEV && <Route path="/dev/share-card" element={<ShareCard />} />}

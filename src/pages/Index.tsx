@@ -842,12 +842,12 @@ const Index = () => {
             <div className="flex items-center gap-2 sm:flex-wrap sm:gap-3">
               {userCount && userCount.users > 0 && (
                 <span
-                  className="hidden items-center gap-1.5 whitespace-nowrap rounded-full bg-white/70 px-3 py-2 text-[13px] dark:bg-white/10 lg:inline-flex"
+                  className="hidden h-10 items-center gap-1.5 whitespace-nowrap rounded-full bg-white px-3.5 text-[13px] font-semibold text-[#0B1424] lg:inline-flex"
                   title={`${userCount.users.toLocaleString()} ${userCount.users === 1 ? "person uses" : "people use"} DevTools, ${userCount.active7} active this week`}
                 >
                   <Users className="h-4 w-4" aria-hidden="true" />
                   <strong>{userCount.users.toLocaleString()}</strong> {userCount.users === 1 ? "user" : "users"}
-                  {userCount.active7 > 0 && <span className="opacity-60">· {userCount.active7} this week</span>}
+                  {userCount.active7 > 0 && <span className="font-medium text-[#0B1424]/65">· {userCount.active7} this week</span>}
                 </span>
               )}
               <div className="hidden items-center gap-3 sm:flex">

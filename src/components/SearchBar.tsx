@@ -365,7 +365,7 @@ export function SearchBar({
       {/* Desktop add button */}
       <Button
         onClick={onAddTool}
-        className="hidden sm:flex items-center gap-1 h-11"
+        className="hidden sm:flex items-center gap-1 h-11 bg-[#0B1424] text-white hover:bg-[#1a2a45] dark:bg-[#00A8E8] dark:text-[#0B1424] dark:hover:bg-[#33bdf0]"
       >
         <Plus className="h-4 w-4" />
         <span>Add Tool</span>

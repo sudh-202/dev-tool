@@ -37,6 +37,7 @@ import { useIsAdmin } from '@/hooks/useIsAdmin';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { toast } from '@/hooks/use-toast';
 import { AIModelSelector } from './AIModelSelector';
+import { AgentCycle } from './skills/AgentMarks';
 
 
 interface SidebarProps {
@@ -235,6 +236,15 @@ export function Sidebar({
             >
               <span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-[#0B1424] text-white dark:bg-white dark:text-[#0B1424]"><Github className="h-4 w-4" /></span>
               <span className="text-sidebar-foreground truncate">GitHub picks</span>
+            </Button>
+
+            <Button
+              variant={pathname === '/ai-skills' ? 'secondary' : 'ghost'}
+              className="w-full justify-start h-9 px-2 sm:px-3 font-normal text-sm"
+              onClick={() => { navigate('/ai-skills'); closeOnMobile(); }}
+            >
+              <AgentCycle size={24} />
+              <span className="text-sidebar-foreground truncate">AI skills</span>
             </Button>
 
             {/* Categories — collapsed by default to reduce sidebar clutter */}

@@ -108,9 +108,10 @@
   /* Page header card shared by every page: flat sky, dot grid, serif title. */
   .dt-hero {
     position: relative; overflow: hidden; border-radius: 1.75rem; padding: 1.5rem 1.75rem;
-    background-color: #00a8e8; color: #0b1424;
-    background-image: radial-gradient(rgba(11, 20, 36, 0.14) 1.2px, transparent 1.4px);
-    background-size: 22px 22px;
+    /* A deeper sky than the brand blue so white headlines read clearly in light and dark mode. */
+    background-color: #0a7fc2; color: #fff;
+    background-image: radial-gradient(rgba(255, 255, 255, 0.16) 1.2px, transparent 1.4px), linear-gradient(135deg, #0b8fd6 0%, #0a76b6 100%);
+    background-size: 22px 22px, 100% 100%;
   }
   /* Inside the sky card, flip tokens so buttons/badges stay readable. */
   .dt-hero {
@@ -122,7 +123,10 @@
     --border: 218 56% 9%; --input: 218 56% 9%;
   }
   .dt-hero h1, .dt-hero h2, .dt-display { font-family: 'DM Serif Display', Georgia, serif; font-weight: 400; letter-spacing: -0.02em; }
-  .dt-hero h1 em, .dt-hero h2 em, .dt-display em { font-style: italic; color: #fff; }
+  .dt-hero h1 em, .dt-hero h2 em { font-style: italic; color: #cdefff; }
+  /* Headline text is white, but white pill buttons inside keep navy text unless a class says otherwise. */
+  .dt-hero :where(button, a[role='button'], input, select) { color: #0b1424; }
+  .dt-display em { font-style: italic; color: #fff; }
   .dt-chip { display: inline-flex; align-items: center; gap: .4rem; border-radius: 9999px; background: #0b1424; color: #fff; padding: .3rem .85rem; font-size: .78rem; font-weight: 600; }
   .dt-chip.light { background: rgba(255,255,255,.9); color: #0b1424; }
 }
@@ -386,3 +390,22 @@ html { scrollbar-gutter: stable; }
 /* Dialogs lock scrolling and pad the body by the scrollbar width; the gutter above already
    reserves that space, so cancel the padding or the page would shift the other way. */
 html body[data-scroll-locked] { margin-right: 0 !important; padding-right: 0 !important; }
+
+/* AI skills icon: Claude, Gemini and Codex take turns in one tile, each morphing into the next. */
+.agent-cycle > svg {
+  grid-area: 1 / 1; opacity: 0;
+  animation: agent-cycle 3s cubic-bezier(0.4, 0, 0.2, 1) infinite backwards;
+}
+.agent-cycle > svg:nth-child(2) { animation-delay: 1s; }
+.agent-cycle > svg:nth-child(3) { animation-delay: 2s; }
+@keyframes agent-cycle {
+  0% { opacity: 0; transform: scale(0.35) rotate(-75deg); filter: blur(1.5px); }
+  9% { opacity: 1; transform: scale(1) rotate(0deg); filter: blur(0); }
+  30% { opacity: 1; transform: scale(1) rotate(0deg); filter: blur(0); }
+  40% { opacity: 0; transform: scale(0.35) rotate(75deg); filter: blur(1.5px); }
+  100% { opacity: 0; transform: scale(0.35) rotate(75deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .agent-cycle > svg { animation: none; }
+  .agent-cycle > svg:first-child { opacity: 1; }
+}
