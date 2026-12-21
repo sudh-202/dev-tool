@@ -57,7 +57,7 @@ export default function ShareCard() {
           in one tidy hub.
         </h1>
         <p className="mt-5 text-[26px] font-semibold leading-snug text-[#0B1424]/75">
-          113 hand-picked tools across 40 categories.
+          Hand-picked dev tools, AI skills and GitHub picks.
         </p>
       </div>
 
