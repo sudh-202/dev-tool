@@ -1,17 +1,30 @@
--- Adds facts that AI agents need (use cases, price, licence, install line) to the shared catalog,
--- corrects wrong descriptions, fills in empty tags and takes out tags that were wrong.
+-- Facts for AI agents: use cases, price, licence and install line for the tools in the shared catalog.
+--
+-- What this file changes:
+--   * Adds 8 columns to public_tools and 4 columns to github_picks.
+--   * Fills those columns for 121 tools.
+--   * Corrects 54 descriptions (4 of them were empty).
+--   * Fills in tags on 52 tools that had none.
+--   * Corrects wrong tags on 14 tools:
+--       Motionsites, CodeRabbit, Skiper, Bolt, Readdy AI Platform, Gamma, Burocratik, Unicorn,
+--       PageFlow, Fab, Bolt Domain, Postman, 21 Dev, Tavus.
+--   * Deletes nothing: no tool, no column and no table is removed.
+--   A description or tag list you changed since 2026-12-20 is left as it is, so the real numbers can be lower.
+--
+-- Backup: before the first change, both tables are copied to public_tools_backup_20261222 and
+-- github_picks_backup_20261222. The website cannot read the copies.
+--
+-- How to run:
+--   1. Paste this whole file into the Neon SQL Editor on the production project and run it.
+--   2. Then press "Refresh schema cache" (Neon Console -> Postgres database -> Data API).
+--      Until you do, the website and the agents do not see the new columns.
+--
+-- Safe to run again: a tool this file has already filled in is left alone, also if you emptied or
+-- changed something in it afterwards. Either everything is changed or nothing is.
+-- To undo the description and tag changes, run neon-agent-catalog-rollback.sql.
+--
 -- Made by scripts/build-facts-sql.mjs from data/facts/*.json. Change those files, not this one.
---
--- How to run: paste the whole file into the Neon SQL Editor on the production project and run it once.
--- Then refresh the Data API, or the website and the agents will not see the new columns:
---   Neon Console -> Postgres database -> Data API -> "Refresh schema cache".
---   (Neon documents this button, its API and its CLI for this. It does not document NOTIFY pgrst, so it is not used.)
---
--- Safe to run again. It never replaces a description or tag list you edited yourself, and adds or
--- removes no rows. Everything happens in one transaction.
--- A copy of both tables from before the first run is kept in public_tools_backup_20261222 and
--- github_picks_backup_20261222. The website cannot read those copies.
--- To undo the text changes, run neon-agent-catalog-rollback.sql.
+-- (Neon documents the button above, its API and its CLI, not NOTIFY pgrst, so that is not used.)
 
 BEGIN;
 
@@ -32,6 +45,9 @@ BEGIN
   CREATE TABLE IF NOT EXISTS public.github_picks_backup_20261222 AS TABLE public.github_picks;
   ALTER TABLE public.github_picks_backup_20261222 ENABLE ROW LEVEL SECURITY;
   REVOKE ALL ON public.github_picks_backup_20261222 FROM PUBLIC, anonymous, authenticated;
+
+  -- Remembers which tools this file has filled in. Kept here because the website cannot change it.
+  ALTER TABLE public.public_tools_backup_20261222 ADD COLUMN IF NOT EXISTS filled_on DATE;
 
   -- Stop everything if a public role could still read or change a copy.
   FOREACH t IN ARRAY ARRAY['public.public_tools_backup_20261222', 'public.github_picks_backup_20261222'] LOOP
@@ -73,8 +89,9 @@ ALTER TABLE public.github_picks
   ADD COLUMN IF NOT EXISTS checked_at DATE;
 
 -- 3. The facts. 121 tools, matched by url.
+--    A tool is filled in once (due). After that it is left alone, unless a newer version of this file
+--    has a later date for it.
 --    description and tags: only where they are still the old ones (old_description, old_tags).
---    Other columns: only where the tool was never checked, or was checked before the date given here.
 --    Left out because the site could not be opened: Meta AI, Big Rock, Lapa Ninja, Ground, UI8.
 WITH facts (url, old_description, new_description, old_tags, new_tags, use_cases, component_types, pricing, pricing_note, license, install, source_url, checked_at) AS (
   VALUES
@@ -201,28 +218,37 @@ WITH facts (url, old_description, new_description, old_tags, new_tags, use_cases
   ('https://www.boardui.com/', 'BoardUI is a React design system with 105 unique components, including 19 data charts, plus 20 Pro templates and 400+ design tokens, designed in Figma.', NULL, ARRAY['react', 'components', 'design system', 'charts']::TEXT[], '{}'::TEXT[], ARRAY['build a dashboard in React', 'add data charts to an app', 'start from a dashboard template', 'keep Figma and code in step']::TEXT[], ARRAY['dashboards', 'charts', 'buttons', 'inputs', 'selects', 'date pickers', 'tables', 'modals', 'drawers', 'tabs', 'sidebars', 'command palette', 'toasts', 'stat cards', 'AI chat', 'sign in forms', 'notification center', 'settings modal', 'file upload', 'templates']::TEXT[], 'freemium', 'Free components are MIT; Pro adds charts, blocks and templates', 'MIT (free components)', 'npx boardui@latest add composer-loader', 'https://www.boardui.com/pricing', DATE '2026-12-22')
 ),
 plan AS (
-  SELECT p.id, f.*,
-    f.new_description IS NOT NULL
-      AND COALESCE(p.description, '') = COALESCE(f.old_description, '') AS set_description,
-    cardinality(f.new_tags) > 0 AND COALESCE(p.tags, '{}') = f.old_tags AS set_tags,
-    p.checked_at IS NULL OR p.checked_at < f.checked_at AS set_facts
-  FROM public.public_tools p
-  JOIN facts f ON f.url = p.url
+  SELECT d.*,
+    d.new_description IS NOT NULL
+      AND COALESCE(d.description, '') = COALESCE(d.old_description, '') AS set_description,
+    cardinality(d.new_tags) > 0 AND COALESCE(d.tags, '{}') = d.old_tags AS set_tags
+  FROM (
+    SELECT p.id, p.description, p.tags, f.*
+    FROM public.public_tools p
+    JOIN facts f ON f.url = p.url
+    LEFT JOIN public.public_tools_backup_20261222 b ON b.id = p.id
+    WHERE (b.filled_on IS NULL OR b.filled_on < f.checked_at)
+      AND (p.checked_at IS NULL OR p.checked_at < f.checked_at)
+  ) d
+),
+remember AS (
+  UPDATE public.public_tools_backup_20261222 b SET filled_on = n.checked_at
+  FROM plan n WHERE b.id = n.id
 )
 UPDATE public.public_tools t SET
   description     = CASE WHEN n.set_description THEN n.new_description ELSE t.description END,
   tags            = CASE WHEN n.set_tags THEN n.new_tags ELSE t.tags END,
-  use_cases       = CASE WHEN n.set_facts THEN n.use_cases ELSE t.use_cases END,
-  component_types = CASE WHEN n.set_facts THEN n.component_types ELSE t.component_types END,
-  pricing         = CASE WHEN n.set_facts THEN n.pricing ELSE t.pricing END,
-  pricing_note    = CASE WHEN n.set_facts THEN n.pricing_note ELSE t.pricing_note END,
-  license         = CASE WHEN n.set_facts THEN n.license ELSE t.license END,
-  install         = CASE WHEN n.set_facts THEN n.install ELSE t.install END,
-  source_url      = CASE WHEN n.set_facts THEN n.source_url ELSE t.source_url END,
-  checked_at      = CASE WHEN n.set_facts THEN n.checked_at ELSE t.checked_at END,
+  use_cases       = n.use_cases,
+  component_types = n.component_types,
+  pricing         = n.pricing,
+  pricing_note    = n.pricing_note,
+  license         = n.license,
+  install         = n.install,
+  source_url      = n.source_url,
+  checked_at      = n.checked_at,
   updated_at      = NOW()
 FROM plan n
-WHERE t.id = n.id AND (n.set_description OR n.set_tags OR n.set_facts);
+WHERE t.id = n.id;
 
 COMMIT;
 

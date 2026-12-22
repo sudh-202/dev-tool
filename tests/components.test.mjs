@@ -43,7 +43,7 @@ test('large, slow and failing answers are given up on', async () => {
 });
 
 test('real names with link and install command', async () => {
-  const t = textOf(await makeTools()('find_components', { query: 'hero' }));
+  const t = textOf(await makeTools({ fetch: registry({}) })('find_components', { query: 'hero' }));
   assert.match(t, /- Hero Video Dialog: A hero video dialog component\.\n {2}https:\/\/magicui\.design\/docs\/components\/hero-video-dialog\n {2}npx shadcn@latest add @magicui\/hero-video-dialog/);
   assert.doesNotMatch(t, /evil\.example|Hero Demo|Hero question/, 'other hosts, demos and FAQ pages are not components');
 });
@@ -89,4 +89,83 @@ test('lists are kept for hours and an old list beats none', async () => {
   assert.equal(calls, 4);
   assert.equal(r.full.length, 1);
   assert.deepEqual(r.failed, []);
+});
+
+test('install addresses are checked only where they fit a known pattern', async () => {
+  const seen = [];
+  const { status } = createSafeFetch({ urls: URLS, patterns: ['https://good.example/r/{name}.json'], fetch: async (u, o) => { seen.push(`${o.method} ${u}`); return new Response(null, { headers: { 'content-type': 'application/json' } }); } });
+  assert.equal(await status('https://good.example/r/button.json'), 200);
+  assert.equal(await status('https://good.example/r/text/wave.json'), 200);
+  for (const bad of ['https://good.example/r/../admin.json', 'https://good.example/r/a/b/c.json', 'https://good.example/r/x.json?y=1', 'https://good.example/r/a%2fb.json', 'https://evil.example/r/button.json', 'https://good.example/llms.txt']) {
+    await assert.rejects(status(bad), BlockedUrl, bad);
+  }
+  assert.deepEqual(seen, ['HEAD https://good.example/r/button.json', 'HEAD https://good.example/r/text/wave.json']);
+});
+
+const json = { 'content-type': 'application/json' };
+/** Lists as usual; the registry answers with the given status per component name. */
+const registry = (answers, calls = []) => async (url, init) => {
+  if (init?.method !== 'HEAD') return okFetch(url);
+  calls.push(url);
+  const s = answers[url.match(/([^/]+)\.json$/)[1]];
+  if (s === 'hang') return new Promise(() => {});
+  return new Response(null, { status: s ?? 200, headers: json });
+};
+
+test('an install command is given only when the registry has the component', async () => {
+  const ask = async (answers) => textOf(await makeTools({ fetch: registry(answers) })('find_components', { query: 'hero' }));
+  assert.match(await ask({}), /add @magicui\/hero-video-dialog/);
+  for (const bad of [404, 500, 429]) {
+    const t = await ask({ 'hero-video-dialog': bad });
+    assert.doesNotMatch(t, /npx shadcn/, String(bad));
+    assert.match(t, /hero-video-dialog\n {2}Install command: on the page/);
+  }
+});
+
+test('a component behind a sign-in is marked, gets no command and comes last', async () => {
+  const f = async (url, init) => (url === 'https://magicui.design/llms.txt'
+    ? new Response(`# Magic UI\n## Components\n- [Hero](https://magicui.design/docs/components/hero): Hero.\n- [Open Hero Block](https://magicui.design/docs/components/open-hero): Hero.\n`)
+    : registry({ hero: 401 })(url, init));
+  const t = textOf(await makeTools({ fetch: f })('find_components', { query: 'hero' }));
+  assert.match(t, /- Hero \(sign-in needed, check before promising free\)/);
+  assert.doesNotMatch(t, /@magicui\/hero\n/);
+  assert.ok(t.indexOf('Open Hero Block') < t.indexOf('- Hero ('));
+});
+
+test('checks are remembered, and a registry that hangs does not hold up the answer', async () => {
+  const calls = [];
+  const finder = createComponentFinder({ library: source().library, fetch: registry({}, calls) });
+  await finder.find('hero');
+  await finder.find('hero');
+  assert.equal(calls.length, 1);
+  const slow = createComponentFinder({ library: source().library, fetch: registry({ 'hero-video-dialog': 'hang' }), budget: 300 });
+  const started = Date.now();
+  assert.equal((await slow.find('hero')).full[0].item.install, null);
+  assert.ok(Date.now() - started < 1500);
+});
+
+test('what the project is about does not stop a component from being found', async () => {
+  const t = textOf(await makeTools({ fetch: registry({}) })('find_components', { query: 'hero section for a coffee shop' }));
+  assert.match(t, /^1 component matches/);
+  assert.match(t, /not searched for: coffee/);
+});
+
+test('a better match that needs an account keeps a place in a long list, after the open ones', async () => {
+  const list = Array.from({ length: 40 }, (_, i) => `- [Thing ${i}](https://magicui.design/docs/components/thing-${i}): Good with a card.`).join('\n');
+  const f = async (url, init) => (url === 'https://magicui.design/llms.txt'
+    ? new Response(`# Magic UI\n## Components\n${list}\n- [Card](https://magicui.design/docs/components/card): Card.\n`)
+    : registry({ card: 401 })(url, init));
+  const t = textOf(await makeTools({ fetch: f })('find_components', { query: 'card', library: 'magic-ui' }));
+  const names = [...t.matchAll(/^- (.+?)(?: \(|:)/gm)].map((m) => m[1]);
+  assert.equal(names.length, 25);
+  assert.equal(names.at(-1), 'Card');
+});
+
+test('a command inside a description is not passed on', async () => {
+  const f = async (url, init) => (url === 'https://magicui.design/llms.txt'
+    ? new Response('# Magic UI\n## Components\n- [Hero](https://magicui.design/docs/components/hero): A hero. Install: `npx shadcn@latest add @magicui/hero`.\n')
+    : registry({ hero: 401 })(url, init));
+  const t = textOf(await makeTools({ fetch: f })('find_components', { query: 'hero' }));
+  assert.match(t, /: A hero\.\n/);
+  assert.doesNotMatch(t, /npx/);
 });

@@ -30,7 +30,11 @@
       "registryIndex": "https://ui.shadcn.com/r/index.json",
       "registryItem": "https://ui.shadcn.com/r/styles/new-york-v4/{name}.json",
       "bestFor": "Application UI: forms, tables, dialogs, dashboards, settings screens.",
-      "avoid": "Marketing pages that need striking motion; pair with an animated library."
+      "avoid": "Marketing pages that need striking motion; pair with an animated library.",
+      "pricing": "free",
+      "pricing_note": null,
+      "license": "MIT",
+      "checkedAt": "2026-12-22"
     },
     {
       "id": "shadcn-directory",
@@ -53,7 +57,11 @@
       "registryIndex": "https://ui.shadcn.com/r/registries.json",
       "registryItem": null,
       "bestFor": "Finding a registry for a specific need (charts, pricing, AI chat, 3D, auth screens).",
-      "avoid": "Treating every registry as equal; check the health score and last update."
+      "avoid": "Treating every registry as equal; check the health score and last update.",
+      "pricing": "free",
+      "pricing_note": "Free to use; each registry sets its own price and licence",
+      "license": null,
+      "checkedAt": "2026-12-22"
     },
     {
       "id": "magic-ui",
@@ -79,7 +87,11 @@
       "registryIndex": null,
       "registryItem": "https://magicui.design/r/{name}.json",
       "bestFor": "Hero sections, feature grids and social proof strips.",
-      "avoid": "Dense app screens where motion distracts."
+      "avoid": "Dense app screens where motion distracts.",
+      "pricing": "freemium",
+      "pricing_note": "150+ components are free (MIT); Magic UI Pro sections and templates are paid",
+      "license": "MIT (free components); separate licence for Pro",
+      "checkedAt": "2026-12-22"
     },
     {
       "id": "aceternity-ui",
@@ -105,7 +117,11 @@
       "registryIndex": "https://ui.aceternity.com/registry/index.json",
       "registryItem": "https://ui.aceternity.com/registry/{name}.json",
       "bestFor": "Product launch pages and showcase sections that should feel distinctive.",
-      "avoid": "Using several effects on one screen; pick one focal animation."
+      "avoid": "Using several effects on one screen; pick one focal animation.",
+      "pricing": "freemium",
+      "pricing_note": "100+ components are free; Pro blocks and templates are paid",
+      "license": "Aceternity licence (Pro)",
+      "checkedAt": "2026-12-22"
     },
     {
       "id": "react-bits",
@@ -128,7 +144,11 @@
       "registryIndex": null,
       "registryItem": null,
       "bestFor": "Distinctive text and background treatments.",
-      "avoid": "Heavy canvas/WebGL backgrounds on low-power devices."
+      "avoid": "Heavy canvas/WebGL backgrounds on low-power devices.",
+      "pricing": "freemium",
+      "pricing_note": "Open-source components are free; React Bits Pro is paid",
+      "license": "MIT + Commons Clause",
+      "checkedAt": "2026-12-22"
     },
     {
       "id": "21st-dev",
@@ -152,7 +172,11 @@
       "registryIndex": null,
       "registryItem": null,
       "bestFor": "Finding several takes on one component (pricing, hero, sign-in) to choose from.",
-      "avoid": "Mixing many authors' styles in one product without a theming pass."
+      "avoid": "Mixing many authors' styles in one product without a theming pass.",
+      "pricing": "freemium",
+      "pricing_note": "Free accounts copy 2 components a day; paid plans have no limit",
+      "license": null,
+      "checkedAt": "2026-12-22"
     },
     {
       "id": "cult-ui",
@@ -172,11 +196,15 @@
         "nextjs"
       ],
       "install": "See component page",
-      "llmsTxt": "https://cult-ui.com/llms.txt",
+      "llmsTxt": "https://www.cult-ui.com/llms.txt",
       "registryIndex": null,
       "registryItem": null,
       "bestFor": "Small interactive pieces that add character to an app shell.",
-      "avoid": "Treating it as a complete design system."
+      "avoid": "Treating it as a complete design system.",
+      "pricing": "free",
+      "pricing_note": null,
+      "license": "MIT",
+      "checkedAt": "2026-12-22"
     },
     {
       "id": "animata",
@@ -199,7 +227,11 @@
       "registryIndex": null,
       "registryItem": null,
       "bestFor": "Buttons, cards, counters and text with small, tasteful motion.",
-      "avoid": "Large page layouts; it is a component collection."
+      "avoid": "Large page layouts; it is a component collection.",
+      "pricing": "free",
+      "pricing_note": null,
+      "license": "MIT",
+      "checkedAt": "2026-12-22"
     },
     {
       "id": "heroui",
@@ -220,12 +252,16 @@
         "nextjs",
         "vite"
       ],
-      "install": "See https://www.heroui.com/llms.txt for the current install steps",
-      "llmsTxt": "https://www.heroui.com/llms.txt",
+      "install": "See https://heroui.com/llms.txt for the current install steps",
+      "llmsTxt": "https://heroui.com/llms.txt",
       "registryIndex": null,
       "registryItem": null,
       "bestFor": "Teams that want a complete, themed library rather than copy-paste parts.",
-      "avoid": "Projects already standardised on shadcn/ui; two systems fight."
+      "avoid": "Projects already standardised on shadcn/ui; two systems fight.",
+      "pricing": "freemium",
+      "pricing_note": "Component library is free; HeroUI Pro components and templates are paid",
+      "license": "Apache-2.0 (free library); separate licence for Pro",
+      "checkedAt": "2026-12-22"
     },
     {
       "id": "mantine",
@@ -252,7 +288,11 @@
       "registryIndex": null,
       "registryItem": null,
       "bestFor": "Data-heavy internal tools that need many ready components fast.",
-      "avoid": "Tailwind-first codebases."
+      "avoid": "Tailwind-first codebases.",
+      "pricing": "free",
+      "pricing_note": null,
+      "license": "MIT",
+      "checkedAt": "2026-12-22"
     },
     {
       "id": "daisyui",
@@ -275,7 +315,11 @@
       "registryIndex": null,
       "registryItem": null,
       "bestFor": "Plain HTML, Vue, Svelte or quick prototypes with ready themes.",
-      "avoid": "When you need fine-grained control over each component's structure."
+      "avoid": "When you need fine-grained control over each component's structure.",
+      "pricing": "freemium",
+      "pricing_note": "Library is free (MIT); templates, charts and the Figma library are paid",
+      "license": "MIT (library)",
+      "checkedAt": "2026-12-22"
     },
     {
       "id": "coss-ui",
@@ -300,7 +344,11 @@
       "registryIndex": null,
       "registryItem": null,
       "bestFor": "Form-heavy screens and accessible primitives with many variants.",
-      "avoid": "Mixing with Radix-based kits in one product without a plan; its primitives come from Base UI."
+      "avoid": "Mixing with Radix-based kits in one product without a plan; its primitives come from Base UI.",
+      "pricing": "free",
+      "pricing_note": null,
+      "license": "MIT",
+      "checkedAt": "2026-12-22"
     },
     {
       "id": "motion-primitives",
@@ -324,7 +372,11 @@
       "registryIndex": null,
       "registryItem": null,
       "bestFor": "Subtle transitions and text animation inside an existing design system.",
-      "avoid": "Relying on machine-readable docs; none was found, fetch the page instead."
+      "avoid": "Relying on machine-readable docs; none was found, fetch the page instead.",
+      "pricing": "free",
+      "pricing_note": "Components are free; the separate Pro library needs a login and shows no price",
+      "license": "MIT",
+      "checkedAt": "2026-12-22"
     },
     {
       "id": "tailark",
@@ -348,7 +400,11 @@
       "registryIndex": null,
       "registryItem": null,
       "bestFor": "Assembling a clean marketing site quickly on top of shadcn/ui.",
-      "avoid": "Relying on machine-readable docs; none was found, fetch the page instead."
+      "avoid": "Relying on machine-readable docs; none was found, fetch the page instead.",
+      "pricing": "freemium",
+      "pricing_note": "Three block kits are free (MIT); Quartz blocks and pages are paid",
+      "license": "MIT (free blocks)",
+      "checkedAt": "2026-12-22"
     }
   ]
 }

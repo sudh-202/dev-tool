@@ -68,7 +68,8 @@ export function stem(word) {
     return base.replace(/e$/, '');
   }
   // "scrape" meets "scraping"; short words keep their e ("theme" is not "them").
-  if (w.length > 5 && w.endsWith('e')) return w.slice(0, -1);
+  // Stripe is not a LED strip.
+  if (w.length > 5 && w.endsWith('e') && w !== 'stripe') return w.slice(0, -1);
   return w;
 }
 

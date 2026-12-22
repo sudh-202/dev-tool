@@ -6,13 +6,15 @@
 //  - Words that fit almost everything here ("free", "react", "library") never make a match alone.
 //  - Coverage is the share of the need (by weight) an entry covers. High = "strong", middle =
 //    "partial" (shown as partial, with the words it does not cover), low = not shown at all.
+//  - "icons for a dental clinic": icons are the need, the clinic is only what the project is about.
+//    Such words can lift a result but never block one. See splitNeed().
 
 import { clean, stem, stemLine, words } from './text.js';
 
 const STRONG = 0.6;
 const PARTIAL = 0.42;
 // Lower bar for "icons, but maybe not kawaii ones": see the partial rule in search().
-const PARTIAL_KNOWN_THING = 0.28;
+const PARTIAL_KNOWN_THING = 0.18;
 
 const STOP = new Set(`a an the and or of for to in on at by with without from into over under as is are be been was it its this
 that these those i im me my we our you your they their he she what which who how where when why can could should would will
@@ -22,22 +24,26 @@ want wants need needs needed looking look find finding search show give get gett
 create creating add adding put help helps please use uses using used something someone thing things stuff way ways kind
 type types sort good great best better nice cool awesome beautiful pretty stunning amazing polished clean sleek modern
 professional quality high top popular new ready easy easily simple quick fast recommend recommended suggest option options
-let lets one two three where`.split(/\s+/).map(stem));
+let lets one two three where
+accept take collect receive send handle enable allow include integrate show display different various several few fit suit
+start am alternative alternatives real`.split(/\s+/).map(stem));
 
 // True of so many entries that a match on them alone says nothing.
 const GENERIC = new Set(`free website site web online internet library tool react nextjs app application software developer
 dev development project product platform service package framework github repo repository open source code coding program
 programming javascript typescript tailwind css html resource collection list page section catalog system based support
-skill plugin work own small large big custom set ai manager management maker creator file`.split(/\s+/).map(stem));
+skill plugin work own small large big custom set ai manager management maker creator file section
+shop store business company startup provider processor processing vendor solution api generator generation generate converter`.split(/\s+/).map(stem));
 
 // Words that mean the same thing for this catalog.
 const SAME = [
   ['sound', 'audio', 'sfx', 'sound effect'],
   ['vfx', 'visual effect', 'particle', 'shader', 'post processing', 'postprocessing', 'special effect'],
-  ['animation', 'animated', 'motion', 'micro interaction', 'microinteraction'],
+  ['animation', 'animated', 'motion design', 'motion graphic', 'motion effect', 'micro interaction', 'microinteraction'],
   ['ui', 'component', 'user interface'],
   ['icon', 'svg icon', 'iconset', 'pictogram'],
-  ['payment', 'checkout', 'billing'],
+  ['payment', 'checkout', 'billing', 'card payment', 'credit card'],
+  ['music', 'background music', 'soundtrack'],
   ['logo', 'logotype', 'wordmark', 'brand mark'],
   ['font', 'typeface', 'typography'],
   ['chart', 'graph', 'data visualization', 'dataviz', 'plot'],
@@ -64,6 +70,7 @@ const SAME = [
   ['llm', 'language model', 'large language model'],
   ['scraping', 'crawl', 'scraper', 'web scraping'],
   ['speech', 'tts', 'text to speech', 'voiceover'],
+  ['speech to text', 'transcription', 'transcribe', 'dictation'],
   ['mockup', 'device frame'],
   ['table', 'data table', 'data grid'],
   ['color palette', 'color scheme'],
@@ -82,6 +89,7 @@ const RELATED = [
   ['hosting', 'deploy'], ['hosting', 'deployment'],
   ['hero', 'landing page'],
   ['sound', 'music'], ['audio', 'music'], ['sound effect', 'music'],
+  ['speech to text', 'speech'],
   ['speech', 'voice'], ['text to speech', 'voice'],
   ['navbar', 'menu'], ['navbar', 'header'], ['navigation', 'menu'],
   ['background', 'gradient'],
@@ -95,7 +103,27 @@ const RELATED = [
 ];
 
 // One way only: asking for a database may give PostgreSQL, asking for Postgres must not give Notion.
-const NARROWER = { database: ['postgres', 'postgresql', 'sql'] };
+const NARROWER = [
+  ['database', ['postgres', 'postgresql', 'sql'], 0.5],
+  // A robot arm's motion is not a UI animation, so entries are not matched the other way round.
+  ['motion', ['animation', 'animated'], 0.85],
+  ...['spark', 'smoke', 'fire', 'flame', 'explosion', 'dust', 'fog'].map((w) => [w, ['particle', 'visual effect'], 0.85]),
+];
+
+// What this catalog is for. A need that names one of these is about that thing, so an unknown word
+// next to it ("kawaii icons") leaves a partial match. In any other need the unknown word is the need.
+const CAPABILITY = `ui component section block template animation animated motion transition scroll hover text effect microinteraction
+icon logo font typography illustration favicon mockup wireframe color palette gradient background shader particle vfx visual effect
+3d confetti sound audio music sound effect hero landing page pricing testimonial footer navbar navigation header menu button card form
+input modal dialog table chart dashboard carousel slider cursor bento marquee accordion theme design system design inspiration
+payment checkout billing hosting deploy email database auth login domain`;
+
+// Parts of a page. find_components may know them by name even when no entry is described that way.
+const UI_PART = new Set(`ui component section block button testimonial pricing footer navbar hero modal carousel slider marquee
+accordion bento cursor input dialog table chart scroll hover`.split(/\s+/).map(stem));
+
+// "a coffee site", "my dental clinic website": the words in front say what the site is about.
+const SITE = `website site web app application page homepage shop store business company startup brand agency studio project game blog portfolio`;
 
 const line = (phrase) => stemLine(phrase).trim();
 const same = new Map();
@@ -107,51 +135,123 @@ const related = new Map();
 for (const [a, b] of RELATED) {
   for (const [x, y] of [[line(a), line(b)], [line(b), line(a)]]) related.set(x, [...(related.get(x) || []), y]);
 }
-for (const [a, list] of Object.entries(NARROWER)) related.set(line(a), [...(related.get(line(a)) || []), ...list.map(line)]);
-const PHRASES = [...same.keys(), ...related.keys(), 'open sourc'].filter((p) => p.includes(' '));
+const narrower = new Map(NARROWER.map(([a, list, q]) => [line(a), list.map((w) => [line(w), q])]));
+const capability = new Set([...CAPABILITY.split(/\s+/), 'landing page', 'visual effect', 'sound effect', 'design system', 'design inspiration']
+  .filter((w) => !['page', 'visual', 'system', 'inspiration', 'landing', 'design'].includes(w)).map(line));
+for (const w of [...capability]) for (const x of same.get(w) || []) capability.add(x);
+const SITES = new Set(SITE.split(/\s+/).map(stem));
+const PHRASES = [...same.keys(), ...related.keys(), ...capability, 'open sourc'].filter((p) => p.includes(' '));
 
-/** The need as terms: known phrases stay together ("landing page"), filler words drop out. */
-export function parseNeed(need) {
-  const raw = words(need);
-  const stems = raw.map(stem);
-  const all = [];
-  for (let i = 0; i < stems.length;) {
-    let size = 1;
-    for (const p of PHRASES) {
-      const n = p.split(' ').length;
-      if (n > size && stems.slice(i, i + n).join(' ') === p) size = n;
-    }
-    const key = stems.slice(i, i + size).join(' ');
-    if (size > 1 || !STOP.has(key)) {
-      if (!all.some((t) => t.key === key)) {
-        const group = same.get(key) || [key];
-        all.push({
-          key,
-          text: raw.slice(i, i + size).join(' '),
-          generic: key === 'open sourc' || GENERIC.has(key),
-          alts: [
-            [key, 1],
-            ...group.filter((w) => w !== key).map((w) => [w, 0.85]),
-            ...(related.get(key) || []).map((w) => [w, 0.5]),
-          ].map(([w, q]) => [` ${w} `, q]),
-        });
+const BROAD = new Set(['ui', 'component', 'section', 'block', 'template', 'effect', 'animation', 'animated', 'transition'].map(stem));
+const BEFORE_SUBJECT = new Set(['for', 'in', 'on', 'to', 'at']);
+// "confetti when an order is placed": what follows is the occasion.
+const OCCASION = new Set(['when', 'while', 'whenever', 'after', 'during']);
+const DETERMINER = new Set(['a', 'an', 'my', 'our', 'the', 'your', 'this', 'their', 'his', 'her', 'some', 'new']);
+const ENDS_SUBJECT = new Set(`with without that which who where using want wants need needs so including featuring like via because
+should must can`.split(/\s+/));
+
+const termOf = (key, text) => ({
+  key,
+  text,
+  generic: key === 'open sourc' || GENERIC.has(key),
+  able: capability.has(key),
+  alts: [
+    [key, 1],
+    ...(same.get(key) || []).filter((w) => w !== key).map((w) => [w, 0.85]),
+    ...(narrower.get(key) || []),
+    ...(related.get(key) || []).map((w) => [w, 0.5]),
+  ].map(([w, q]) => [` ${w} `, q]),
+});
+
+/** All terms of a need, each with where it stands: after "for a", after "for", in front of "site". */
+function readTerms(need) {
+  const terms = [];
+  // A full stop or comma ends a thought; the dot in "three.js" does not.
+  for (const part of String(need).split(/[.?!](?:\s|$)|[,;:()\n]/)) {
+    const raw = words(part);
+    const stems = raw.map(stem);
+    const row = [];
+    let place = 'main'; // 'subject' after "for a ...", 'after-for' after a bare "for ..."
+    for (let i = 0; i < stems.length;) {
+      if (ENDS_SUBJECT.has(raw[i])) place = 'main';
+      else if (OCCASION.has(raw[i]) && row.some(Boolean)) place = 'subject';
+      else if (BEFORE_SUBJECT.has(raw[i]) && DETERMINER.has(raw[i + 1])) place = 'subject';
+      else if (raw[i] === 'for') place = 'after-for';
+      let size = 1;
+      for (const p of PHRASES) {
+        const n = p.split(' ').length;
+        if (n > size && stems.slice(i, i + n).join(' ') === p) size = n;
       }
+      const key = stems.slice(i, i + size).join(' ');
+      if (size > 1 || !STOP.has(key)) row.push({ ...termOf(key, raw.slice(i, i + size).join(' ')), place, site: size === 1 && SITES.has(key) });
+      else row.push(null);
+      i += size;
     }
-    i += size;
+    // Words that lead up to "site" without a break: "dental clinic website".
+    let leads = false;
+    for (const t of row.reverse()) {
+      if (!t || t.able) leads = false;
+      else if (t.site) leads = true;
+      else if (leads) t.leads = true;
+    }
+    terms.push(...row.reverse().filter(Boolean));
   }
+  // The same word twice counts once, where it is most clearly asked for.
+  const out = new Map();
+  for (const t of terms) {
+    const old = out.get(t.key);
+    if (!old || (old.place !== 'main' && t.place === 'main')) out.set(t.key, t);
+  }
+  return [...out.values()];
+}
+
+/**
+ * Sorts the words of a need into what is asked for (core), general words (extra), and what the
+ * project is about (subject). `seen(term)` says in how many entries a term occurs.
+ */
+export function splitNeed(need, seen) {
+  const all = readTerms(need);
   // "free" is a wish about the price, not something to look for in the text.
   const isPrice = (t) => t.key === 'free' || t.key === 'open sourc';
   const wantsFree = all.some(isPrice);
   const terms = all.some((t) => !isPrice(t)) ? all.filter((t) => !isPrice(t)) : all;
-  const core = terms.filter((t) => !t.generic);
-  // Neighbouring words count extra when an entry has them side by side too ("code review").
-  const pairs = stems.slice(1).map((s, i) => [stems[i], s])
-    .filter(([a, b]) => !STOP.has(a) && !STOP.has(b) && !(GENERIC.has(a) && GENERIC.has(b)))
-    .map((p) => ` ${p.join(' ')} `);
+  let core = terms.filter((t) => !t.generic);
+  let subject = [];
+  // "sections for a bakery": nothing else is asked for, so the sections are.
+  const sections = terms.filter((t) => t.generic && t.key === 'section');
+  if (sections.length && !core.some((t) => t.able)) core.push(...sections);
+
+  let main = core.filter((t) => t.place !== 'subject');
+  // "components for a chart": components of all sorts exist, so the chart is part of what is asked for.
+  if (main.length && main.every((t) => BROAD.has(t.key))) main = core.filter((t) => t.place !== 'subject' || t.able);
+  // Only when the rest names something the catalog has: in "library for a DICOM viewer" the viewer is the need.
+  if (main.some((t) => t.able || seen(t) >= 3)) {
+    subject = core.filter((t) => !main.includes(t));
+    core = main;
+  }
+  const able = core.some((t) => t.able);
+  if (able) {
+    const asked = main.filter((t) => t.able && t.place !== 'after-for');
+    // "icons for dashboards" asks for icons, "effects for text" for both.
+    const about = core.filter((t) => (t.place === 'after-for'
+      ? asked.length && (!t.able || asked.some((m) => !BROAD.has(m.key)))
+      : t.leads && !t.able && !seen(t)));
+    subject.push(...about);
+    core = core.filter((t) => !about.includes(t));
+  }
+  const extra = terms.filter((t) => t.generic && !core.includes(t));
   // "react library" has only general words: search on them, but never call the result strong.
   return core.length
-    ? { core, extra: terms.filter((t) => t.generic), pairs, wantsFree, vague: false }
-    : { core: terms, extra: [], pairs, wantsFree, vague: true };
+    ? { core, extra, subject, wantsFree, able, vague: false }
+    : { core: terms, extra: [], subject: [], wantsFree, able: false, vague: true };
+}
+
+// Neighbouring words count extra when an entry has them side by side too ("code review").
+function neighbours(need) {
+  const stems = words(need).map(stem);
+  return stems.slice(1).map((s, i) => [stems[i], s])
+    .filter(([a, b]) => !STOP.has(a) && !STOP.has(b) && !(GENERIC.has(a) && GENERIC.has(b)))
+    .map((p) => ` ${p.join(' ')} `);
 }
 
 // field -> [score weight, how much of the word counts as covered, label]
@@ -165,6 +265,9 @@ const FIELDS = {
   best_for: [1.6, 0.8, 'best for'],
 };
 
+const UI_WORDS = ['ui', 'web', 'website', 'react', 'css', 'component', 'landing page', 'frontend', 'interface', 'svg', 'lottie'].map(stemLine);
+const ANIMATION = new Set([...same.get(line('animation'))]);
+
 /** Prepares entries once per catalog version. */
 export function buildIndex(entries) {
   return entries.map((entry) => ({
@@ -174,8 +277,14 @@ export function buildIndex(entries) {
       const items = (Array.isArray(v) ? v : [v]).filter(Boolean);
       // "reactbits" should find "React Bits".
       if (f === 'name' && /\s/.test(entry.name)) items.push(entry.name.replace(/\s+/g, '').toLowerCase());
-      return [f, items.map((text) => ({ text, stems: stemLine(text) }))];
+      return [f, items.map((text) => {
+        const stems = stemLine(text);
+        // What a description opens with is what the thing is; further on it may be a passing mention.
+        return { text, stems, ...(f === 'description' && { opening: ` ${stems.trim().split(' ').slice(0, 8).join(' ')} ` }) };
+      })];
     })),
+    ui: entry.kinds.includes('ui-library') || entry.component_types.length > 0
+      || UI_WORDS.some((w) => stemLine([entry.name, entry.description, entry.category, ...entry.tags, ...entry.use_cases].join(' ')).includes(w)),
   }));
 }
 
@@ -186,9 +295,10 @@ function matchTerm(doc, term) {
     for (const item of items) {
       for (const [alt, quality] of term.alts) {
         // Best by weight and cover together, so "Hero sections" in a text beats a merely related tag.
-        const rank = weight * quality * cover * quality;
+        const c = item.opening?.includes(alt) ? 0.95 : cover;
+        const rank = weight * quality * c * quality;
         if (best && best.rank >= rank) continue;
-        if (item.stems.includes(alt)) best = { rank, value: weight * quality, cover: cover * quality, field, text: item.text, exact: quality === 1 };
+        if (item.stems.includes(alt)) best = { rank, value: weight * quality, cover: c * quality, field, text: item.text, exact: quality === 1 };
       }
     }
   }
@@ -197,21 +307,38 @@ function matchTerm(doc, term) {
 
 /**
  * Ranks the index for a need.
- * Returns { results: [{ entry, level: 'strong'|'partial', score, matched, missing }], vague, terms }.
+ * Returns { results: [{ entry, level: 'strong'|'partial', score, matched, missing, about }], vague, subject }.
+ * `uiPart`: the need names a part of a page.
+ * `subject` holds the words read as what the project is about; `about` those an entry has anyway.
  */
 export function search(index, need, { accept = () => true } = {}) {
-  const { core, extra, pairs, wantsFree, vague } = parseNeed(need);
-  if (!core.length) return { results: [], vague: true, terms: [] };
+  // Counted over the whole catalog, not the filtered part, so filters do not change the judgement.
+  const rows = new Map();
+  const row = (t) => {
+    if (!rows.has(t.key)) rows.set(t.key, index.map((doc) => matchTerm(doc, t)));
+    return rows.get(t.key);
+  };
+  const { core, extra, subject, wantsFree, able, vague } = splitNeed(need, (t) => row(t).filter(Boolean).length);
+  if (!core.length) return { results: [], vague: true, subject: [] };
+  const pairs = neighbours(need);
 
+  // "animated sections" is about screens: an animated film or character is something else.
+  const parts = [...core, ...extra].some((t) => ['ui', 'component', 'section', 'block'].map(line).includes(t.key));
+  const onScreen = parts || [...core, ...extra].some((t) => ['website', 'site', 'page', 'landing page'].map(line).includes(t.key));
   const n = index.length || 1;
-  const hits = core.map((t) => index.map((doc) => matchTerm(doc, t)));
-  // Rarity over the whole catalog, not the filtered part, so filters do not change the judgement.
-  const count = hits.map((row) => row.filter(Boolean).length);
+  const hits = core.map((t) => (onScreen && ANIMATION.has(t.key) ? row(t).map((m, d) => (index[d].ui ? m : null)) : row(t)));
+  const count = hits.map((r) => r.filter(Boolean).length);
   const unseen = count.map((c) => c === 0);
   // In a long description, a word the catalog has never seen is more often colour than substance.
   const rarity = count.map((c) => Math.min(Math.log(1 + n / (1 + c)), c === 0 && core.length >= 5 ? 3 : Infinity));
+  if (able) {
+    // Words the catalog has never seen must not outweigh the ones it knows.
+    const sum = (want) => rarity.reduce((a, w, i) => a + (unseen[i] === want ? w : 0), 0);
+    const shrink = Math.min(1, (0.5 * sum(false)) / (sum(true) || 1));
+    unseen.forEach((u, i) => { if (u) rarity[i] *= shrink; });
+  }
   // Mostly words the catalog has never seen: the need is about something else.
-  const offTopic = unseen.filter(Boolean).length > core.length / 2;
+  const offTopic = !able && unseen.filter(Boolean).length > core.length / 2;
   const rarest = Math.max(...rarity);
   const total = rarity.reduce((a, b) => a + b, 0);
   const wantsKind = extra.some((t) => t.key === 'skill') ? 'ai-skill'
@@ -224,24 +351,25 @@ export function search(index, need, { accept = () => true } = {}) {
     let covered = 0;
     const matched = [];
     const missing = [];
-    let missesUnseen = false;
     let known = false;
     let nearOnly = false;
+    let onAble = !able;
     core.forEach((t, i) => {
       const m = hits[i][d];
       if (!m) {
         missing.push(t.text);
-        missesUnseen ||= unseen[i];
         return;
       }
       // Something this catalog is really about: several entries have it, and not only in passing.
-      known ||= count[i] >= 3 && m.cover >= 0.85;
+      // For what the catalog is for, one entry is enough: there is only one Stripe.
+      known ||= (count[i] >= 3 || t.able) && m.cover >= 0.85;
+      onAble ||= t.able;
       nearOnly ||= m.cover <= 0.5 && rarity[i] === rarest;
       score += rarity[i] * m.value;
       covered += rarity[i] * m.cover;
       matched.push({ term: t.text, field: FIELDS[m.field][2], text: m.text, exact: m.exact, cover: m.cover });
     });
-    if (!matched.length) return;
+    if (!matched.length || !onAble) return;
     const coverage = covered / total;
     // "strong" means the whole need, or most of a long one, and more than a passing mention.
     // In a short need the most telling word must really be there, not only a RELATED one.
@@ -249,19 +377,24 @@ export function search(index, need, { accept = () => true } = {}) {
     const strong = !vague && whole && coverage >= STRONG;
     // A part of the need is worth showing only when that part is something the catalog is about:
     // "kawaii icons" gives icons, "flight booking" does not give Betaflight.
-    const partial = missing.length ? known && coverage >= (missesUnseen ? PARTIAL_KNOWN_THING : PARTIAL) : coverage >= PARTIAL;
+    const partial = missing.length ? known && coverage >= (able ? PARTIAL_KNOWN_THING : PARTIAL) : coverage >= PARTIAL;
     if (!strong && !partial) return;
     score *= coverage;
-    for (const t of extra) if (matchTerm(doc, t)) score *= 1.04;
+    // Having sections at all says more than having an "app" or a "library".
+    for (const t of extra) if (row(t)[d]) score *= t.key === 'section' ? 1.4 : 1.04;
+    // Sections and components come from UI libraries first, engines and inspiration sites after.
+    if (parts && doc.entry.kinds.includes('ui-library')) score *= 1.3;
+    const about = subject.filter((t) => row(t)[d]).map((t) => t.text);
+    if (subject.length) score *= 1 + (0.6 * about.length) / subject.length;
     const items = Object.values(doc.fields).flat();
     score *= 1 + 0.35 * Math.min(2, pairs.filter((p) => items.some((i) => i.stems.includes(p))).length);
     if (wantsFree && (doc.entry.pricing === 'free' || doc.entry.pricing === 'freemium')) score *= 1.1;
     if (wantsKind && doc.entry.kinds.includes(wantsKind)) score *= 1.25;
-    results.push({ entry: doc.entry, level: strong ? 'strong' : 'partial', score, coverage, matched, missing });
+    results.push({ entry: doc.entry, level: strong ? 'strong' : 'partial', score, coverage, matched, missing, about });
   });
   results.sort((a, b) =>
     (a.level === b.level ? 0 : a.level === 'strong' ? -1 : 1) || b.score - a.score || a.entry.name.localeCompare(b.entry.name));
-  return { results, vague, terms: core.map((t) => t.text) };
+  return { results, vague, subject: subject.map((t) => t.text), uiPart: able && (parts || UI_PART.has(core.find((t) => t.able)?.key)) };
 }
 
 /** 'tag "Audio"' style reasons, from the match itself. */

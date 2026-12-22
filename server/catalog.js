@@ -125,7 +125,10 @@ const fromLibrary = (library) =>
       best_for: s.bestFor,
       avoid: s.avoid,
       install: s.install,
-      checked_at: library.updated,
+      pricing: s.pricing,
+      pricing_note: s.pricing_note,
+      license: s.license,
+      checked_at: s.checkedAt || library.updated,
     }));
 
 // The table has no "kind" column. A row that lists component types and is installed or described as
@@ -203,8 +206,11 @@ const union = (a, b) => {
   return [...a, ...b.filter((x) => !seen.has(x.toLowerCase()))];
 };
 
-/** Adds what `b` knows to `a`. `a` keeps its own name, link and description. */
-function mergeInto(a, b) {
+/**
+ * Adds what `b` knows to `a`. `a` keeps its own name, link and description, and its price and
+ * licence too, unless `fresher`: a price confirmed in the database beats the one in a file.
+ */
+function mergeInto(a, b, fresher = false) {
   a.kinds = union(a.kinds, b.kinds);
   // A library also listed as a plain website is a library.
   if (a.kinds.length > 1) a.kinds = a.kinds.filter((k) => k !== 'website');
@@ -215,12 +221,11 @@ function mergeInto(a, b) {
   a.component_types = union(a.component_types, b.component_types);
   a.best_for = a.best_for || b.best_for;
   a.avoid = a.avoid || b.avoid;
-  a.license = a.license || b.license;
-  if (a.pricing === 'unknown' && b.pricing !== 'unknown') {
+  a.license = (fresher && b.license) || a.license || b.license;
+  if (b.pricing !== 'unknown' && (fresher || a.pricing === 'unknown')) {
+    // The note explains the price, so the two always travel together.
+    if (b.pricing !== a.pricing || b.pricing_note) a.pricing_note = b.pricing_note;
     a.pricing = b.pricing;
-    a.pricing_note = b.pricing_note;
-  } else {
-    a.pricing_note = a.pricing_note || b.pricing_note;
   }
   if (!isCommand(a.install)) a.install = isCommand(b.install) ? b.install : a.install || b.install;
   if (b.checked_at && (!a.checked_at || b.checked_at > a.checked_at)) a.checked_at = b.checked_at;
@@ -234,11 +239,11 @@ export function buildCatalog(source, live = {}) {
   const entries = [];
   const byKey = new Map();
 
-  const add = (entry, findMatch) => {
+  const add = (entry, findMatch, fresher) => {
     if (!entry) return;
     const k = siteKey(entry.url);
     const hit = byKey.get(k.key) || findMatch?.(k, entry);
-    if (hit) return mergeInto(hit, entry);
+    if (hit) return mergeInto(hit, entry, fresher);
     entries.push(entry);
     byKey.set(k.key, entry);
   };
@@ -261,7 +266,7 @@ export function buildCatalog(source, live = {}) {
     : null);
 
   const rows = (name) => (Array.isArray(live[name]) ? live[name].filter((r) => r && typeof r === 'object') : []);
-  for (const r of rows('public_tools')) add(fromPublicTool(r), (k, e) => sameSite(k) || sameBrand(k, e));
+  for (const r of rows('public_tools')) add(fromPublicTool(r), (k, e) => sameSite(k) || sameBrand(k, e), true);
   for (const p of source.githubPicks) add(fromPickFile(p, source.pickCategories));
   for (const r of rows('github_picks')) add(fromPickRow(r, source.pickCategories));
   for (const s of source.aiSkills) add(skillEntry(s, s.bestFor, source.skillCategories));

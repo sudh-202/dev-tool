@@ -3,14 +3,32 @@
 // Each library publishes its list differently, so each has a short reading rule below. All of them
 // come down to one shape: { name, url, description, section, install, note, pro }.
 // Checked against the live files on 2026-12-22.
+//
+// A list can name a component that its registry does not have, or only gives to paying users. So
+// an install command is passed on only after its registry address answered (see confirm()).
 
 import { clean, stemLine } from './text.js';
-import { parseNeed } from './search.js';
+import { splitNeed } from './search.js';
 import { createSafeFetch } from './net.js';
 
 const TTL_MS = 6 * 60 * 60_000;
 const RETRY_AFTER_FAILURE_MS = 60_000;
 const BUDGET_MS = 9_000;
+// Limits for the install checks of one call: how many, how many at once, how long.
+const CHECKS = 40;
+const CHECKS_AT_ONCE = 12;
+const CHECK_MS = 4_000;
+
+// Where each library's registry keeps one component, as its own docs or the shadcn directory give it.
+const REGISTRY = {
+  'shadcn-ui': 'https://ui.shadcn.com/r/styles/new-york-v4/{name}.json',
+  'magic-ui': 'https://magicui.design/r/{name}.json',
+  'aceternity-ui': 'https://ui.aceternity.com/registry/{name}.json',
+  'react-bits': 'https://reactbits.dev/r/{name}',
+  'cult-ui': 'https://www.cult-ui.com/r/{name}.json',
+  animata: 'https://animata.design/r/{name}.json',
+  'coss-ui': 'https://coss.com/ui/r/{name}.json',
+};
 
 const lastPart = (url) => new URL(url).pathname.replace(/\.md$/, '').split('/').filter(Boolean).pop() || '';
 const safeName = (s) => (/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(s) ? s : null);
@@ -78,12 +96,13 @@ const RULES = {
       .filter((c) => !/install-|add-utilities|\/cli$/.test(c.url))
       .map((c) => {
         const id = lastPart(c.url);
-        const pro = /^Pro Blocks/i.test(c.section);
+        // Its page of prices: "All-Access includes all 17 templates, 184 blocks and 5 pages."
+        const pro = /^Pro Blocks/i.test(c.section) || /\.com\/(templates|pages)\//.test(c.url);
         return {
           ...c,
           section: c.section.replace(/^Pro Blocks:\s*/i, ''),
           install: !pro && installable.has(id) ? command('npx shadcn@latest add @aceternity/', id) : null,
-          note: pro ? 'marked Pro by the library' : null,
+          note: pro ? 'Pro: needs a paid Aceternity account' : null,
           pro,
         };
       });
@@ -94,10 +113,12 @@ const RULES = {
     (c) => {
       const pro = /^Pro /.test(c.section);
       const cli = c.description.match(/\s*CLI:\s*`([^`]+)`\.?/);
+      const id = !pro && cli && safeName(cli[1]) ? `${cli[1]}-TS-TW` : null;
       return {
         section: c.section.replace(/\s*\(.*\)$/, ''),
         description: c.description.replace(cli?.[0] ?? '\u0000', ''),
-        install: !pro && cli && safeName(cli[1]) ? `npx shadcn@latest add https://reactbits.dev/r/${cli[1]}-TS-TW` : null,
+        id,
+        install: id && `npx shadcn@latest add https://reactbits.dev/r/${id}`,
         note: pro ? 'React Bits Pro, a separate paid library' : null,
         pro,
       };
@@ -112,7 +133,7 @@ const RULES = {
   animata: ({ llms, host }) => parseLlms(llms, host).flatMap((c) => {
     const m = c.url.match(/^https:\/\/animata\.design\/docs\/([a-z0-9-]+)\/([a-z0-9._-]+?)(\.md)?$/i);
     if (!m || /^Guides/i.test(c.section)) return [];
-    return [{ ...c, url: c.url.replace(/\.md$/, ''), install: `npx shadcn@latest add https://animata.design/r/${m[1]}/${m[2]}.json` }];
+    return [{ ...c, url: c.url.replace(/\.md$/, ''), id: `${m[1]}/${m[2]}`, install: `npx shadcn@latest add https://animata.design/r/${m[1]}/${m[2]}.json` }];
   }),
 
   heroui: ({ llms, host }) => parseLlms(llms, host)
@@ -143,10 +164,11 @@ export function createComponentFinder({ library, fetch: f, now = Date.now, ttl =
   const listUrls = (s) => [s.llmsTxt, s.registryIndex].filter(Boolean);
   const readable = sources.filter((s) => listUrls(s).length && RULES[s.id]);
   const unreadable = sources.filter((s) => !readable.includes(s));
-  const safeFetch = createSafeFetch({ urls: readable.flatMap(listUrls), fetch: f, timeout });
+  const net = createSafeFetch({ urls: readable.flatMap(listUrls), patterns: Object.values(REGISTRY), fetch: f, timeout });
 
   const texts = new Map(); // url -> { value, at, error, triedAt, inflight }
   const lists = new Map(); // source id -> { at, items }
+  const checks = new Map(); // registry address -> { status, at }
 
   function readUrl(url) {
     let c = texts.get(url);
@@ -154,7 +176,7 @@ export function createComponentFinder({ library, fetch: f, now = Date.now, ttl =
     const fresh = c.value !== null && now() - c.at < ttl;
     const justFailed = c.triedAt > c.at && now() - c.triedAt < RETRY_AFTER_FAILURE_MS;
     if (fresh || (justFailed && !c.inflight)) return c.value !== null ? Promise.resolve(c) : Promise.reject(new Error('unreachable'));
-    c.inflight ??= safeFetch(url)
+    c.inflight ??= net(url)
       .then((value) => { c.value = value; c.at = now(); return c; })
       .catch((e) => {
         c.triedAt = now();
@@ -190,9 +212,12 @@ export function createComponentFinder({ library, fetch: f, now = Date.now, ttl =
         library: s.id,
         name: clean(c.name, 80),
         url,
-        description: clean(c.description, 160),
+        // Commands inside a description are not confirmed, so they do not pass.
+        description: clean(String(c.description).replace(/\s*\b(install|cli|run)?:?\s*`[^`]*\b(npx|npm|pnpm|yarn|bunx?)\b[^`]*`\.?/gi, ''), 160),
         section: clean(c.section, 60),
         install: c.install || null,
+        // Every install command ends in the name the registry knows.
+        check: c.install && REGISTRY[s.id] ? REGISTRY[s.id].replace('{name}', c.id || c.install.split(/[ /]/).pop()) : null,
         note: c.note || null,
         pro: !!c.pro,
         health: c.health,
@@ -208,20 +233,21 @@ export function createComponentFinder({ library, fetch: f, now = Date.now, ttl =
 
   const WEIGHT = { name: 5, section: 3, description: 1.5 };
 
+  function best(item, t) {
+    let v = 0;
+    for (const [f, w] of Object.entries(WEIGHT)) {
+      for (const [alt, q] of t.alts) if (w * q > v && item.stems[f].includes(alt)) v = w * q;
+    }
+    return v;
+  }
+
   function rank(items, query) {
-    const { core, extra } = parseNeed(query);
+    const { core, extra, subject } = splitNeed(query, (t) => items.filter((i) => best(i, t)).length);
     // Here "button component" is about buttons: drop the words every entry shares.
     const useful = core.filter((t) => !['ui', 'component', 'animat', 'animation'].includes(t.key));
     const terms = useful.length ? useful : core;
     const soft = core.filter((t) => !terms.includes(t));
-    const whole = stemLine(query);
-    const best = (item, t) => {
-      let v = 0;
-      for (const [f, w] of Object.entries(WEIGHT)) {
-        for (const [alt, q] of t.alts) if (w * q > v && item.stems[f].includes(alt)) v = w * q;
-      }
-      return v;
-    };
+    const whole = ` ${core.map((t) => t.key).join(' ')} `;
     const full = [];
     const part = [];
     for (const item of items) {
@@ -232,20 +258,60 @@ export function createComponentFinder({ library, fetch: f, now = Date.now, ttl =
       for (const t of [...soft, ...extra]) if (best(item, t)) score += 1;
       // "accordion" should open with the accordion itself.
       if (item.stems.name.startsWith(whole)) score += item.stems.name.length <= whole.length * 2 + 1 ? 1.5 : 0.5;
-      if (item.pro) score -= 0.4;
       const missing = terms.filter((_, i) => !scores[i]).map((t) => t.text);
       if (hit === terms.length) full.push({ item, score, missing });
       else if (hit / terms.length >= 0.5 && Math.max(...scores) >= 3) part.push({ item, score, missing });
     }
-    const order = (a, b) => b.score - a.score || (b.item.health ?? 0) - (a.item.health ?? 0) || a.item.name.localeCompare(b.item.name);
-    return { full: full.sort(order), part: part.sort(order), terms: terms.map((t) => t.text) };
+    return { full: full.sort(order), part: part.sort(order), subject: subject.map((t) => t.text) };
   }
+
+  // What anybody can use comes before what needs an account.
+  const order = (a, b) => (a.item.pro || a.item.locked ? 1 : 0) - (b.item.pro || b.item.locked ? 1 : 0)
+    || b.score - a.score || (b.item.health ?? 0) - (a.item.health ?? 0) || a.item.name.localeCompare(b.item.name);
+
+  /** Looks up the best matches in their registry. The answers are kept, so this is quick the next time. */
+  async function confirm(matches, perLibrary, ms) {
+    const count = new Map();
+    const todo = [];
+    for (const { item } of matches) {
+      const n = count.get(item.library) || 0;
+      if (!item.check || n >= perLibrary) continue;
+      count.set(item.library, n + 1);
+      const c = checks.get(item.check);
+      if (!c || now() - c.at >= (c.status ? ttl : RETRY_AFTER_FAILURE_MS)) todo.push(item.check);
+    }
+    if (ms <= 0) return;
+    todo.length = Math.min(todo.length, CHECKS);
+    const stop = AbortSignal.timeout(ms);
+    // Raced as well, in case a request does not listen to the signal.
+    let timer;
+    const late = new Promise((done) => { timer = setTimeout(done, ms); });
+    await Promise.race([late, Promise.all(Array.from({ length: CHECKS_AT_ONCE }, async () => {
+      while (todo.length && !stop.aborted) {
+        const url = todo.shift();
+        // Only a clear answer counts. Anything else (500, 429, no answer) is asked again later.
+        const status = await net.status(url, stop).then((s) => ([200, 401, 402, 403, 404, 410].includes(s) ? s : null), () => null);
+        checks.set(url, { status, at: now() });
+      }
+    }))]);
+    clearTimeout(timer);
+  }
+
+  /** The same match with an install command only when its registry address is known to work. */
+  const checked = (m) => {
+    if (!m.item.install || m.item.collection) return m;
+    const status = checks.get(m.item.check)?.status;
+    if (status === 200) return m;
+    const locked = [401, 402, 403].includes(status);
+    return { ...m, item: { ...m.item, install: null, locked, note: locked ? m.item.note || 'sign-in needed, check before promising free' : m.item.note, onPage: !locked } };
+  };
 
   /** @param libraryId an id from the library index, or undefined for all of them */
   async function find(query, libraryId) {
     const chosen = libraryId ? readable.filter((s) => s.id === libraryId) : readable;
     const items = [];
     const failed = [];
+    const started = Date.now();
     let timer;
     const late = new Promise((done) => { timer = setTimeout(done, budget, 'late'); });
     await Promise.all(chosen.map(async (s) => {
@@ -254,8 +320,14 @@ export function createComponentFinder({ library, fetch: f, now = Date.now, ttl =
       else failed.push(s.name);
     }));
     clearTimeout(timer);
+    const r = rank(items, query);
+    const shown = r.full.length ? r.full : r.part;
+    // Budget first: a slow list leaves less time for the checks, never more time in all.
+    await confirm(shown, libraryId ? 30 : 6, Math.min(CHECK_MS, budget - (Date.now() - started)));
     return {
-      ...rank(items, query),
+      full: r.full.map(checked).sort(order),
+      part: r.part.map(checked).sort(order),
+      subject: r.subject,
       searched: chosen.filter((s) => !failed.includes(s.name)).map((s) => s.name),
       failed: failed.sort(),
       noList: (libraryId ? unreadable.filter((s) => s.id === libraryId) : unreadable).map((s) => ({ name: s.name, url: s.url })),

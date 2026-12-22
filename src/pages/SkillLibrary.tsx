@@ -66,7 +66,7 @@ function ConnectPointer() {
         <div className="min-w-0">
           <h2 className="text-lg font-semibold">Use this library with Claude and Codex</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Connect your agent once and it asks this catalog first, then the web. No login needed.
+            Connect your agent once, and it can look things up in this catalog before it turns to the web. No login needed.
           </p>
         </div>
         <Button asChild className="shrink-0">

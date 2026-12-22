@@ -3,6 +3,7 @@
 -- Made by scripts/build-facts-sql.mjs. Run it in the Neon SQL Editor. Safe to run again.
 -- A description or tag list you changed yourself after that file ran is left alone.
 -- The new columns stay, because the website works with or without them.
+-- Running neon-agent-catalog.sql again does not bring the new text back by itself; see the end of this file.
 
 BEGIN;
 
@@ -111,6 +112,12 @@ SELECT
   COUNT(*) FILTER (WHERE p.tags IS DISTINCT FROM b.tags) AS tags_still_different
 FROM public.public_tools p
 JOIN public.public_tools_backup_20261222 b ON b.id = p.id;
+
+-- Optional, only if you want to apply neon-agent-catalog.sql again after this. Remove the "-- " in front
+-- of the two lines, run them, then run that file. It also resets details you changed by hand
+-- (use cases, price, licence, install line) on those tools.
+-- UPDATE public.public_tools SET checked_at = NULL WHERE id IN (SELECT id FROM public.public_tools_backup_20261222 WHERE filled_on IS NOT NULL);
+-- UPDATE public.public_tools_backup_20261222 SET filled_on = NULL;
 
 -- Optional, only if you also want the new columns gone. This deletes the facts in them for good.
 -- Remove the "-- " in front of the lines, run them, then refresh the Data API schema cache

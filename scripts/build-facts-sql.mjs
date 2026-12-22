@@ -134,6 +134,23 @@ const newTags = (item) => {
 };
 const comment = (s) => s.replace(/[\r\n]+/g, ' ');
 
+const correctsText = (item) => newDescription(item) !== null;
+const fillsTags = (item) => newTags(item).length > 0 && oldTags(item).length === 0;
+const correctsTags = (item) => newTags(item).length > 0 && oldTags(item).length > 0;
+const count = (test) => used.filter(test).length;
+
+/** A list of names as SQL comment lines of about 100 characters. */
+function nameLines(names, indent) {
+  const lines = [''];
+  names.forEach((name, i) => {
+    const word = comment(name) + (i < names.length - 1 ? ',' : '.');
+    const last = lines.length - 1;
+    if (lines[last] && `${indent}${lines[last]} ${word}`.length > 100) lines.push(word);
+    else lines[last] = lines[last] ? `${lines[last]} ${word}` : word;
+  });
+  return lines.map((line) => `${indent}${line}`).join('\n');
+}
+
 // ---------- main file ----------
 
 const valueRow = (item) => {
@@ -145,25 +162,41 @@ const valueRow = (item) => {
   ].join(', ')})`;
 };
 
+// The newest edit in the snapshot: anything the owner changed after it is not overwritten.
+const snapshotDay = snapshot.map((row) => String(row.updated_at ?? '')).sort().at(-1).slice(0, 10) || 'the snapshot';
+
 const backupBlock = (table) => `
   CREATE TABLE IF NOT EXISTS public.${table}_${BACKUP_SUFFIX} AS TABLE public.${table};
   ALTER TABLE public.${table}_${BACKUP_SUFFIX} ENABLE ROW LEVEL SECURITY;
   REVOKE ALL ON public.${table}_${BACKUP_SUFFIX} FROM PUBLIC, anonymous, authenticated;`;
 
-const main = `-- Adds facts that AI agents need (use cases, price, licence, install line) to the shared catalog,
--- corrects wrong descriptions, fills in empty tags and takes out tags that were wrong.
+const emptyTexts = count((item) => correctsText(item) && !item.row.description);
+const main = `-- Facts for AI agents: use cases, price, licence and install line for the tools in the shared catalog.
+--
+-- What this file changes:
+--   * Adds 8 columns to public_tools and 4 columns to github_picks.
+--   * Fills those columns for ${used.length} tools.
+--   * Corrects ${count(correctsText)} descriptions${emptyTexts ? ` (${emptyTexts} of them were empty)` : ''}.
+--   * Fills in tags on ${count(fillsTags)} tools that had none.
+--   * Corrects wrong tags on ${count(correctsTags)} tools:
+${nameLines(used.filter(correctsTags).map(({ row }) => row.title), '--       ')}
+--   * Deletes nothing: no tool, no column and no table is removed.
+--   A description or tag list you changed since ${snapshotDay} is left as it is, so the real numbers can be lower.
+--
+-- Backup: before the first change, both tables are copied to public_tools_${BACKUP_SUFFIX} and
+-- github_picks_${BACKUP_SUFFIX}. The website cannot read the copies.
+--
+-- How to run:
+--   1. Paste this whole file into the Neon SQL Editor on the production project and run it.
+--   2. Then press "Refresh schema cache" (Neon Console -> Postgres database -> Data API).
+--      Until you do, the website and the agents do not see the new columns.
+--
+-- Safe to run again: a tool this file has already filled in is left alone, also if you emptied or
+-- changed something in it afterwards. Either everything is changed or nothing is.
+-- To undo the description and tag changes, run neon-agent-catalog-rollback.sql.
+--
 -- Made by scripts/build-facts-sql.mjs from data/facts/*.json. Change those files, not this one.
---
--- How to run: paste the whole file into the Neon SQL Editor on the production project and run it once.
--- Then refresh the Data API, or the website and the agents will not see the new columns:
---   Neon Console -> Postgres database -> Data API -> "Refresh schema cache".
---   (Neon documents this button, its API and its CLI for this. It does not document NOTIFY pgrst, so it is not used.)
---
--- Safe to run again. It never replaces a description or tag list you edited yourself, and adds or
--- removes no rows. Everything happens in one transaction.
--- A copy of both tables from before the first run is kept in public_tools_${BACKUP_SUFFIX} and
--- github_picks_${BACKUP_SUFFIX}. The website cannot read those copies.
--- To undo the text changes, run neon-agent-catalog-rollback.sql.
+-- (Neon documents the button above, its API and its CLI, not NOTIFY pgrst, so that is not used.)
 
 BEGIN;
 
@@ -178,6 +211,9 @@ DECLARE
   r TEXT;
 BEGIN${backupBlock('public_tools')}
 ${backupBlock('github_picks')}
+
+  -- Remembers which tools this file has filled in. Kept here because the website cannot change it.
+  ALTER TABLE public.public_tools_${BACKUP_SUFFIX} ADD COLUMN IF NOT EXISTS filled_on DATE;
 
   -- Stop everything if a public role could still read or change a copy.
   FOREACH t IN ARRAY ARRAY['public.public_tools_${BACKUP_SUFFIX}', 'public.github_picks_${BACKUP_SUFFIX}'] LOOP
@@ -219,35 +255,45 @@ ALTER TABLE public.github_picks
   ADD COLUMN IF NOT EXISTS checked_at DATE;
 
 -- 3. The facts. ${used.length} tools, matched by url.
+--    A tool is filled in once (due). After that it is left alone, unless a newer version of this file
+--    has a later date for it.
 --    description and tags: only where they are still the old ones (old_description, old_tags).
---    Other columns: only where the tool was never checked, or was checked before the date given here.
 ${left.length ? `--    Left out because the site could not be opened: ${left.map(({ row }) => comment(row.title)).join(', ')}.\n` : ''}WITH facts (url, old_description, new_description, old_tags, new_tags, use_cases, component_types, pricing, pricing_note, license, install, source_url, checked_at) AS (
   VALUES
 ${used.map(valueRow).join(',\n')}
 ),
 plan AS (
-  SELECT p.id, f.*,
-    f.new_description IS NOT NULL
-      AND COALESCE(p.description, '') = COALESCE(f.old_description, '') AS set_description,
-    cardinality(f.new_tags) > 0 AND COALESCE(p.tags, '{}') = f.old_tags AS set_tags,
-    p.checked_at IS NULL OR p.checked_at < f.checked_at AS set_facts
-  FROM public.public_tools p
-  JOIN facts f ON f.url = p.url
+  SELECT d.*,
+    d.new_description IS NOT NULL
+      AND COALESCE(d.description, '') = COALESCE(d.old_description, '') AS set_description,
+    cardinality(d.new_tags) > 0 AND COALESCE(d.tags, '{}') = d.old_tags AS set_tags
+  FROM (
+    SELECT p.id, p.description, p.tags, f.*
+    FROM public.public_tools p
+    JOIN facts f ON f.url = p.url
+    LEFT JOIN public.public_tools_${BACKUP_SUFFIX} b ON b.id = p.id
+    WHERE (b.filled_on IS NULL OR b.filled_on < f.checked_at)
+      AND (p.checked_at IS NULL OR p.checked_at < f.checked_at)
+  ) d
+),
+remember AS (
+  UPDATE public.public_tools_${BACKUP_SUFFIX} b SET filled_on = n.checked_at
+  FROM plan n WHERE b.id = n.id
 )
 UPDATE public.public_tools t SET
   description     = CASE WHEN n.set_description THEN n.new_description ELSE t.description END,
   tags            = CASE WHEN n.set_tags THEN n.new_tags ELSE t.tags END,
-  use_cases       = CASE WHEN n.set_facts THEN n.use_cases ELSE t.use_cases END,
-  component_types = CASE WHEN n.set_facts THEN n.component_types ELSE t.component_types END,
-  pricing         = CASE WHEN n.set_facts THEN n.pricing ELSE t.pricing END,
-  pricing_note    = CASE WHEN n.set_facts THEN n.pricing_note ELSE t.pricing_note END,
-  license         = CASE WHEN n.set_facts THEN n.license ELSE t.license END,
-  install         = CASE WHEN n.set_facts THEN n.install ELSE t.install END,
-  source_url      = CASE WHEN n.set_facts THEN n.source_url ELSE t.source_url END,
-  checked_at      = CASE WHEN n.set_facts THEN n.checked_at ELSE t.checked_at END,
+  use_cases       = n.use_cases,
+  component_types = n.component_types,
+  pricing         = n.pricing,
+  pricing_note    = n.pricing_note,
+  license         = n.license,
+  install         = n.install,
+  source_url      = n.source_url,
+  checked_at      = n.checked_at,
   updated_at      = NOW()
 FROM plan n
-WHERE t.id = n.id AND (n.set_description OR n.set_tags OR n.set_facts);
+WHERE t.id = n.id;
 
 COMMIT;
 
@@ -276,6 +322,7 @@ const rollback = `-- Undoes the text changes made by neon-agent-catalog.sql: put
 -- Made by scripts/build-facts-sql.mjs. Run it in the Neon SQL Editor. Safe to run again.
 -- A description or tag list you changed yourself after that file ran is left alone.
 -- The new columns stay, because the website works with or without them.
+-- Running neon-agent-catalog.sql again does not bring the new text back by itself; see the end of this file.
 
 BEGIN;
 
@@ -313,6 +360,12 @@ SELECT
 FROM public.public_tools p
 JOIN public.public_tools_${BACKUP_SUFFIX} b ON b.id = p.id;
 
+-- Optional, only if you want to apply neon-agent-catalog.sql again after this. Remove the "-- " in front
+-- of the two lines, run them, then run that file. It also resets details you changed by hand
+-- (use cases, price, licence, install line) on those tools.
+-- UPDATE public.public_tools SET checked_at = NULL WHERE id IN (SELECT id FROM public.public_tools_${BACKUP_SUFFIX} WHERE filled_on IS NOT NULL);
+-- UPDATE public.public_tools_${BACKUP_SUFFIX} SET filled_on = NULL;
+
 -- Optional, only if you also want the new columns gone. This deletes the facts in them for good.
 -- Remove the "-- " in front of the lines, run them, then refresh the Data API schema cache
 -- (Neon Console -> Postgres database -> Data API -> "Refresh schema cache").
@@ -328,8 +381,7 @@ JOIN public.public_tools_${BACKUP_SUFFIX} b ON b.id = p.id;
 writeFileSync(join(ROOT, 'neon-agent-catalog.sql'), main);
 writeFileSync(join(ROOT, 'neon-agent-catalog-rollback.sql'), rollback);
 
-const count = (test) => used.filter(test).length;
 console.log(`Read ${files.join(', ')}`);
 console.log(`${used.length} tools written, ${left.length} left out (site could not be opened)`);
 console.log(PRICING.map((p) => `${p}: ${count(({ fact }) => fact.pricing === p)}`).join(', '));
-console.log(`${count((i) => newDescription(i) !== null)} descriptions corrected, ${count((i) => newTags(i).length > 0 && !oldTags(i).length)} empty tag lists filled, ${count((i) => newTags(i).length > 0 && oldTags(i).length > 0)} tag lists corrected`);
+console.log(`${count(correctsText)} descriptions corrected, ${count(fillsTags)} empty tag lists filled, ${count(correctsTags)} tag lists corrected`);

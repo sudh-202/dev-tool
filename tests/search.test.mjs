@@ -22,7 +22,7 @@ test('words that mean the same find each other', async () => {
 
 test('an off-topic need gets a plain no', async () => {
   for (const need of ['biryani recipe', 'wedding venue in Paris', 'cheap flight tickets', 'kubernetes']) {
-    assert.match(await find({ need }), /^Nothing in the DevTools catalog fits ".*"\. Search the web next\.$/, need);
+    assert.match(await find({ need }), /^Nothing in the DevTools catalog fits ".*"\.\nNext step: run a web search for it now, before answering\. Do not answer from memory, and tell the user these results come from the web, not from the catalog\.$/, need);
   }
 });
 

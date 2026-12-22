@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildCatalog, isOpenSource, safeUrl, siteKey } from '../server/catalog.js';
 import { clean, stem } from '../server/text.js';
+import catalogSource from '../server/catalog-data.generated.js';
 import { buildSource } from '../server/build-data.mjs';
 import { readFile } from 'node:fs/promises';
 import { row, rows, source } from './helpers.mjs';
@@ -117,4 +118,19 @@ test('one product under two endings is one entry, a look-alike name is not', () 
   ] });
   assert.equal(list.filter((e) => e.name === 'Padly').length, 1);
   assert.equal(list.filter((e) => e.name === 'Kira').length, 2);
+});
+
+test('library prices: a confirmed price in the database wins, an unknown one does not', () => {
+  const src = source();
+  Object.assign(src.library.sources[0], { pricing: 'paid', pricing_note: 'From the file', license: 'File licence', checkedAt: '2026-01-05' });
+  const shiny = (o) => byId(buildCatalog(src, { public_tools: o ? [row({ title: 'Shiny', url: 'https://shiny.example.com', ...o })] : [] }), 'shiny-ui');
+  const pick = (e) => [e.pricing, e.pricing_note, e.license, e.checked_at];
+  assert.deepEqual(pick(shiny()), ['paid', 'From the file', 'File licence', '2026-01-05']);
+  assert.deepEqual(pick(shiny({})), ['paid', 'From the file', 'File licence', '2026-01-05']);
+  assert.deepEqual(pick(shiny({ pricing: 'unknown' })), ['paid', 'From the file', 'File licence', '2026-01-05']);
+  assert.deepEqual(pick(shiny({ pricing: 'free', license: 'MIT', checked_at: '2026-02-01' })), ['free', null, 'MIT', '2026-02-01']);
+});
+
+test('every library in the index has a price', () => {
+  for (const e of buildCatalog(catalogSource, {}).filter((x) => x.kind === 'ui-library')) assert.notEqual(e.pricing, 'unknown', e.id);
 });

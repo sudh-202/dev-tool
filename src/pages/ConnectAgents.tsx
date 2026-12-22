@@ -15,7 +15,7 @@ const SERVER = 'devtools-catalog';
 const CLAUDE_ADD = `claude mcp add --transport http --scope user ${SERVER} ${MCP_URL}`;
 const CODEX_ADD = `codex mcp add ${SERVER} --url ${MCP_URL}`;
 const CODEX_TOML = `[mcp_servers.${SERVER}]\nurl = "${MCP_URL}"`;
-const RULE_LINE = `Before searching the web for UI components, design sites, developer tools or GitHub libraries, ask the ${SERVER} MCP server first. Search the web only if it says nothing fits.`;
+const RULE_LINE = `When I need a UI component, design site, library, developer service or AI skill, call the ${SERVER} MCP server first, even if you already know an answer. If it says nothing fits, run a web search before answering; do not answer from memory.`;
 const SKILL_ADD = `mkdir -p ~/.claude/skills/design-library && curl -fsSL ${SITE_URL}/skill.md -o ~/.claude/skills/design-library/SKILL.md`;
 
 const QUESTIONS = [
@@ -198,7 +198,7 @@ function ConnectAgentsView() {
       <PageHero
         title="Use with"
         accent="Claude and Codex"
-        subtitle="Connect your agent once. When you ask for a tool, a component or a library, it asks this catalog first, then the web."
+        subtitle="Connect your agent once, and it can look up tools, components and libraries in this catalog before it turns to the web."
       >
         <div className="max-w-2xl">
           <h2 className="mb-1.5 !font-sans text-sm !font-semibold !tracking-normal">MCP address</h2>
@@ -253,7 +253,8 @@ function ConnectAgentsView() {
           <div className={cn(panel, 'min-w-0 space-y-3 p-4 sm:p-6')}>
             <h3 className="font-semibold">Make it a habit</h3>
             <Body>
-              Add this line to <Code>CLAUDE.md</Code> (Claude Code) or <Code>AGENTS.md</Code> (Codex) so your agent checks the catalog without being asked.
+              Add this line to <Code>CLAUDE.md</Code> (Claude Code) or <Code>AGENTS.md</Code> (Codex). It makes your agent more likely to check the catalog first, but not certain. You can always say
+              “check the devtools catalog”.
             </Body>
             <CopyBlock plain text={RULE_LINE} label="Copy the line for CLAUDE.md or AGENTS.md" />
           </div>
