@@ -44,7 +44,8 @@ test('large, slow and failing answers are given up on', async () => {
 
 test('real names with link and install command', async () => {
   const t = textOf(await makeTools({ fetch: registry({}) })('find_components', { query: 'hero' }));
-  assert.match(t, /- Hero Video Dialog: A hero video dialog component\.\n {2}https:\/\/magicui\.design\/docs\/components\/hero-video-dialog\n {2}npx shadcn@latest add @magicui\/hero-video-dialog/);
+  assert.match(t, /- \[Hero Video Dialog\]\(https:\/\/magicui\.design\/docs\/components\/hero-video-dialog\).*: A hero video dialog component\.\n {2}Install: npx shadcn@latest add @magicui\/hero-video-dialog/);
+  assert.match(t, /In your reply give, for each component you pick: its name as a link to its own page/);
   assert.doesNotMatch(t, /evil\.example|Hero Demo|Hero question/, 'other hosts, demos and FAQ pages are not components');
 });
 
@@ -118,7 +119,7 @@ test('an install command is given only when the registry has the component', asy
   for (const bad of [404, 500, 429]) {
     const t = await ask({ 'hero-video-dialog': bad });
     assert.doesNotMatch(t, /npx shadcn/, String(bad));
-    assert.match(t, /hero-video-dialog\n {2}Install command: on the page/);
+    assert.match(t, /hero-video-dialog\).*\n {2}Install command: on the page/);
   }
 });
 
@@ -127,9 +128,9 @@ test('a component behind a sign-in is marked, gets no command and comes last', a
     ? new Response(`# Magic UI\n## Components\n- [Hero](https://magicui.design/docs/components/hero): Hero.\n- [Open Hero Block](https://magicui.design/docs/components/open-hero): Hero.\n`)
     : registry({ hero: 401 })(url, init));
   const t = textOf(await makeTools({ fetch: f })('find_components', { query: 'hero' }));
-  assert.match(t, /- Hero \(sign-in needed, check before promising free\)/);
+  assert.match(t, /- \[Hero\]\([^)]*\) \(sign-in needed, check before promising free\)/);
   assert.doesNotMatch(t, /@magicui\/hero\n/);
-  assert.ok(t.indexOf('Open Hero Block') < t.indexOf('- Hero ('));
+  assert.ok(t.indexOf('Open Hero Block') < t.indexOf('- [Hero]('));
 });
 
 test('checks are remembered, and a registry that hangs does not hold up the answer', async () => {
@@ -156,7 +157,7 @@ test('a better match that needs an account keeps a place in a long list, after t
     ? new Response(`# Magic UI\n## Components\n${list}\n- [Card](https://magicui.design/docs/components/card): Card.\n`)
     : registry({ card: 401 })(url, init));
   const t = textOf(await makeTools({ fetch: f })('find_components', { query: 'card', library: 'magic-ui' }));
-  const names = [...t.matchAll(/^- (.+?)(?: \(|:)/gm)].map((m) => m[1]);
+  const names = [...t.matchAll(/^- \[(.+?)\]\(/gm)].map((m) => m[1]);
   assert.equal(names.length, 25);
   assert.equal(names.at(-1), 'Card');
 });

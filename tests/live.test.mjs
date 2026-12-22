@@ -62,11 +62,13 @@ test('database down from the start: built-in lists answer, and "nothing fits" is
     await mock.control('down', {});
     const hit = textOf(await call('find_tools', { need: 'game sound effects' }));
     assert.match(hit, /Boomkit/);
-    assert.match(hit, /live part of the catalog .* is unavailable/);
+    assert.match(hit, /^NOTE: the live part of the catalog .* is unavailable/);
+    const half = textOf(await call('find_tools', { need: 'purple sound effects' }));
+    assert.match(half, /^NOTE: .*\n\nThese entries cover part of/);
+    assert.doesNotMatch(half, /No clean match|nothing fits/i);
     const miss = textOf(await call('find_tools', { need: 'icons' }));
-    assert.doesNotMatch(miss, /^Nothing/);
-    assert.match(miss, /^Could not check the whole catalog/);
-    assert.match(miss, /unavailable/);
+    assert.match(miss, /^NOTE: .* is unavailable .*\nCould not check the whole catalog/);
+    assert.doesNotMatch(miss, /nothing|No clean match/i);
     for (const [name, args] of [['get_tool', { id: 'nope' }], ['list_categories', {}]]) assert.match(textOf(await call(name, args)), /unavailable/);
   } finally { await mock.close(); }
 });
@@ -88,8 +90,8 @@ test('one broken extra table leaves the others working and is named', async () =
     assert.deepEqual(c.missing, ['ai_skills']);
     assert.ok(c.tables.public_tools.length);
     const text = textOf(await makeTools({ loadLive: async () => c })('find_tools', { need: 'biryani recipe' }));
-    assert.match(text, /^Nothing/);
-    assert.match(text, /newly added AI skills\) is unavailable/);
+    assert.match(text, /^NOTE: .*newly added AI skills\) is unavailable/);
+    assert.doesNotMatch(text, /nothing/i);
   } finally { await mock.close(); }
 });
 

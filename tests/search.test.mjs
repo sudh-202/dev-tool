@@ -119,7 +119,7 @@ test('an unexpected failure shows no detail', async () => {
 });
 
 test('instructions and definitions keep to the limits', () => {
-  assert.ok(INSTRUCTIONS.length < 4096);
+  assert.ok(INSTRUCTIONS.length < 2000);
   assert.match(INSTRUCTIONS.slice(0, 300), /BEFORE|UI component/);
   assert.deepEqual(TOOL_DEFS.map((t) => t.name), ['find_tools', 'find_components', 'get_tool', 'list_categories']);
   for (const t of TOOL_DEFS) {

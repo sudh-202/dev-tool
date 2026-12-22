@@ -1375,12 +1375,12 @@
   {
     "url": "https://pageflows.com/",
     "title": "PageFlow",
-    "description": "Page Flows is a library of recorded user flows, screens and emails from real apps. Use it to see how known products handle steps like sign-up or checkout.",
+    "description": "Page Flows is a library of user flows and screens from real apps. Use it to see how known products handle onboarding and other steps. It also collects the emails those apps send.",
     "description_reason": "Wrong: said it is a landing page builder.",
     "use_cases": [
-      "see how real apps handle onboarding or checkout",
+      "study real onboarding flows",
       "research user flows before a redesign",
-      "find examples of product emails and screens"
+      "browse screens from known products"
     ],
     "component_types": [],
     "pricing": "paid",
@@ -1614,7 +1614,7 @@
   {
     "url": "https://uimovement.com/",
     "title": "UI Movement",
-    "description": "UI Movement now redirects to Page Flows, a paid library of recorded user flows, screens and emails from real apps.",
+    "description": "UI Movement now redirects to Page Flows, a paid library of user flows, screens and emails from real apps.",
     "description_reason": "Wrong now: the old UI Movement site is gone.",
     "use_cases": [
       "see how real apps handle common steps",
@@ -1838,12 +1838,12 @@
       "scroll effects"
     ],
     "pricing": "freemium",
-    "pricing_note": "Some sections are free; the rest from $9 a month or $99 once",
+    "pricing_note": "Some sections are free; the rest $9 a month, or $99 once until 27 December 2026, then $149",
     "license": "Own licence, commercial use allowed",
     "install": null,
     "tags": [],
     "source_url": "https://motionin.design/pricing",
-    "evidence": "Gallery marks sections Free or Paid. Pricing page: $9 a month for 3 sections, $99 lifetime.",
+    "evidence": "Gallery marks sections Free or Paid. Pricing page, read 22 December 2026: $9 a month for 3 sections; lifetime $99, \"Founding rate — $149 after Sunday, December 27\".",
     "checked_at": "2026-12-22",
     "status": "ok"
   },
@@ -1864,12 +1864,12 @@
       "wallpapers"
     ],
     "pricing": "freemium",
-    "pricing_note": "200+ backgrounds are free; full library is $49 once",
+    "pricing_note": "200+ backgrounds are free; full library is $49 once until 15 January 2027, then $79, later $139",
     "license": "Own licence (personal and commercial use, no reselling)",
     "install": null,
     "tags": [],
     "source_url": "https://backgrounds.supply/pricing",
-    "evidence": "Freebies page: free backgrounds for personal and commercial use. Pricing: $49 one time for 2,575 backgrounds.",
+    "evidence": "Freebies page: free backgrounds for personal and commercial use. Pricing page, read 22 December 2026: $49 one time for 2,575 backgrounds, \"Early bird until Jan 15. Then $79, rising to $139\".",
     "checked_at": "2026-12-22",
     "status": "ok"
   },

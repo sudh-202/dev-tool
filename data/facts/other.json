@@ -808,7 +808,7 @@
     ],
     "component_types": [],
     "pricing": "paid",
-    "pricing_note": "One-time payment; $597 was shown on the course page",
+    "pricing_note": "One-time payment: $897, on sale for $597 when checked on 22 December 2026, no end date given",
     "license": null,
     "install": null,
     "tags": [
@@ -818,7 +818,7 @@
       "cinematics"
     ],
     "source_url": "https://learn.baddecisions.studio",
-    "evidence": "The course page shows $897 and $597 for full access. The saved lecture link returned 404; the course page is now learn.baddecisions.studio.",
+    "evidence": "The course page shows full access at $897, cut to $597, with \"Save $300 for a limited Time\" and no end date. The saved lecture link returned 404; the course page is now learn.baddecisions.studio.",
     "checked_at": "2026-12-22",
     "status": "ok"
   },

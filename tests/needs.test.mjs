@@ -127,6 +127,12 @@ for (const [when, index] of Object.entries(CATALOGS)) {
     }
   });
 
+  test(`Stripe is the only clean match for payments, ${when}`, () => {
+    for (const need of ['payment provider', 'accept payments', 'checkout', 'billing', 'payment processing']) {
+      assert.deepEqual(search(index, need).results.filter((r) => r.level === 'strong').map((r) => r.entry.name), ['Stripe'], need);
+    }
+  });
+
   test(`PostgreSQL comes first for postgres, ${when}`, () => {
     for (const need of ['postgres', 'PostgreSQL']) assert.equal(search(index, need).results[0].entry.name, 'PostgreSQL', need);
   });

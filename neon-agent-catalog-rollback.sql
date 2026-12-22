@@ -79,13 +79,13 @@ WITH written (url, new_description, new_tags) AS (
   ('https://gamma.app/', 'An AI tool for making presentations, websites and documents from a prompt, with no design or coding skills needed.', ARRAY['docs app', 'presentations', 'ai', 'websites']::TEXT[]),
   ('https://www.burocratik.com/', 'The website of Büro (Bürocratik), a branding and digital design studio. It is useful as design inspiration and for its case studies.', ARRAY['design studio', 'branding', 'inspiration']::TEXT[]),
   ('https://www.unicorn.studio/', 'Unicorn Studio is a no-code design tool for WebGL effects and interactive motion graphics. Publish them live to a website or export images and video.', ARRAY['developer tool', 'webgl', 'motion graphics', 'no-code']::TEXT[]),
-  ('https://pageflows.com/', 'Page Flows is a library of recorded user flows, screens and emails from real apps. Use it to see how known products handle steps like sign-up or checkout.', ARRAY['user flows', 'ux research', 'inspiration']::TEXT[]),
+  ('https://pageflows.com/', 'Page Flows is a library of user flows and screens from real apps. Use it to see how known products handle onboarding and other steps. It also collects the emails those apps send.', ARRAY['user flows', 'ux research', 'inspiration']::TEXT[]),
   ('https://www.fab.com', 'A marketplace from Epic Games for 3D models, environments, materials, animations, audio, VFX and plugins, for Unreal Engine, Unity and other tools.', ARRAY['3d assets', 'marketplace', 'unreal engine']::TEXT[]),
   ('https://bolt.domains/?feature=hackathon_2025', NULL, ARRAY['domain registration', 'free domain', 'bolt', 'hackathon', 'website tools', 'pro plan', 'custom domain']::TEXT[]),
   ('https://www.postman.com/', 'A platform for designing, testing, documenting and monitoring APIs, with mock servers and shared workspaces for teams.', ARRAY['API', 'Testing', 'REST', 'HTTP', 'api documentation', 'mock servers']::TEXT[]),
   ('https://21st.dev/home', NULL, ARRAY['API', 'React', 'Tailwind CSS', 'Radix UI', 'UI Components', 'Open Source', 'Component Library', 'Web Development', 'Frontend Development', 'Reusable Components', 'Design System', 'Minimalist UI', 'Modern UI']::TEXT[]),
   ('https://platform.tavus.io/', 'A platform for building real-time AI video agents that can see, hear and talk with people face to face, through an API or a no-code builder.', ARRAY['AI', 'Video', 'Fullstack', 'AI Video Generation', 'Voice Cloning', 'Facial Replication', 'Lip-Syncing', 'Machine Learning', 'Video Automation', 'Software as a Service (SaaS)', 'conversational video', 'ai avatars', 'video agents']::TEXT[]),
-  ('https://uimovement.com/', 'UI Movement now redirects to Page Flows, a paid library of recorded user flows, screens and emails from real apps.', '{}'::TEXT[])
+  ('https://uimovement.com/', 'UI Movement now redirects to Page Flows, a paid library of user flows, screens and emails from real apps.', '{}'::TEXT[])
 ),
 plan AS (
   SELECT p.id, b.description AS old_description, b.tags AS old_tags,
