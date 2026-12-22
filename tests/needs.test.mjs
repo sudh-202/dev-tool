@@ -62,6 +62,28 @@ const FITS = [
   ['favicon', /Favicon/],
   ['motion planning for a robot arm', /MoveIt/],
   ['code review', /Review/],
+  // Words that only link others must not count as something asked for.
+  ['workflow automation between apps', /n8n/],
+  ['code review inside GitHub', /Review/],
+  ['AI code review', /Review/],
+  ['icons across all my pages', /Lord|Flaticon|React Icons/],
+  ['sound effects throughout a game', /howler|ZzFX|jsfxr/],
+  // ... but "without code" does mean something.
+  ['website builder without code', /Modulify|Bolt|PageFlow/],
+  ['subscription billing', /Stripe/],
+  ['remove the background from a photo', /ByBye|Photopea/],
+  ['recurring payments', /Stripe/],
+  ['fill PDF forms', /^PDF$/],
+  ['fill in a PDF form', /^PDF$/],
+  ['merge PDF files', /^PDF$/],
+];
+
+// The catalog has part of it (charts, sounds), but not the thing itself: never a clean match.
+const HALF = [
+  ['heart rate sensor sound', 'heart,rate,sensor'], ['blood pressure chart component', 'blood,pressure'],
+  ['underwater acoustic sound recorder', 'underwater,acoustic'], ['medical image viewer component', 'medical,viewer'],
+  ['satellite image viewer component', 'satellite,viewer'], ['tax form input component', 'tax'],
+  ['soil moisture sensor chart', 'soil,moisture'], ['robot simulation between episodes', 'episodes'],
 ];
 
 const NOTHING = [
@@ -86,6 +108,27 @@ for (const [when, index] of Object.entries(CATALOGS)) {
     for (const need of NOTHING) {
       assert.deepEqual(search(index, need).results.map((r) => r.entry.name), [], need);
     }
+  });
+
+  test(`${HALF.length} half covered needs are partial and say what is missing, ${when}`, () => {
+    for (const [need, words] of HALF) {
+      const { results } = search(index, need);
+      assert.ok(results.length, need);
+      for (const r of results) {
+        assert.equal(r.level, 'partial', `${need} -> ${r.entry.name}`);
+        for (const w of words.split(',')) assert.ok(r.missing.includes(w) || r.matched.some((m) => m.term === w), `${need} -> ${r.entry.name}: ${w}`);
+      }
+    }
+  });
+
+  test(`a clean match covers every word asked for, ${when}`, () => {
+    for (const [need] of [...FITS, ...HALF]) {
+      for (const r of search(index, need).results) assert.ok(r.level === 'partial' || !r.missing.length, `${need} -> ${r.entry.name}: ${r.missing}`);
+    }
+  });
+
+  test(`PostgreSQL comes first for postgres, ${when}`, () => {
+    for (const need of ['postgres', 'PostgreSQL']) assert.equal(search(index, need).results[0].entry.name, 'PostgreSQL', need);
   });
 
   test(`a missing quality leaves a partial match, ${when}`, () => {

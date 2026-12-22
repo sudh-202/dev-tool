@@ -22,7 +22,7 @@ WITH written (url, new_description, new_tags) AS (
   ('https://free-for.dev/', NULL, ARRAY['free tier', 'saas', 'hosting', 'developer resources']::TEXT[]),
   ('https://github.com/Shubhamsaboo/awesome-llm-apps', 'An open-source collection of more than 100 AI agent, agent skill and RAG example apps built with Gemini, OpenAI, Claude and open models, ready to clone and change.', ARRAY['llm', 'ai agents', 'rag', 'open source', 'templates']::TEXT[]),
   ('https://freeapi.app/', NULL, ARRAY['api', 'learning', 'backend', 'open source', 'mock data']::TEXT[]),
-  ('https://www.originkit.dev/', NULL, ARRAY['animation', 'components', 'backgrounds', 'framer', 'text effects']::TEXT[]),
+  ('https://www.originkit.dev/', 'Animated components, sections and templates for websites. Copy the code or use them in Framer.', ARRAY['animation', 'components', 'backgrounds', 'framer', 'text effects']::TEXT[]),
   ('https://evilcharts.com/', 'Animated, interactive chart components for React. Built on Recharts and Apache ECharts and styled for shadcn/ui, ready to copy and paste.', ARRAY['charts', 'react', 'shadcn', 'recharts', 'data visualisation']::TEXT[]),
   ('https://transitions.dev/', NULL, ARRAY['transitions', 'animation', 'css', 'motion', 'ai skill']::TEXT[]),
   ('https://bencho.dev/', 'A library of interactive React components and micro-interactions that you or your AI agent can drop into any project.', ARRAY['react', 'micro-interactions', 'components', 'animation', 'mcp']::TEXT[]),
@@ -120,6 +120,9 @@ JOIN public.public_tools_backup_20261222 b ON b.id = p.id;
 -- UPDATE public.public_tools_backup_20261222 SET filled_on = NULL;
 
 -- Optional, only if you also want the new columns gone. This deletes the facts in them for good.
+-- If you may want to run neon-agent-catalog.sql again one day, run the two UPDATE lines above first,
+-- before these. Without them that file adds the columns back but leaves them empty, because the
+-- private copy still says the tools were filled in.
 -- Remove the "-- " in front of the lines, run them, then refresh the Data API schema cache
 -- (Neon Console -> Postgres database -> Data API -> "Refresh schema cache").
 -- ALTER TABLE public.public_tools

@@ -145,8 +145,8 @@
   {
     "url": "https://www.originkit.dev/",
     "title": "originkit",
-    "description": null,
-    "description_reason": null,
+    "description": "Animated components, sections and templates for websites. Copy the code or use them in Framer.",
+    "description_reason": "Called the library free; the full library needs a paid plan.",
     "use_cases": [
       "add animation to a website",
       "copy animated component code",
@@ -163,8 +163,8 @@
       "border effects",
       "games"
     ],
-    "pricing": "free",
-    "pricing_note": null,
+    "pricing": "freemium",
+    "pricing_note": "Free plan copies 3 components and 3 sections a day; paid plans open the full library",
     "license": null,
     "install": null,
     "tags": [
@@ -174,8 +174,8 @@
       "framer",
       "text effects"
     ],
-    "source_url": "https://www.originkit.dev/",
-    "evidence": "Site title says \"Free animated component library\"; no plans or prices seen. No licence page found.",
+    "source_url": "https://www.originkit.dev/pricing",
+    "evidence": "Pricing page: Free $0 with 3 component and 3 section copies a day and limited resources; Pro $79 a year (25 a day, full library); Ultimate $99 a year. No licence page found.",
     "checked_at": "2026-12-22",
     "status": "ok"
   },
@@ -565,7 +565,7 @@
       "download a logo as SVG or PNG"
     ],
     "component_types": [],
-    "pricing": "free",
+    "pricing": "freemium",
     "pricing_note": "Logos are free; the Figma plugin has a paid Pro version",
     "license": "Fair Use License",
     "install": null,
@@ -577,7 +577,7 @@
       "design assets"
     ],
     "source_url": "https://logoipsum.com/license",
-    "evidence": "Home: 211 free placeholder logos, SVG and PNG. Licence page: Fair Use License.",
+    "evidence": "Home: 211 free placeholder logos, SVG and PNG. Licence page: Fair Use License. /figma-plugin-pro: extra plugin tools and the full logo library in Figma are for PRO subscribers (\"Purchase PRO license\").",
     "checked_at": "2026-12-22",
     "status": "ok"
   },
@@ -813,7 +813,7 @@
       "video players"
     ],
     "pricing": "free",
-    "pricing_note": null,
+    "pricing_note": "Components are free (MIT); the paid Cult Pro is no longer sold",
     "license": "MIT",
     "install": "npx shadcn@latest add @cult-ui/shift-card",
     "tags": [
@@ -824,7 +824,7 @@
       "ai chat"
     ],
     "source_url": "https://www.cult-ui.com/",
-    "evidence": "Home: \"154 animated components, all free\", \"Free and MIT licensed\".",
+    "evidence": "Home: \"154 animated components, all free\", \"Free and MIT licensed\". pro.cult-ui.com/pricing: \"No more Cult Pro sales\" since September 30, 2026; past buyers keep access and the 58 Pro components are free in the registry.",
     "checked_at": "2026-12-22",
     "status": "ok"
   },

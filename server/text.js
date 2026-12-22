@@ -49,7 +49,7 @@ const SPELLING = {
   // Words the light rules below would cut too short.
   theming: 'theme', themed: 'theme', coding: 'code', writing: 'write', naming: 'name', styling: 'style',
   styled: 'style', caching: 'cache', routing: 'route', sharing: 'share', tuning: 'tune', gaming: 'game',
-  prices: 'pricing', price: 'pricing', priced: 'pricing', string: 'string', drawing: 'draw',
+  prices: 'pricing', price: 'pricing', priced: 'pricing', postgresql: 'postgres', string: 'string', drawing: 'draw',
 };
 
 /** Light stemming: plurals and the animate/animated/animation family. Never touches short words. */
@@ -73,6 +73,9 @@ export function stem(word) {
   return w;
 }
 
+// Names the capital letter rule takes apart, so "GitHub" and "github" stay one word.
+const SPLIT_NAMES = /\b(?:web gl|web gpu|git hub|git lab|you tube|java script|type script|postgre sql|my sql|open ai|graph ql|mongo db)\b/g;
+
 /** Words of a text, lower case. "SplitText" is read as "split text", "SaaS" and "iOS" stay whole. */
 export const words = (text) =>
   String(text ?? '')
@@ -82,6 +85,7 @@ export const words = (text) =>
     .toLowerCase()
     .replace(/['’]/g, '')
     .replace(/\bself[ -]host/g, 'selfhost') // "self-hosted" is not "hosting"
+    .replace(SPLIT_NAMES, (m) => m.replace(' ', ''))
     .match(/[a-z0-9]+/g) || [];
 
 /** " stem stem stem " with spaces at both ends, so `includes(' x y ')` finds whole words and phrases. */

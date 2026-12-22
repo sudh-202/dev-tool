@@ -85,7 +85,11 @@ export function createRateLimit({ max = 60, windowMs = 60_000, now = Date.now, m
     let w = seen.get(key);
     if (!w || t >= w.until) {
       if (seen.size >= maxKeys) {
-        for (const [k, v] of seen) if (t >= v.until) seen.delete(k);
+        // Oldest first (a renewed caller is put back at the end), so stop at the first live one.
+        for (const [k, v] of seen) {
+          if (t < v.until) break;
+          seen.delete(k);
+        }
         // Still full of active callers: drop the oldest rather than grow without end.
         if (seen.size >= maxKeys) seen.delete(seen.keys().next().value);
       }

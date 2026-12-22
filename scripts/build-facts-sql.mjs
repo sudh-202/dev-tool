@@ -367,6 +367,9 @@ JOIN public.public_tools_${BACKUP_SUFFIX} b ON b.id = p.id;
 -- UPDATE public.public_tools_${BACKUP_SUFFIX} SET filled_on = NULL;
 
 -- Optional, only if you also want the new columns gone. This deletes the facts in them for good.
+-- If you may want to run neon-agent-catalog.sql again one day, run the two UPDATE lines above first,
+-- before these. Without them that file adds the columns back but leaves them empty, because the
+-- private copy still says the tools were filled in.
 -- Remove the "-- " in front of the lines, run them, then refresh the Data API schema cache
 -- (Neon Console -> Postgres database -> Data API -> "Refresh schema cache").
 -- ALTER TABLE public.public_tools

@@ -4,8 +4,8 @@
 // How a need is judged:
 //  - Each word is weighted by how rare it is in the catalog, so "shader" counts more than "design".
 //  - Words that fit almost everything here ("free", "react", "library") never make a match alone.
-//  - Coverage is the share of the need (by weight) an entry covers. High = "strong", middle =
-//    "partial" (shown as partial, with the words it does not cover), low = not shown at all.
+//  - Coverage is the share of the need (by weight) an entry covers. High and no word left out =
+//    "strong", otherwise "partial" (shown as partial, with the words it does not cover) or not shown.
 //  - "icons for a dental clinic": icons are the need, the clinic is only what the project is about.
 //    Such words can lift a result but never block one. See splitNeed().
 
@@ -16,10 +16,17 @@ const PARTIAL = 0.42;
 // Lower bar for "icons, but maybe not kawaii ones": see the partial rule in search().
 const PARTIAL_KNOWN_THING = 0.18;
 
-const STOP = new Set(`a an the and or of for to in on at by with without from into over under as is are be been was it its this
-that these those i im me my we our you your they their he she what which who how where when why can could should would will
-shall may might do does did done have has had having not no nor but if then than so such just also very more most much many
-some any all each every other another about around up down out off via per etc like
+// Words that only link others: articles, pronouns, prepositions, conjunctions, auxiliaries, adverbs of degree.
+// Pairs that do mean something ("without code", "After Effects") are phrases, read before single words.
+const STOP = new Set(`a an the and or of for to in on at by with without from into over under as
+between among amongst amid across through throughout during before after above below beneath beside besides behind beyond
+inside outside within onto upon toward towards against along alongside near until till since except despite unlike versus vs via per
+nor but if then than so because although though while whereas whether unless once either neither both instead rather
+is are be been being am was were do does did done doing have has had having can could should would will shall may might must
+ought cannot cant dont doesnt didnt isnt arent wont it its this that these those i im ive id me my mine we us our ours you your
+yours they them their theirs he him his she her hers what whatever which whichever who whom whose how where when whenever wherever why
+not no just only also very quite really even still already yet again always often more most much many less least
+some any all each every other another else about around up down out off etc like
 want wants need needs needed looking look find finding search show give get getting got make making made build building
 create creating add adding put help helps please use uses using used something someone thing things stuff way ways kind
 type types sort good great best better nice cool awesome beautiful pretty stunning amazing polished clean sleek modern
@@ -77,11 +84,14 @@ const SAME = [
   ['cta', 'call to action'],
   ['faq', 'frequently asked question'],
   ['background removal', 'remove background', 'bg removal', 'background remover',
-    'remove image background', 'image background removal', 'image bg removal', 'remove bg'],
+    'remove image background', 'image background removal', 'image bg removal', 'remove bg',
+    'remove the background', 'image without background', 'photo without background'],
   ['domain', 'domain name', 'domain registration'],
   ['wireframe', 'prototype', 'prototyping'],
   ['vector', 'svg'],
   ['state management', 'state manager', 'redux'],
+  ['no code', 'without code', 'without write code', 'without write any code', 'nocode'],
+  ['subscription billing', 'recurring billing', 'recurring payment', 'subscription payment'],
 ];
 
 // Close, not the same: counts for half.
@@ -107,6 +117,13 @@ const NARROWER = [
   ['database', ['postgres', 'postgresql', 'sql'], 0.5],
   // A robot arm's motion is not a UI animation, so entries are not matched the other way round.
   ['motion', ['animation', 'animated'], 0.85],
+  // A payment provider bills subscriptions; filling a PDF form is work for a PDF tool, not for form inputs.
+  ['subscription billing', ['payment', 'billing'], 0.85], ['recurring billing', ['payment', 'billing'], 0.85],
+  ['recurring payment', ['payment', 'billing'], 0.85], ['subscription payment', ['payment', 'billing'], 0.85],
+  ['pdf form', ['pdf'], 0.95],
+  // A website or app builder is what people without code are after.
+  ...['no code', 'without code', 'without write code', 'without write any code', 'nocode']
+    .map((w) => [w, ['website builder', 'site builder', 'app builder', 'ai builder'], 0.85]),
   ...['spark', 'smoke', 'fire', 'flame', 'explosion', 'dust', 'fog'].map((w) => [w, ['particle', 'visual effect'], 0.85]),
 ];
 
@@ -116,7 +133,7 @@ const CAPABILITY = `ui component section block template animation animated motio
 icon logo font typography illustration favicon mockup wireframe color palette gradient background shader particle vfx visual effect
 3d confetti sound audio music sound effect hero landing page pricing testimonial footer navbar navigation header menu button card form
 input modal dialog table chart dashboard carousel slider cursor bento marquee accordion theme design system design inspiration
-payment checkout billing hosting deploy email database auth login domain`;
+payment checkout billing hosting deploy email database auth login domain pdf`;
 
 // Parts of a page. find_components may know them by name even when no entry is described that way.
 const UI_PART = new Set(`ui component section block button testimonial pricing footer navbar hero modal carousel slider marquee
@@ -136,11 +153,12 @@ for (const [a, b] of RELATED) {
   for (const [x, y] of [[line(a), line(b)], [line(b), line(a)]]) related.set(x, [...(related.get(x) || []), y]);
 }
 const narrower = new Map(NARROWER.map(([a, list, q]) => [line(a), list.map((w) => [line(w), q])]));
-const capability = new Set([...CAPABILITY.split(/\s+/), 'landing page', 'visual effect', 'sound effect', 'design system', 'design inspiration']
+const capability = new Set([...CAPABILITY.split(/\s+/), 'landing page', 'visual effect', 'sound effect', 'design system', 'design inspiration',
+  'pdf form', 'subscription billing', 'recurring billing', 'recurring payment', 'subscription payment']
   .filter((w) => !['page', 'visual', 'system', 'inspiration', 'landing', 'design'].includes(w)).map(line));
 for (const w of [...capability]) for (const x of same.get(w) || []) capability.add(x);
 const SITES = new Set(SITE.split(/\s+/).map(stem));
-const PHRASES = [...same.keys(), ...related.keys(), ...capability, 'open sourc'].filter((p) => p.includes(' '));
+const PHRASES = [...same.keys(), ...related.keys(), ...narrower.keys(), ...capability, 'open sourc', line('after effects')].filter((p) => p.includes(' '));
 
 const BROAD = new Set(['ui', 'component', 'section', 'block', 'template', 'effect', 'animation', 'animated', 'transition'].map(stem));
 const BEFORE_SUBJECT = new Set(['for', 'in', 'on', 'to', 'at']);
@@ -171,17 +189,20 @@ function readTerms(need) {
     const raw = words(part);
     const stems = raw.map(stem);
     const row = [];
-    let place = 'main'; // 'subject' after "for a ...", 'after-for' after a bare "for ..."
+    let place = 'main'; // 'subject' after "for a ...", 'where' after "in a ...", 'after-for' after a bare "for ..."
     for (let i = 0; i < stems.length;) {
-      if (ENDS_SUBJECT.has(raw[i])) place = 'main';
-      else if (OCCASION.has(raw[i]) && row.some(Boolean)) place = 'subject';
-      else if (BEFORE_SUBJECT.has(raw[i]) && DETERMINER.has(raw[i + 1])) place = 'subject';
-      else if (raw[i] === 'for') place = 'after-for';
       let size = 1;
       for (const p of PHRASES) {
         const n = p.split(' ').length;
+        // In "AI code review" the thing asked for is the review.
+        if (p === 'ai code' && stems[i + 2] === 'review') continue;
         if (n > size && stems.slice(i, i + n).join(' ') === p) size = n;
       }
+      const link = size === 1 ? raw[i] : ''; // "After Effects" is a name, not an occasion
+      if (ENDS_SUBJECT.has(link)) place = 'main';
+      else if (OCCASION.has(link) && row.some(Boolean)) place = 'subject';
+      else if (BEFORE_SUBJECT.has(link) && DETERMINER.has(raw[i + 1])) place = link === 'for' ? 'subject' : 'where';
+      else if (link === 'for') place = 'after-for';
       const key = stems.slice(i, i + size).join(' ');
       if (size > 1 || !STOP.has(key)) row.push({ ...termOf(key, raw.slice(i, i + size).join(' ')), place, site: size === 1 && SITES.has(key) });
       else row.push(null);
@@ -221,9 +242,13 @@ export function splitNeed(need, seen) {
   const sections = terms.filter((t) => t.generic && t.key === 'section');
   if (sections.length && !core.some((t) => t.able)) core.push(...sections);
 
-  let main = core.filter((t) => t.place !== 'subject');
+  // "for a clinic", "on a clinic page": what the project is about.
+  const aside = (t) => t.place === 'subject' || t.place === 'where';
+  let main = core.filter((t) => !aside(t));
   // "components for a chart": components of all sorts exist, so the chart is part of what is asked for.
-  if (main.length && main.every((t) => BROAD.has(t.key))) main = core.filter((t) => t.place !== 'subject' || t.able);
+  if (main.length && main.every((t) => BROAD.has(t.key))) main = core.filter((t) => !aside(t) || t.able);
+  // "fill in a PDF form": the only thing this catalog is for stands after "in a", so it is asked for too.
+  else if (!main.some((t) => t.able)) main = core.filter((t) => !aside(t) || (t.able && t.place === 'where'));
   // Only when the rest names something the catalog has: in "library for a DICOM viewer" the viewer is the need.
   if (main.some((t) => t.able || seen(t) >= 3)) {
     subject = core.filter((t) => !main.includes(t));
@@ -362,7 +387,7 @@ export function search(index, need, { accept = () => true } = {}) {
       }
       // Something this catalog is really about: several entries have it, and not only in passing.
       // For what the catalog is for, one entry is enough: there is only one Stripe.
-      known ||= (count[i] >= 3 || t.able) && m.cover >= 0.85;
+      known ||= (count[i] >= 3 || t.able) && m.cover > 0.8;
       onAble ||= t.able;
       nearOnly ||= m.cover <= 0.5 && rarity[i] === rarest;
       score += rarity[i] * m.value;
@@ -371,9 +396,9 @@ export function search(index, need, { accept = () => true } = {}) {
     });
     if (!matched.length || !onAble) return;
     const coverage = covered / total;
-    // "strong" means the whole need, or most of a long one, and more than a passing mention.
-    // In a short need the most telling word must really be there, not only a RELATED one.
-    const whole = core.length > 3 || (!missing.length && !nearOnly && (core.length > 1 || matched[0].cover >= 0.85));
+    // "strong" means every word asked for is there, and more than in passing. In a short need the
+    // most telling word must really be there, not only a RELATED one.
+    const whole = !missing.length && (core.length > 3 || (!nearOnly && (core.length > 1 || matched[0].cover > 0.8)));
     const strong = !vague && whole && coverage >= STRONG;
     // A part of the need is worth showing only when that part is something the catalog is about:
     // "kawaii icons" gives icons, "flight booking" does not give Betaflight.

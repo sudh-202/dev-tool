@@ -2670,7 +2670,7 @@ export default {
     "bestFor": "Small interactive pieces that add character to an app shell.",
     "avoid": "Treating it as a complete design system.",
     "pricing": "free",
-    "pricing_note": null,
+    "pricing_note": "Components are free (MIT); the paid Cult Pro is no longer sold",
     "license": "MIT",
     "checkedAt": "2026-12-22"
    },
@@ -2814,7 +2814,7 @@ export default {
     "bestFor": "Form-heavy screens and accessible primitives with many variants.",
     "avoid": "Mixing with Radix-based kits in one product without a plan; its primitives come from Base UI.",
     "pricing": "free",
-    "pricing_note": null,
+    "pricing_note": "The UI components are free (MIT); coss.com's other services have paid plans",
     "license": "MIT",
     "checkedAt": "2026-12-22"
    },
