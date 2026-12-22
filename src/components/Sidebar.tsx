@@ -25,7 +25,8 @@ import {
   Settings,
   ShieldCheck,
   Github,
-  NotebookPen
+  NotebookPen,
+  Plug
 } from 'lucide-react';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { AIPromptInput } from './AIPromptInput';
@@ -357,6 +358,15 @@ export function Sidebar({
             >
               <AgentCycle size={24} filled />
               <span className="text-sidebar-foreground truncate">AI skills</span>
+            </Button>
+
+            <Button
+              variant={pathname === '/connect' ? 'secondary' : 'ghost'}
+              className="w-full justify-start h-9 px-2 sm:px-3 font-normal text-sm"
+              onClick={() => { navigate('/connect'); closeOnMobile(); }}
+            >
+              <span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-[#F5B83D] text-[#0B1424]"><Plug className="h-4 w-4" /></span>
+              <span className="text-sidebar-foreground truncate">Connect your agent</span>
             </Button>
           </div>
         </ScrollArea>

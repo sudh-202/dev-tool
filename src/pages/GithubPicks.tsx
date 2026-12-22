@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, ArrowUpRight, BookOpen, Bot, Box, Code2, Cpu, Dumbbell, Eye, Route, Search, Sparkles, Star, Users, X } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, BookOpen, Bot, Box, Code2, Cpu, Dumbbell, Eye, Route, Search, Sparkles, Star, Users, Volume2, Wand2, X } from 'lucide-react';
 import { AppLayout } from '@/components/AppLayout';
 import { Magpie } from '@/components/github/Magpie';
 import {
@@ -21,6 +21,8 @@ const CATEGORY_ICONS: Partial<Record<PickCategory, typeof Bot>> = {
   learning: BookOpen,
   vision: Eye,
   hardware: Cpu,
+  sound: Volume2,
+  vfx: Wand2,
 };
 const categoryIcon = (c: PickCategory) => CATEGORY_ICONS[c] ?? Sparkles;
 
@@ -270,25 +272,23 @@ function StarsChart({ repos, stars }: { repos: GithubRepoPick[]; stars: StarMap 
 
 function SourceTicket({ collection }: { collection: GithubCollection }) {
   const added = new Date(collection.added).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
-  return (
-    <a
-      href={collection.source.url}
-      target="_blank"
-      rel="noopener noreferrer"
-      className={cn(
-        'group relative block rounded-[28px] bg-[#00A8E8] p-5 text-[#0B1424] sm:p-6',
-        'bg-[radial-gradient(rgba(11,20,36,0.14)_1.2px,transparent_1.4px)] bg-[length:22px_22px]',
-        '[mask:radial-gradient(circle_at_0_66%,transparent_13px,#000_14px)_left/51%_100%_no-repeat,radial-gradient(circle_at_100%_66%,transparent_13px,#000_14px)_right/51%_100%_no-repeat]',
-        focus
-      )}
-    >
+  // Collections put together here have no post to link to.
+  const own = collection.source.platform === 'DevTools';
+  const className = cn(
+    'group relative block rounded-[28px] bg-[#00A8E8] p-5 text-[#0B1424] sm:p-6',
+    'bg-[radial-gradient(rgba(11,20,36,0.14)_1.2px,transparent_1.4px)] bg-[length:22px_22px]',
+    '[mask:radial-gradient(circle_at_0_66%,transparent_13px,#000_14px)_left/51%_100%_no-repeat,radial-gradient(circle_at_100%_66%,transparent_13px,#000_14px)_right/51%_100%_no-repeat]',
+    focus
+  );
+  const body = (
+    <>
       <div className="flex items-start justify-between gap-3">
-        <h2 className="text-base font-semibold">Source post</h2>
+        <h2 className="text-base font-semibold">{own ? 'Our own picks' : 'Source post'}</h2>
         <span className="text-xs font-medium text-[#0B1424]/70">Added {added}</span>
       </div>
 
       <div className="mt-4 flex items-center gap-3">
-        <span className="text-5xl font-semibold leading-none">{collection.source.platform}</span>
+        <span className={cn('font-semibold leading-none', own ? 'text-4xl' : 'text-5xl')}>{collection.source.platform}</span>
         <span aria-hidden="true" className="h-px flex-1 bg-[#0B1424]/30" />
         <span aria-hidden="true" className="grid h-11 w-11 place-items-center rounded-full bg-white text-[#0B1424]">
           <ArrowRight className="h-5 w-5" />
@@ -298,7 +298,7 @@ function SourceTicket({ collection }: { collection: GithubCollection }) {
       </div>
       <div className="mt-1.5 flex justify-between text-xs font-medium text-[#0B1424]/75">
         <span>
-          {collection.source.author}
+          {own ? 'Chosen by DevTools' : collection.source.author}
           {collection.source.handle && ` @${collection.source.handle}`}
         </span>
         <span>repos</span>
@@ -306,10 +306,20 @@ function SourceTicket({ collection }: { collection: GithubCollection }) {
 
       <div className="mt-5 border-t border-dashed border-[#0B1424]/35 pt-4">
         <p className="font-display text-xl leading-snug">{collection.title}</p>
-        <span className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold underline-offset-4 group-hover:underline">
-          Read the post <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-        </span>
+        {own ? (
+          <p className="mt-3 text-sm font-medium text-[#0B1424]/75">Every card links straight to the repo.</p>
+        ) : (
+          <span className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold underline-offset-4 group-hover:underline">
+            Read the post <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+          </span>
+        )}
       </div>
+    </>
+  );
+  if (own) return <div className={className}>{body}</div>;
+  return (
+    <a href={collection.source.url} target="_blank" rel="noopener noreferrer" className={className}>
+      {body}
       <span className="sr-only"> (opens {collection.source.platform} in a new tab)</span>
     </a>
   );

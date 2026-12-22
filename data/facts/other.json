@@ -1,0 +1,1427 @@
+[
+  {
+    "url": "https://www.aiformortals.co/",
+    "title": "AI for mortals",
+    "description": "A free weekday newsletter that explains new AI models, tools and news in plain English, with practical ways to use them at work and at home.",
+    "description_reason": "Said it is a site for getting outputs from AI models; it is an AI newsletter.",
+    "use_cases": [
+      "daily AI news in plain English",
+      "following new AI models and tools",
+      "learning everyday AI tasks"
+    ],
+    "component_types": [],
+    "pricing": "free",
+    "pricing_note": "Free newsletter, sent every weekday",
+    "license": null,
+    "install": null,
+    "tags": [
+      "ai",
+      "newsletter",
+      "news",
+      "learning"
+    ],
+    "source_url": "https://www.aiformortals.co/",
+    "evidence": "Page title and body: \"Free Daily AI Newsletter in Plain English\", \"Free, every weekday\". No licence stated.",
+    "checked_at": "2026-12-22",
+    "status": "ok"
+  },
+  {
+    "url": "https://peerlist.io/",
+    "title": "Peerlist",
+    "description": null,
+    "description_reason": null,
+    "use_cases": [
+      "developer portfolio profile",
+      "showing projects and work history",
+      "launching a side project",
+      "finding work"
+    ],
+    "component_types": [],
+    "pricing": "unknown",
+    "pricing_note": null,
+    "license": null,
+    "install": null,
+    "tags": [
+      "portfolio",
+      "developers",
+      "networking",
+      "jobs",
+      "community"
+    ],
+    "source_url": "https://help.peerlist.io/llms.txt",
+    "evidence": "peerlist.io itself answered with a bot check (403), so its prices could not be read. The help centre describes the profile, projects, custom domain and Launchpad features and shows no prices.",
+    "checked_at": "2026-12-22",
+    "status": "ok"
+  },
+  {
+    "url": "https://unsloth.ai/",
+    "title": "Unsloth",
+    "description": "An open-source framework for running and training LLMs on your own hardware. Its README says fine-tuning is about 2x faster with 70% less VRAM.",
+    "description_reason": "The \"2-5x\" speed claim is not what the project says now (2x, 70% less VRAM), and it also runs models locally.",
+    "use_cases": [
+      "fine-tuning LLMs on your own GPU",
+      "running open models locally",
+      "reinforcement learning training",
+      "training with less VRAM"
+    ],
+    "component_types": [],
+    "pricing": "free",
+    "pricing_note": "Open source and free to run; whether paid plans exist could not be checked",
+    "license": "Apache-2.0 (core); AGPL-3.0 (Studio and Desktop)",
+    "install": "uv pip install unsloth --torch-backend=auto",
+    "tags": [
+      "llm",
+      "fine-tuning",
+      "open source",
+      "python",
+      "gpu"
+    ],
+    "source_url": "https://github.com/unslothai/unsloth",
+    "evidence": "README: core package Apache-2.0, Studio and Desktop AGPL-3.0, \"Train for free with our notebooks\". unsloth.ai home and pricing answered with a bot check (403), docs were readable.",
+    "checked_at": "2026-12-22",
+    "status": "ok"
+  },
+  {
+    "url": "https://stripe.com",
+    "title": "Stripe",
+    "description": null,
+    "description_reason": null,
+    "use_cases": [
+      "online payments",
+      "subscription billing",
+      "in-person payments",
+      "usage-based billing"
+    ],
+    "component_types": [],
+    "pricing": "paid",
+    "pricing_note": "No setup fee; you pay a fee per transaction",
+    "license": null,
+    "install": null,
+    "tags": [
+      "payments",
+      "billing",
+      "subscriptions",
+      "api"
+    ],
+    "source_url": "https://stripe.com/in/pricing",
+    "evidence": "Pricing page: \"pay-as-you-go pricing\", \"charges a per-transaction price\", \"Stripe does not charge setup fees\". Read on the India version of the page.",
+    "checked_at": "2026-12-22",
+    "status": "ok"
+  },
+  {
+    "url": "https://railway.app",
+    "title": "Railway",
+    "description": null,
+    "description_reason": null,
+    "use_cases": [
+      "deploying a web app",
+      "hosting a database",
+      "cron jobs and workers",
+      "preview deployments"
+    ],
+    "component_types": [],
+    "pricing": "freemium",
+    "pricing_note": "Free plan with $5 of monthly usage credits; Hobby starts at $5 a month",
+    "license": null,
+    "install": null,
+    "tags": [],
+    "source_url": "https://railway.com/pricing",
+    "evidence": "Pricing page: Free $0 per month, no credit card; Hobby $5 minimum usage; Pro $20 minimum usage. railway.app redirects to railway.com.",
+    "checked_at": "2026-12-22",
+    "status": "ok"
+  },
+  {
+    "url": "https://www.kaggle.com/",
+    "title": "Kaggle",
+    "description": null,
+    "description_reason": null,
+    "use_cases": [
+      "machine learning competitions",
+      "comparing AI models with benchmarks",
+      "hackathons"
+    ],
+    "component_types": [],
+    "pricing": "unknown",
+    "pricing_note": null,
+    "license": null,
+    "install": null,
+    "tags": [],
+    "source_url": "https://www.kaggle.com/",
+    "evidence": "Only the page title and summary could be read (benchmarks, competitions, hackathons); the body did not load in curl or a headless browser. No price or licence shown.",
+    "checked_at": "2026-12-22",
+    "status": "ok"
+  },
+  {
+    "url": "https://free-for.dev/",
+    "title": "Free For Dev",
+    "description": null,
+    "description_reason": null,
+    "use_cases": [
+      "finding services with a free tier",
+      "free hosting for a side project",
+      "choosing free developer tools"
+    ],
+    "component_types": [],
+    "pricing": "free",
+    "pricing_note": "The list is free to read; each service has its own free tier limits",
+    "license": null,
+    "install": null,
+    "tags": [
+      "free tier",
+      "saas",
+      "hosting",
+      "developer resources"
+    ],
+    "source_url": "https://github.com/ripienaar/free-for-dev",
+    "evidence": "Public README list; it only accepts services with a real free tier, not a trial. The repo has no licence file.",
+    "checked_at": "2026-12-22",
+    "status": "ok"
+  },
+  {
+    "url": "https://github.com/Shubhamsaboo/awesome-llm-apps",
+    "title": "Github LLM Agent",
+    "description": "An open-source collection of more than 100 AI agent, agent skill and RAG example apps built with Gemini, OpenAI, Claude and open models, ready to clone and change.",
+    "description_reason": "Described a memory monitoring tool (\"Low-Level Memory\"); the link is a repo of LLM example apps.",
+    "use_cases": [
+      "example AI agent apps",
+      "RAG app templates",
+      "learning to build with LLMs",
+      "multi-agent examples"
+    ],
+    "component_types": [],
+    "pricing": "free",
+    "pricing_note": "Free and open source; model API usage is separate",
+    "license": "Apache-2.0",
+    "install": null,
+    "tags": [
+      "llm",
+      "ai agents",
+      "rag",
+      "open source",
+      "templates"
+    ],
+    "source_url": "https://github.com/Shubhamsaboo/awesome-llm-apps",
+    "evidence": "README: \"100% free and open source. Clone it, ship it, sell it.\" GitHub API: Apache-2.0.",
+    "checked_at": "2026-12-22",
+    "status": "ok"
+  },
+  {
+    "url": "https://freeapi.app/",
+    "title": "Free API",
+    "description": null,
+    "description_reason": null,
+    "use_cases": [
+      "practising API calls",
+      "mock backend for a frontend project",
+      "learning login flows",
+      "demo e-commerce data"
+    ],
+    "component_types": [],
+    "pricing": "free",
+    "pricing_note": "Free endpoints with no keys or sign-up; you can also self-host it",
+    "license": "MIT",
+    "install": null,
+    "tags": [
+      "api",
+      "learning",
+      "backend",
+      "open source",
+      "mock data"
+    ],
+    "source_url": "https://freeapi.app/",
+    "evidence": "Page: \"FreeAPI is free, open source and MIT licensed\", \"No keys, no sign up\". The repo licence file is MIT.",
+    "checked_at": "2026-12-22",
+    "status": "ok"
+  },
+  {
+    "url": "https://xkiro.com/",
+    "title": "Kiro",
+    "description": "The home of xKCode by xKiro, a coding agent for Windows, macOS and Linux that gives you Claude, GPT and many other models on one plan, plus an OpenAI and Anthropic compatible API.",
+    "description_reason": "Generic text that did not match the site; xkiro.com is xKCode by xKiro, a different product from Kiro at kiro.dev.",
+    "use_cases": [
+      "AI coding agent on the desktop",
+      "using Claude and GPT on one plan",
+      "OpenAI and Anthropic compatible API access"
+    ],
+    "component_types": [],
+    "pricing": "freemium",
+    "pricing_note": "Free plan with a set of free models; paid plans from $5 a month",
+    "license": null,
+    "install": null,
+    "tags": [],
+    "source_url": "https://xkiro.com/",
+    "evidence": "Page: \"Plans from $5/mo, or start free with 43 free models - no card needed\". Title: \"xKCode by xKiro\". No licence stated.",
+    "checked_at": "2026-12-22",
+    "status": "ok"
+  },
+  {
+    "url": "https://labs.google/fx/tools/flow",
+    "title": "Flow",
+    "description": "Google's AI creative studio for making and editing videos and images from text prompts and reference images, using its Gemini Omni, Veo and Nano Banana models.",
+    "description_reason": "Described the Flow JavaScript type checker; the link is Google Flow, an AI video and image tool.",
+    "use_cases": [
+      "AI video clips",
+      "AI image generation",
+      "storyboards and short films",
+      "editing video with prompts"
+    ],
+    "component_types": [],
+    "pricing": "freemium",
+    "pricing_note": "50 free credits a day with a Google account; Google AI plans add more",
+    "license": null,
+    "install": null,
+    "tags": [],
+    "source_url": "https://flow.google.com/",
+    "evidence": "Pricing section: \"Try Google Flow free of charge\", 50 daily credits; Google AI Plus $4.99 a month. The old link redirects to flow.google.com.",
+    "checked_at": "2026-12-22",
+    "status": "ok"
+  },
+  {
+    "url": "https://digen.ai/en/explore",
+    "title": "Digen AI",
+    "description": "An AI video generator that turns text or images into short videos, with lip-synced avatars, image generation, music, sound effects and video upscaling.",
+    "description_reason": "Outdated: described only digital twin videos; the site is now a general AI video and image generator.",
+    "use_cases": [
+      "AI video from text",
+      "turning an image into a video",
+      "talking avatars with lip sync",
+      "upscaling video"
+    ],
+    "component_types": [],
+    "pricing": "freemium",
+    "pricing_note": "Free to start; paid upgrades such as Ultra Max for unlimited use of some models",
+    "license": null,
+    "install": null,
+    "tags": [
+      "ai video",
+      "video generation",
+      "image to video",
+      "lip sync"
+    ],
+    "source_url": "https://digen.ai/en/explore",
+    "evidence": "Title \"Digen AI - Free AI Video Generator\"; page offers \"Upgrade to Ultra Max\". Exact plan prices could not be read (the pricing page returned not found).",
+    "checked_at": "2026-12-22",
+    "status": "ok"
+  },
+  {
+    "url": "https://www.meta.ai/",
+    "title": "Meta AI",
+    "description": null,
+    "description_reason": null,
+    "use_cases": [],
+    "component_types": [],
+    "pricing": "unknown",
+    "pricing_note": null,
+    "license": null,
+    "install": null,
+    "tags": [],
+    "source_url": "https://www.meta.ai/",
+    "evidence": "meta.ai returned 403 and ai.meta.com returned 400, so nothing could be confirmed. The \"powered by Llama 3\" line in the current text was not checked.",
+    "checked_at": "2026-12-22",
+    "status": "unreachable"
+  },
+  {
+    "url": "https://chat.deepseek.com/",
+    "title": "DeepSeek",
+    "description": "DeepSeek's AI chat assistant, powered by its own models, for questions, writing, coding and reasoning. The same models are available through a paid API.",
+    "description_reason": "The text was cut off mid-sentence.",
+    "use_cases": [
+      "AI chat assistant",
+      "coding help",
+      "low-cost LLM API",
+      "reasoning over long tasks"
+    ],
+    "component_types": [],
+    "pricing": "freemium",
+    "pricing_note": "Chat is free; the API is billed per token",
+    "license": null,
+    "install": null,
+    "tags": [
+      "ai chat",
+      "llm",
+      "coding",
+      "api"
+    ],
+    "source_url": "https://www.deepseek.com/en",
+    "evidence": "deepseek.com page data: \"Chat with leading AI models for free\". API docs list prices per 1M tokens. The chat link itself returned an empty page to curl.",
+    "checked_at": "2026-12-22",
+    "status": "ok"
+  },
+  {
+    "url": "https://qwen.ai/home",
+    "title": "Qwen",
+    "description": null,
+    "description_reason": null,
+    "use_cases": [
+      "AI chat assistant",
+      "image and video generation",
+      "deep research reports",
+      "LLM API compatible with OpenAI format"
+    ],
+    "component_types": [],
+    "pricing": "freemium",
+    "pricing_note": "The chat assistant is free; the API is billed per token",
+    "license": null,
+    "install": null,
+    "tags": [
+      "ai chat",
+      "llm",
+      "api",
+      "image generation"
+    ],
+    "source_url": "https://qwen.ai/home",
+    "evidence": "Page: \"It's free to use, open to all\". Alibaba Cloud Model Studio lists per-token API prices. Licences differ by model, so none is recorded.",
+    "checked_at": "2026-12-22",
+    "status": "ok"
+  },
+  {
+    "url": "https://noiz.ai/",
+    "title": "Noiz Ai",
+    "description": "An AI voice tool for text to speech, voice cloning, voice design and multilingual dubbing, with control over emotion and an API for developers.",
+    "description_reason": "Described a podcast editing and distribution tool; the site is a text to speech and voice cloning tool.",
+    "use_cases": [
+      "text to speech",
+      "voice cloning",
+      "video dubbing into other languages",
+      "audiobook and podcast voices",
+      "voice API"
+    ],
+    "component_types": [],
+    "pricing": "freemium",
+    "pricing_note": "Free credits to start; plans from $8 a month",
+    "license": null,
+    "install": null,
+    "tags": [
+      "text to speech",
+      "voice cloning",
+      "ai",
+      "audio",
+      "dubbing"
+    ],
+    "source_url": "https://noiz.ai/pricing",
+    "evidence": "Pricing page: \"Free credits to start\"; Lite $8, Pro $19 a month. No licence stated.",
+    "checked_at": "2026-12-22",
+    "status": "ok"
+  },
+  {
+    "url": "https://notion.so",
+    "title": "Notion",
+    "description": "A workspace for notes, docs, wikis, projects and databases, for one person or a whole team.",
+    "description_reason": "Garbled: started with \"Add :\".",
+    "use_cases": [
+      "team docs and wikis",
+      "notes",
+      "project and task tracking",
+      "simple databases"
+    ],
+    "component_types": [],
+    "pricing": "freemium",
+    "pricing_note": "Free plan for individuals; Plus is $10 per seat a month",
+    "license": null,
+    "install": null,
+    "tags": [],
+    "source_url": "https://www.notion.com/pricing",
+    "evidence": "Pricing page: Free $0 per seat, Plus $10 per seat a month, plus Business and Enterprise. notion.so and notion.com are the same product.",
+    "checked_at": "2026-12-22",
+    "status": "ok"
+  },
+  {
+    "url": "https://foodpharmer.health/",
+    "title": "Food Pharmer",
+    "description": null,
+    "description_reason": null,
+    "use_cases": [
+      "choosing healthier packaged food",
+      "comparing food brands in India",
+      "checking food selection criteria"
+    ],
+    "component_types": [],
+    "pricing": "free",
+    "pricing_note": "Lists and criteria are open to read",
+    "license": null,
+    "install": null,
+    "tags": [
+      "food",
+      "health",
+      "nutrition",
+      "recommendations"
+    ],
+    "source_url": "https://foodpharmer.health/",
+    "evidence": "All categories and criteria were readable with no login or price; the Oil Board PDF is marked free.",
+    "checked_at": "2026-12-22",
+    "status": "ok"
+  },
+  {
+    "url": "https://www.bigrock.in/",
+    "title": "Big Rock",
+    "description": null,
+    "description_reason": null,
+    "use_cases": [],
+    "component_types": [],
+    "pricing": "unknown",
+    "pricing_note": null,
+    "license": null,
+    "install": null,
+    "tags": [],
+    "source_url": "https://www.bigrock.in/",
+    "evidence": "Every page tried answered with a bot check (403). Nothing could be confirmed.",
+    "checked_at": "2026-12-22",
+    "status": "unreachable"
+  },
+  {
+    "url": "https://ahrefs.com/keyword-generator/?country=us&input=inspect%20my%20pc%20online",
+    "title": "Free Keyword Check",
+    "description": null,
+    "description_reason": null,
+    "use_cases": [
+      "keyword research",
+      "SEO content ideas",
+      "checking search volume"
+    ],
+    "component_types": [],
+    "pricing": "free",
+    "pricing_note": "The keyword generator is free",
+    "license": null,
+    "install": null,
+    "tags": [
+      "seo",
+      "keywords",
+      "marketing",
+      "search"
+    ],
+    "source_url": "https://ahrefs.com/keyword-generator/?country=us",
+    "evidence": "Title \"Free Keyword Generator Tool\"; the page says it gives free keyword ideas for Google, Bing, YouTube and Amazon with search volume and difficulty.",
+    "checked_at": "2026-12-22",
+    "status": "ok"
+  },
+  {
+    "url": "https://instantdomainsearch.com/",
+    "title": "Instant Domain",
+    "description": null,
+    "description_reason": null,
+    "use_cases": [
+      "checking if a domain is free",
+      "domain name ideas",
+      "finding premium domains",
+      "bulk domain checks"
+    ],
+    "component_types": [],
+    "pricing": "freemium",
+    "pricing_note": "Search is free with no sign-up; you pay for any domain you register",
+    "license": null,
+    "install": null,
+    "tags": [
+      "domains",
+      "search",
+      "naming",
+      "tools"
+    ],
+    "source_url": "https://instantdomainsearch.com/",
+    "evidence": "Page: \"Free, no signup\"; bulk search with a free account; domains are bought through registrars.",
+    "checked_at": "2026-12-22",
+    "status": "ok"
+  },
+  {
+    "url": "https://kiro.dev/",
+    "title": "Kiro",
+    "description": null,
+    "description_reason": null,
+    "use_cases": [
+      "spec-driven AI coding",
+      "long-running coding agents",
+      "AI code review",
+      "coding agent in the terminal"
+    ],
+    "component_types": [],
+    "pricing": "freemium",
+    "pricing_note": "Free plan with 50 credits a month; Pro is $20 a month",
+    "license": null,
+    "install": "curl -fsSL https://cli.kiro.dev/install | bash",
+    "tags": [
+      "ai coding",
+      "ide",
+      "cli",
+      "agents"
+    ],
+    "source_url": "https://kiro.dev/pricing/",
+    "evidence": "Pricing page: Kiro Free $0 with 50 credits, Pro $20, Pro+ $40, Pro Max $100, Power $200 a month.",
+    "checked_at": "2026-12-22",
+    "status": "ok"
+  },
+  {
+    "url": "https://opencode.ai/",
+    "title": "OPENCODE",
+    "description": "An open-source AI coding agent for the terminal, desktop and web. Start with its free models or connect any of more than 200 model providers.",
+    "description_reason": "Said it is for getting LLMs for free and paid; it is a coding agent.",
+    "use_cases": [
+      "AI coding agent in the terminal",
+      "using many model providers in one tool",
+      "open-source alternative for AI coding"
+    ],
+    "component_types": [],
+    "pricing": "freemium",
+    "pricing_note": "Open source with some free models; other models and the OpenCode Go plan are paid",
+    "license": "MIT",
+    "install": "curl -fsSL https://opencode.ai/v2/install | bash",
+    "tags": [
+      "ai coding",
+      "cli",
+      "open source",
+      "agents"
+    ],
+    "source_url": "https://opencode.ai/docs/",
+    "evidence": "Home page: \"The open source coding agent\", \"Start with free models\", OpenCode Go subscription. GitHub API: MIT.",
+    "checked_at": "2026-12-22",
+    "status": "ok"
+  },
+  {
+    "url": "https://www.docker.com",
+    "title": "Docker",
+    "description": "A platform for building, sharing and running apps in containers, so they work the same on every machine. It also offers sandboxes for running AI agents safely.",
+    "description_reason": "Broken characters in the text (a dash saved in the wrong encoding).",
+    "use_cases": [
+      "packaging an app in a container",
+      "same setup on every machine",
+      "running databases locally",
+      "sandboxes for AI agents"
+    ],
+    "component_types": [],
+    "pricing": "freemium",
+    "pricing_note": "Free for personal use; team plans are paid",
+    "license": null,
+    "install": null,
+    "tags": [],
+    "source_url": "https://www.docker.com/pricing/",
+    "evidence": "Pricing page: \"Docker licensing is always free for personal use\", with a paid Teams plan.",
+    "checked_at": "2026-12-22",
+    "status": "ok"
+  },
+  {
+    "url": "https://www.site24x7.com",
+    "title": "Site24x7",
+    "description": null,
+    "description_reason": null,
+    "use_cases": [
+      "website uptime monitoring",
+      "server monitoring",
+      "application performance monitoring",
+      "real user monitoring"
+    ],
+    "component_types": [],
+    "pricing": "freemium",
+    "pricing_note": "Free plan checks uptime for up to 50 resources; paid plans from $9 a month",
+    "license": null,
+    "install": null,
+    "tags": [],
+    "source_url": "https://www.site24x7.com/site24x7-pricing.html",
+    "evidence": "Pricing page: \"free forever plan: Monitor the uptime of up to 50 resources\"; plans from $9 a month paid yearly.",
+    "checked_at": "2026-12-22",
+    "status": "ok"
+  },
+  {
+    "url": "https://www.emailjs.com/",
+    "title": "EmailJS",
+    "description": null,
+    "description_reason": null,
+    "use_cases": [
+      "contact form without a server",
+      "sending email from a static site",
+      "email templates from frontend code"
+    ],
+    "component_types": [],
+    "pricing": "freemium",
+    "pricing_note": "200 requests a month free; paid plans from $9 a month",
+    "license": null,
+    "install": "npm install --save @emailjs/browser",
+    "tags": [],
+    "source_url": "https://www.emailjs.com/pricing/",
+    "evidence": "Pricing page: Free $0 with 200 monthly requests and 2 templates; Personal $9, Professional $15, Business $40.",
+    "checked_at": "2026-12-22",
+    "status": "ok"
+  },
+  {
+    "url": "https://arcjet.com/",
+    "title": "Arcjet",
+    "description": "A security platform for apps and AI agents. It adds bot protection, rate limiting, prompt injection detection and sensitive data checks through SDKs for JavaScript, Python and Go.",
+    "description_reason": "Described a collaboration and deployment platform; it is a security tool.",
+    "use_cases": [
+      "bot protection",
+      "rate limiting",
+      "prompt injection detection",
+      "protecting sign-up forms",
+      "controlling AI agent actions"
+    ],
+    "component_types": [],
+    "pricing": "freemium",
+    "pricing_note": "Free plan limited to 10,000 requests a month after the trial; Individual is $25 a month",
+    "license": "Apache-2.0 (JavaScript SDK)",
+    "install": null,
+    "tags": [
+      "security",
+      "bot protection",
+      "rate limiting",
+      "ai agents"
+    ],
+    "source_url": "https://arcjet.com/pricing",
+    "evidence": "Pricing FAQ: account continues on a free plan limited to 10,000 requests a month; Individual $25, Startup $299. GitHub API: arcjet-js is Apache-2.0.",
+    "checked_at": "2026-12-22",
+    "status": "ok"
+  },
+  {
+    "url": "https://www.coderabbit.ai",
+    "title": "CodeRabbit",
+    "description": "An AI code review tool that comments on pull requests, explains changes, suggests fixes and flags security issues. It also works in the IDE and the command line.",
+    "description_reason": "Described a code formatter; it is an AI code review tool.",
+    "use_cases": [
+      "AI pull request review",
+      "reviewing local changes in the CLI",
+      "finding bugs before merge",
+      "security review of code"
+    ],
+    "component_types": [],
+    "pricing": "freemium",
+    "pricing_note": "Free for public repositories; private reviews are paid per review after a 14-day trial",
+    "license": null,
+    "install": null,
+    "tags": [],
+    "tags_replace": [
+      "coding standards",
+      "code review",
+      "pull requests",
+      "security"
+    ],
+    "tags_reason": "It reviews pull requests; the pages read show no code formatter or readability feature.",
+    "source_url": "https://www.coderabbit.ai/pricing",
+    "evidence": "Pricing page: Essentials 1 Carrot ($1) per review, Advanced 3 Carrots; free reviews for public repositories and limited free CLI reviews.",
+    "checked_at": "2026-12-22",
+    "status": "ok"
+  },
+  {
+    "url": "https://labs.google/fx/tools/whisk",
+    "title": "Whisk",
+    "description": "A Google Labs experiment for making images by using other images as the prompt for the subject, scene and style. The link now opens Google Flow.",
+    "description_reason": "Described a web debugging and profiling tool; Whisk was an AI image tool.",
+    "use_cases": [
+      "making images from other images",
+      "remixing a subject, scene and style"
+    ],
+    "component_types": [],
+    "pricing": "unknown",
+    "pricing_note": "The link now opens Google Flow, which has a free tier",
+    "license": null,
+    "install": null,
+    "tags": [
+      "ai",
+      "image generation",
+      "google labs",
+      "creative"
+    ],
+    "source_url": "https://blog.google/technology/google-labs/whisk/",
+    "evidence": "The link redirects to flow.google.com/?from=whisk. The Google blog describes Whisk as prompting with images. No price for Whisk itself was shown.",
+    "checked_at": "2026-12-22",
+    "status": "ok"
+  },
+  {
+    "url": "https://ezgif.com/video-to-jpg",
+    "title": "Ezgif",
+    "description": null,
+    "description_reason": null,
+    "use_cases": [
+      "extracting frames from a video",
+      "making a GIF from a video",
+      "resizing and optimising GIFs"
+    ],
+    "component_types": [],
+    "pricing": "free",
+    "pricing_note": "Free online tools",
+    "license": null,
+    "install": null,
+    "tags": [
+      "video",
+      "gif",
+      "converter",
+      "images"
+    ],
+    "source_url": "https://ezgif.com/about",
+    "evidence": "Pages: \"Free online web tool allows you to convert video to an image sequence\"; about page: \"independent, free online media toolkit\".",
+    "checked_at": "2026-12-22",
+    "status": "ok"
+  },
+  {
+    "url": "https://labs.google.com/pomelli/",
+    "title": "Pomelli",
+    "description": "A Google Labs AI tool for small businesses. It reads your website to learn your brand, then suggests campaigns and makes on-brand social posts and marketing images.",
+    "description_reason": "Described a task and project manager; it is an AI marketing tool.",
+    "use_cases": [
+      "on-brand social media posts",
+      "marketing campaign ideas",
+      "marketing images for a small business"
+    ],
+    "component_types": [],
+    "pricing": "unknown",
+    "pricing_note": null,
+    "license": null,
+    "install": null,
+    "tags": [
+      "marketing",
+      "ai",
+      "social media",
+      "branding",
+      "google labs"
+    ],
+    "source_url": "https://blog.google/technology/google-labs/pomelli/",
+    "evidence": "Google blog: AI marketing tool in public beta in the US, Canada, Australia and New Zealand. Neither page states a price.",
+    "checked_at": "2026-12-22",
+    "status": "ok"
+  },
+  {
+    "url": "https://n8n.io/",
+    "title": "n8n.io",
+    "description": null,
+    "description_reason": null,
+    "use_cases": [
+      "connecting apps and services",
+      "automating repeated tasks",
+      "building AI agent workflows",
+      "self-hosted automation"
+    ],
+    "component_types": [],
+    "pricing": "freemium",
+    "pricing_note": "Community Edition is free to self-host; n8n Cloud starts at 20 euros a month",
+    "license": "Sustainable Use License",
+    "install": "npx n8n",
+    "tags": [],
+    "source_url": "https://n8n.io/pricing/",
+    "evidence": "Pricing page: Starter 20 euros a month billed yearly, plus a self-hosted Community Edition on GitHub. The repo licence file is the Sustainable Use License, with a separate enterprise licence for some files.",
+    "checked_at": "2026-12-22",
+    "status": "ok"
+  },
+  {
+    "url": "https://academy.baddecisions.studio/courses/the-ultimate-unreal-engine-course1/lectures/61397351",
+    "title": "Bad Decision Stuidio",
+    "description": "A paid Unreal Engine course from Bad Decisions Studio for beginners and professionals. It covers scenes, characters and environments, and how to make cinematic shots.",
+    "description_reason": "Described blueprints, C++ and game building; the course page is about cinematic scenes. The saved link is dead.",
+    "use_cases": [
+      "learning Unreal Engine",
+      "making cinematic shots",
+      "building a 3D portfolio"
+    ],
+    "component_types": [],
+    "pricing": "paid",
+    "pricing_note": "One-time payment; $597 was shown on the course page",
+    "license": null,
+    "install": null,
+    "tags": [
+      "unreal engine",
+      "course",
+      "3d",
+      "cinematics"
+    ],
+    "source_url": "https://learn.baddecisions.studio",
+    "evidence": "The course page shows $897 and $597 for full access. The saved lecture link returned 404; the course page is now learn.baddecisions.studio.",
+    "checked_at": "2026-12-22",
+    "status": "ok"
+  },
+  {
+    "url": "https://gameloot.in/",
+    "title": "Gameloot",
+    "description": "An online shop in India for buying and selling new and used game consoles, video games, PC parts and accessories, with console repairs.",
+    "description_reason": "Described an in-app purchase tool for developers; it is a gaming shop.",
+    "use_cases": [
+      "buying used consoles and games",
+      "selling old games",
+      "console repairs",
+      "gaming PC parts"
+    ],
+    "component_types": [],
+    "pricing": "paid",
+    "pricing_note": "Online shop; items are priced individually",
+    "license": null,
+    "install": null,
+    "tags": [
+      "gaming",
+      "shop",
+      "consoles",
+      "india"
+    ],
+    "source_url": "https://gameloot.in/",
+    "evidence": "Title: \"Consoles, Video Games, PC, Electronics - Buy or Sell Online in India\". Not a developer tool.",
+    "checked_at": "2026-12-22",
+    "status": "ok"
+  },
+  {
+    "url": "https://gamerplanet.in/",
+    "title": "GamerPlanet",
+    "description": "An online shop in India where you can rent or buy PS5, PS4 and PC games, or pay for a subscription.",
+    "description_reason": "Described a game development tool; it is a game rental shop.",
+    "use_cases": [
+      "renting PlayStation games",
+      "buying PC games",
+      "game subscriptions"
+    ],
+    "component_types": [],
+    "pricing": "paid",
+    "pricing_note": "Online shop; games and subscriptions are priced individually",
+    "license": null,
+    "install": null,
+    "tags": [
+      "gaming",
+      "shop",
+      "game rental",
+      "india"
+    ],
+    "source_url": "https://gamerplanet.in/",
+    "evidence": "Summary: \"Get PS5, PS4 and PC games on rent, lifetime or subscription\". Items show rupee prices. Not a developer tool.",
+    "checked_at": "2026-12-22",
+    "status": "ok"
+  },
+  {
+    "url": "https://polyhaven.com/",
+    "title": "Poly Haven",
+    "description": null,
+    "description_reason": null,
+    "use_cases": [
+      "3D scene textures",
+      "HDRI lighting",
+      "3D models for games",
+      "architecture renders"
+    ],
+    "component_types": [],
+    "pricing": "free",
+    "pricing_note": "All assets are free, including for commercial use",
+    "license": "CC0",
+    "install": null,
+    "tags": [
+      "3d",
+      "textures",
+      "hdri",
+      "models",
+      "free assets"
+    ],
+    "source_url": "https://polyhaven.com/license",
+    "evidence": "Licence page: assets are all CC0 and can be used for any purpose, including commercial work.",
+    "checked_at": "2026-12-22",
+    "status": "ok"
+  },
+  {
+    "url": "https://scooboo.in/collections/arpits-brand-page",
+    "title": "Scooboo",
+    "description": "An online shop in India for stationery, art supplies, craft materials and desk tools.",
+    "description_reason": "Description was empty.",
+    "use_cases": [
+      "buying stationery",
+      "art and craft supplies",
+      "desk tools"
+    ],
+    "component_types": [],
+    "pricing": "paid",
+    "pricing_note": "Online shop; items are priced individually",
+    "license": null,
+    "install": null,
+    "tags": [],
+    "source_url": "https://scooboo.in/",
+    "evidence": "The shop home page loaded; the saved collection link was rate limited (429) on three tries, so what is in it was not checked.",
+    "checked_at": "2026-12-22",
+    "status": "ok"
+  },
+  {
+    "url": "https://actorcore.reallusion.com",
+    "title": "ActorCore",
+    "description": "An asset store with motion capture animations, rigged 3D characters and props for games, film and architecture. They work with Unreal, Unity, Blender, Omniverse and iClone.",
+    "description_reason": "Described an animation control system; it is a 3D animation and character asset store.",
+    "use_cases": [
+      "3D character animations",
+      "motion capture clips",
+      "rigged 3D characters",
+      "characters for Unreal, Unity or Blender"
+    ],
+    "component_types": [],
+    "pricing": "freemium",
+    "pricing_note": "Free starter pack and monthly free content on sign-up; other assets are paid",
+    "license": "Reallusion Content License",
+    "install": null,
+    "tags": [],
+    "source_url": "https://actorcore.reallusion.com/",
+    "evidence": "Home page: 3 actors and 32 motions free on sign-up; motion plan from $29 a month. Licence page: royalty-free, perpetual content licence.",
+    "checked_at": "2026-12-22",
+    "status": "ok"
+  },
+  {
+    "url": "https://www.perplexity.ai",
+    "title": "Perplexity",
+    "description": null,
+    "description_reason": null,
+    "use_cases": [
+      "answers with sources",
+      "web research",
+      "comparing products",
+      "deep research reports"
+    ],
+    "component_types": [],
+    "pricing": "freemium",
+    "pricing_note": "Free plan; Pro is $17 a month billed yearly",
+    "license": null,
+    "install": null,
+    "tags": [],
+    "source_url": "https://www.perplexity.ai/pro",
+    "evidence": "Plans page: \"sign up for free\"; Pro $17 and Max $167 a month when billed yearly.",
+    "checked_at": "2026-12-22",
+    "status": "ok"
+  },
+  {
+    "url": "https://www.notion.com/",
+    "title": "Notion",
+    "description": "A workspace for notes, docs, wikis, projects and databases, for one person or a whole team.",
+    "description_reason": "Description was empty.",
+    "use_cases": [
+      "team docs and wikis",
+      "notes",
+      "project and task tracking",
+      "simple databases"
+    ],
+    "component_types": [],
+    "pricing": "freemium",
+    "pricing_note": "Free plan for individuals; Plus is $10 per seat a month",
+    "license": null,
+    "install": null,
+    "tags": [
+      "docs",
+      "notes",
+      "productivity",
+      "project management"
+    ],
+    "source_url": "https://www.notion.com/pricing",
+    "evidence": "Pricing page: Free $0 per seat, Plus $10 per seat a month, plus Business and Enterprise. Same product as the notion.so row.",
+    "checked_at": "2026-12-22",
+    "status": "ok"
+  },
+  {
+    "url": "https://mesonbuild.com/",
+    "title": "Meson Build System",
+    "description": null,
+    "description_reason": null,
+    "use_cases": [
+      "building C and C++ projects",
+      "cross-compiling",
+      "replacing slow build scripts"
+    ],
+    "component_types": [],
+    "pricing": "free",
+    "pricing_note": "Open source",
+    "license": "Apache-2.0",
+    "install": "pip3 install --user meson",
+    "tags": [],
+    "source_url": "https://mesonbuild.com/",
+    "evidence": "Site: \"Meson is an open source build system\". GitHub API: Apache-2.0.",
+    "checked_at": "2026-12-22",
+    "status": "ok"
+  },
+  {
+    "url": "https://metahuman.unrealengine.com/mhc",
+    "title": "MetaHuman Browser",
+    "description": null,
+    "description_reason": null,
+    "use_cases": [
+      "realistic 3D characters",
+      "digital humans for games",
+      "facial animation"
+    ],
+    "component_types": [],
+    "pricing": "freemium",
+    "pricing_note": "Free if you make under $1 million a year; Unreal Engine terms apply above that",
+    "license": "Unreal Engine licence",
+    "install": null,
+    "tags": [],
+    "source_url": "https://www.metahuman.com/license",
+    "evidence": "Licence page: included in the Unreal Engine licence, free under $1 million USD in revenue. The saved link sends you to an Epic Games sign-in, so the browser itself was not checked.",
+    "checked_at": "2026-12-22",
+    "status": "ok"
+  },
+  {
+    "url": "https://bolt.new/",
+    "title": "Bolt",
+    "description": "An AI builder that makes websites, apps and prototypes from a chat, then hosts them. You can also start from a Figma design or a GitHub repo.",
+    "description_reason": "Described a serverless functions CLI; it is an AI app and website builder.",
+    "use_cases": [
+      "building an app from a prompt",
+      "website from a chat",
+      "quick prototypes",
+      "turning a Figma design into an app"
+    ],
+    "component_types": [],
+    "pricing": "freemium",
+    "pricing_note": "Free plan with daily limits; Pro is $25 a month",
+    "license": null,
+    "install": null,
+    "tags": [],
+    "tags_replace": [
+      "open source",
+      "ai app builder",
+      "website builder",
+      "prototyping"
+    ],
+    "tags_reason": "It is an AI app builder used in the browser, not a command line tool. \"open source\" stays because the stackblitz/bolt.new repo is MIT.",
+    "source_url": "https://bolt.new/pricing",
+    "evidence": "Pricing page: Free $0, \"Free forever, no card required\"; Pro $25; Teams $30 per seat. The hosted product states no licence.",
+    "checked_at": "2026-12-22",
+    "status": "ok"
+  },
+  {
+    "url": "https://readdy.ai/",
+    "title": "Readdy AI Platform",
+    "description": "An AI website builder. Describe the site you want and it builds and hosts it, then helps with bookings, payments, SEO and social posts.",
+    "description_reason": "Described a platform for deploying machine learning apps; it is an AI website builder.",
+    "use_cases": [
+      "building a website from a description",
+      "landing page for a small business",
+      "booking pages",
+      "SEO and social posts"
+    ],
+    "component_types": [],
+    "pricing": "freemium",
+    "pricing_note": "Free plan with 250 credits a month; paid plans from $15 a month billed yearly",
+    "license": null,
+    "install": null,
+    "tags": [],
+    "tags_replace": [
+      "AI",
+      "Deployment",
+      "website builder",
+      "seo",
+      "small business"
+    ],
+    "tags_reason": "It is an AI website builder; the pages read offer no machine learning platform and no API product.",
+    "source_url": "https://readdy.ai/pricing",
+    "evidence": "Pricing page: Free $0 with 250 credits a month; Starter $25 monthly or $15 with yearly billing.",
+    "checked_at": "2026-12-22",
+    "status": "ok"
+  },
+  {
+    "url": "https://www3.nhk.or.jp/nhkworld/en/learnjapanese/",
+    "title": "NKH Japanese",
+    "description": null,
+    "description_reason": null,
+    "use_cases": [
+      "learning Japanese",
+      "beginner Japanese lessons",
+      "travel phrases",
+      "teaching materials for Japanese"
+    ],
+    "component_types": [],
+    "pricing": "free",
+    "pricing_note": "Free lessons; audio and PDF downloads are for personal use",
+    "license": null,
+    "install": null,
+    "tags": [],
+    "source_url": "https://www3.nhk.or.jp/nhkworld/lesson/en/",
+    "evidence": "Easy Japanese page: MP3 and PDF files \"can be downloaded free of charge (for personal use only)\".",
+    "checked_at": "2026-12-22",
+    "status": "ok"
+  },
+  {
+    "url": "https://python.langchain.com/",
+    "title": "LangChain",
+    "description": null,
+    "description_reason": null,
+    "use_cases": [
+      "building AI agents in Python",
+      "connecting LLMs to tools",
+      "adding middleware to agents"
+    ],
+    "component_types": [],
+    "pricing": "free",
+    "pricing_note": "The framework is free and open source; LangSmith is a separate product with paid plans",
+    "license": "MIT",
+    "install": "pip install -qU langchain \"langchain[openai]\"",
+    "tags": [],
+    "source_url": "https://docs.langchain.com/oss/python/langchain/overview",
+    "evidence": "GitHub API: MIT. LangChain pricing page covers LangSmith (Developer $0, Plus $39 per seat). The old link redirects to docs.langchain.com.",
+    "checked_at": "2026-12-22",
+    "status": "ok"
+  },
+  {
+    "url": "https://huggingface.co/",
+    "title": "Hugging Face",
+    "description": null,
+    "description_reason": null,
+    "use_cases": [
+      "finding open AI models",
+      "sharing datasets",
+      "hosting AI demos",
+      "running model inference"
+    ],
+    "component_types": [],
+    "pricing": "freemium",
+    "pricing_note": "Free accounts with public hosting; PRO is $9 a month",
+    "license": null,
+    "install": null,
+    "tags": [],
+    "source_url": "https://huggingface.co/pricing",
+    "evidence": "Pricing page: PRO $9, Team $20 per user. Docs: free storage for public repositories. Licences differ by model, so none is recorded.",
+    "checked_at": "2026-12-22",
+    "status": "ok"
+  },
+  {
+    "url": "https://aistudio.google.com/",
+    "title": "Google AI Studio",
+    "description": null,
+    "description_reason": null,
+    "use_cases": [
+      "testing Gemini prompts",
+      "getting a Gemini API key",
+      "building an AI app from a prompt",
+      "trying image and video models"
+    ],
+    "component_types": [],
+    "pricing": "freemium",
+    "pricing_note": "Free tier for some models; higher use is paid per token",
+    "license": null,
+    "install": null,
+    "tags": [],
+    "source_url": "https://ai.google.dev/gemini-api/docs/pricing",
+    "evidence": "Pricing docs: \"Start building free of charge\"; some models are not on the free tier.",
+    "checked_at": "2026-12-22",
+    "status": "ok"
+  },
+  {
+    "url": "https://gamma.app/",
+    "title": "Gamma",
+    "description": "An AI tool for making presentations, websites and documents from a prompt, with no design or coding skills needed.",
+    "description_reason": "Called it a docs app; it is an AI presentation and website maker.",
+    "use_cases": [
+      "making presentations with AI",
+      "pitch decks",
+      "simple web pages",
+      "documents from a prompt"
+    ],
+    "component_types": [],
+    "pricing": "freemium",
+    "pricing_note": "Free plan with 400 starting credits that do not refresh; paid plans refill monthly",
+    "license": null,
+    "install": null,
+    "tags": [],
+    "tags_replace": [
+      "docs app",
+      "presentations",
+      "ai",
+      "websites"
+    ],
+    "tags_reason": "It makes presentations, documents and web pages; the help centre shows no knowledge base or technical writing tool.",
+    "source_url": "https://help.gamma.app/en/articles/7834324-how-do-credits-work-in-gamma",
+    "evidence": "Help centre: Free plan has 400 credits that do not refresh. gamma.app itself answered with a bot check (403), so paid prices were not read.",
+    "checked_at": "2026-12-22",
+    "status": "ok"
+  },
+  {
+    "url": "https://vpinsider.gumroad.com/l/uefs",
+    "title": "Unreal Engine Film School (Course)",
+    "description": null,
+    "description_reason": null,
+    "use_cases": [
+      "learning cinematic lighting",
+      "camera and lens basics in Unreal",
+      "making short films in Unreal Engine 5"
+    ],
+    "component_types": [],
+    "pricing": "paid",
+    "pricing_note": "One-time purchase on Gumroad",
+    "license": null,
+    "install": null,
+    "tags": [],
+    "source_url": "https://vpinsider.gumroad.com/l/uefs",
+    "evidence": "Gumroad page shows a one-time price (18,451.70 rupees for a visitor in India). It says it is not a beginner course and was made on Windows.",
+    "checked_at": "2026-12-22",
+    "status": "ok"
+  },
+  {
+    "url": "https://www.burocratik.com/",
+    "title": "Burocratik",
+    "description": "The website of Büro (Bürocratik), a branding and digital design studio. It is useful as design inspiration and for its case studies.",
+    "description_reason": "Described a workflow automation tool; it is a design studio website.",
+    "use_cases": [
+      "design inspiration",
+      "finding a branding agency",
+      "award-winning website examples"
+    ],
+    "component_types": [],
+    "pricing": "unknown",
+    "pricing_note": null,
+    "license": null,
+    "install": null,
+    "tags": [],
+    "tags_replace": [
+      "design studio",
+      "branding",
+      "inspiration"
+    ],
+    "tags_reason": "It is a branding and digital design studio, not a developer tool.",
+    "source_url": "https://burocratik.com/",
+    "evidence": "Studio website with case studies; no prices shown. Not a tool.",
+    "checked_at": "2026-12-22",
+    "status": "ok"
+  },
+  {
+    "url": "https://bolt.domains/?feature=hackathon_2025",
+    "title": "Bolt Domain",
+    "description": null,
+    "description_reason": null,
+    "use_cases": [
+      "free custom domain for a Bolt project",
+      "sharing a hackathon project"
+    ],
+    "component_types": [],
+    "pricing": "paid",
+    "pricing_note": "Needs the paid Bolt Pro plan; the domain is then free for one year, with a small yearly fee after that",
+    "license": null,
+    "install": null,
+    "tags": [],
+    "tags_replace": [
+      "domain registration",
+      "free domain",
+      "bolt",
+      "hackathon",
+      "website tools",
+      "pro plan",
+      "custom domain"
+    ],
+    "tags_reason": "The page offers a custom domain only; it tells you to host the app on Netlify.",
+    "source_url": "https://bolt.domains/?feature=hackathon_2025",
+    "evidence": "Page: free custom domain for one project for registered Bolt Hackathon participants who are on Bolt Pro; annual fee after one year.",
+    "checked_at": "2026-12-22",
+    "status": "ok"
+  },
+  {
+    "url": "https://www.postman.com/",
+    "title": "Postman",
+    "description": "A platform for designing, testing, documenting and monitoring APIs, with mock servers and shared workspaces for teams.",
+    "description_reason": "Said it is for Node.js based APIs; it works with any API.",
+    "use_cases": [
+      "testing REST APIs",
+      "writing API docs",
+      "mock servers",
+      "sharing API collections with a team"
+    ],
+    "component_types": [],
+    "pricing": "freemium",
+    "pricing_note": "Free plan for individuals; Solo is $9 a month and Team $19 per user, billed yearly",
+    "license": null,
+    "install": null,
+    "tags": [],
+    "tags_replace": [
+      "API",
+      "Testing",
+      "REST",
+      "HTTP",
+      "api documentation",
+      "mock servers"
+    ],
+    "tags_reason": "It works with any API; the site does not tie it to Node.js.",
+    "source_url": "https://www.postman.com/pricing/",
+    "evidence": "Pricing page: Free $0, Solo $9, Team $19 per user a month billed yearly.",
+    "checked_at": "2026-12-22",
+    "status": "ok"
+  },
+  {
+    "url": "https://lingo.dev/en/app",
+    "title": "Lingo",
+    "description": null,
+    "description_reason": null,
+    "use_cases": [
+      "translating an app",
+      "translation in CI",
+      "checking translation quality",
+      "glossary and brand voice for translations"
+    ],
+    "component_types": [],
+    "pricing": "paid",
+    "pricing_note": "Sandbox has no monthly fee but translation use is billed; Production is $99 a month plus usage",
+    "license": "Apache-2.0 (open-source tools)",
+    "install": null,
+    "tags": [],
+    "source_url": "https://lingo.dev/en/pricing",
+    "evidence": "Pricing page: Sandbox $0 + usage, Production $99/mo + usage; \"Included means access to a feature, not free execution\". GitHub API: tools repo is Apache-2.0. The saved link opens a sign-in page.",
+    "checked_at": "2026-12-22",
+    "status": "ok"
+  },
+  {
+    "url": "https://platform.dappier.com/",
+    "title": "Dappier",
+    "description": null,
+    "description_reason": null,
+    "use_cases": [
+      "AI answers on a publisher site",
+      "earning from content with AI ads",
+      "real-time data for AI agents"
+    ],
+    "component_types": [],
+    "pricing": "freemium",
+    "pricing_note": "Free plan with 1,000 queries a month; Starter is $19 a month",
+    "license": null,
+    "install": null,
+    "tags": [],
+    "source_url": "https://dappier.com/pricing",
+    "evidence": "Pricing page: Free to Try $0 with 1,000 queries a month; Starter $19; Professional $99. The saved platform link answered with a bot check (403); the main site and docs were readable.",
+    "checked_at": "2026-12-22",
+    "status": "ok"
+  },
+  {
+    "url": "https://dev.to/",
+    "title": "Dev",
+    "description": null,
+    "description_reason": null,
+    "use_cases": [
+      "reading developer articles",
+      "publishing a tech blog",
+      "coding challenges",
+      "asking the developer community"
+    ],
+    "component_types": [],
+    "pricing": "free",
+    "pricing_note": "Free to read and join",
+    "license": "AGPL-3.0 (Forem, the software behind it)",
+    "install": null,
+    "tags": [],
+    "source_url": "https://dev.to/about",
+    "evidence": "Articles and sign-up are open and no price is shown; DEV++ is only given as a prize. Built on Forem, which is AGPL-3.0 on GitHub.",
+    "checked_at": "2026-12-22",
+    "status": "ok"
+  },
+  {
+    "url": "https://platform.tavus.io/",
+    "title": "Tavus",
+    "description": "A platform for building real-time AI video agents that can see, hear and talk with people face to face, through an API or a no-code builder.",
+    "description_reason": "Broken characters, and outdated: it is now mainly live AI video agents, not mass personalised videos.",
+    "use_cases": [
+      "live video AI agents",
+      "AI avatars in an app",
+      "AI interview or sales agents",
+      "generated avatar videos"
+    ],
+    "component_types": [],
+    "pricing": "freemium",
+    "pricing_note": "Free plan with 25 minutes of live video; Starter is $59 a month plus usage",
+    "license": null,
+    "install": null,
+    "tags": [],
+    "tags_replace": [
+      "AI",
+      "Video",
+      "Fullstack",
+      "AI Video Generation",
+      "Voice Cloning",
+      "Facial Replication",
+      "Lip-Syncing",
+      "Machine Learning",
+      "Video Automation",
+      "Software as a Service (SaaS)",
+      "conversational video",
+      "ai avatars",
+      "video agents"
+    ],
+    "tags_reason": "It now offers live AI video agents and avatar videos; the pages read show no mass personalised marketing video.",
+    "source_url": "https://www.tavus.io/pricing",
+    "evidence": "Pricing page (developer plans): Basic free with 25 minutes of conversational video; Starter $59; Growth $397. The saved platform link answered with a bot check (403).",
+    "checked_at": "2026-12-22",
+    "status": "ok"
+  }
+]

@@ -1,11 +1,12 @@
 import { PageHero } from '@/components/PageHero';
 import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { AppLayout, useAppData } from '@/components/AppLayout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Check, Copy, Download, ExternalLink, Loader2, Plus, Search } from 'lucide-react';
+import { Check, Copy, ExternalLink, Loader2, Plug, Plus, Search } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 
@@ -57,41 +58,21 @@ function CopyButton({ text, label }: { text: string; label?: string }) {
   );
 }
 
-function ClaudeSetup() {
-  const origin = window.location.origin;
-  const skillUrl = `${origin}/skill.md`;
-  const installSkill = `mkdir -p ~/.claude/skills/design-library && curl -fsSL ${skillUrl} -o ~/.claude/skills/design-library/SKILL.md`;
-  const addMcp = `claude mcp add design-library -e DESIGN_LIBRARY_URL=${origin}/library/index.json -- node <path-to-dev-tool>/mcp/server.mjs`;
-
-  const rows = [
-    { title: '1. Add the skill', desc: 'Tells Claude to pick a real library, ask you to choose, and read its docs before writing UI.', cmd: installSkill },
-    { title: '2. Connect the MCP server', desc: 'Lets Claude read each site\'s llms.txt, search registries and pull component code live. Replace the path with this repo\'s location.', cmd: addMcp },
-  ];
-
+/** Setup steps live on /connect; this only points there. */
+function ConnectPointer() {
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>Use it with Claude</CardTitle>
-        <CardDescription>
-          The skill is served at <code className="break-all text-xs">{skillUrl}</code> and the catalog at{' '}
-          <code className="break-all text-xs">{origin}/library/index.json</code>.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        {rows.map((r) => (
-          <div key={r.title} className="space-y-1.5">
-            <div className="text-sm font-medium">{r.title}</div>
-            <p className="text-xs text-muted-foreground">{r.desc}</p>
-            <div className="flex items-start gap-2">
-              <code className="flex-1 overflow-x-auto whitespace-pre rounded-md bg-muted px-3 py-2 text-xs">{r.cmd}</code>
-              <CopyButton text={r.cmd} />
-            </div>
-          </div>
-        ))}
-        <Button asChild size="sm" variant="outline">
-          <a href="/skill.md" download="SKILL.md">
-            <Download className="h-3.5 w-3.5 mr-1.5" /> Download SKILL.md
-          </a>
+      <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+        <div className="min-w-0">
+          <h2 className="text-lg font-semibold">Use this library with Claude and Codex</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Connect your agent once and it asks this catalog first, then the web. No login needed.
+          </p>
+        </div>
+        <Button asChild className="shrink-0">
+          <Link to="/connect">
+            <Plug className="mr-1.5 h-4 w-4" aria-hidden="true" /> Connect your agent
+          </Link>
         </Button>
       </CardContent>
     </Card>
@@ -152,9 +133,9 @@ function Library() {
 
   return (
     <div className="container mx-auto max-w-6xl space-y-6 px-4 py-6">
-      <PageHero title="Design" accent="Library" back="/" subtitle="Real UI and component sources Claude can choose from, so pages are built from shipped components instead of generic markup." />
+      <PageHero title="Design" accent="Library" back="/" subtitle="Real UI and component sources your agent can choose from, so pages are built from shipped components instead of generic markup." />
 
-      <ClaudeSetup />
+      <ConnectPointer />
 
       <div className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
