@@ -19,6 +19,7 @@ import {
   X,
   type LucideIcon,
   ListChecks,
+  Plus,
 } from 'lucide-react';
 import { AppLayout } from '@/components/AppLayout';
 import { AGENT_LABEL, AgentCycle, AgentMark, type Agent } from '@/components/skills/AgentMarks';
@@ -31,7 +32,18 @@ import {
   type SkillCategory,
 } from '@/data/aiSkills';
 import { cn } from '@/lib/utils';
-import { useCustomSkills, useSkillsSh, type SkillsShSkill } from '@/services/aiSkillsService';
+import { toAiSkill, useCustomSkills, useSkillsSh, type SkillsShSkill } from '@/services/aiSkillsService';
+import { useMySubmissions } from '@/services/submissionsService';
+import { SubmissionDialog } from '@/components/submissions/SubmissionDialog';
+import { MySubmissionsSection } from '@/components/submissions/MySubmissions';
+import { useAddGate, useOpenOnAddParam } from '@/components/submissions/useAdd';
+import { linkKey } from '@/lib/links';
+import { ADD_PATH } from '@/lib/loginReturn';
+import { searchItems } from '@/lib/search';
+import { STATUS_LABEL, type SubmissionStatus } from '@/lib/submissions';
+
+/** A card on this page. `mine` is set on skills the signed-in person added themselves. */
+type SkillItem = AiSkill & { mine?: SubmissionStatus };
 
 const CATEGORY_ICONS: Record<SkillCategory, LucideIcon> = {
   design: Palette,
@@ -84,7 +96,7 @@ function PublisherAvatar({ skill }: { skill: AiSkill }) {
   );
 }
 
-function SkillCard({ skill }: { skill: AiSkill }) {
+function SkillCard({ skill }: { skill: SkillItem }) {
   return (
     <article className="flex flex-col rounded-[24px] border border-border/70 bg-card p-5 shadow-[0_1px_2px_rgba(11,20,36,0.05)]">
       <div className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -104,6 +116,9 @@ function SkillCard({ skill }: { skill: AiSkill }) {
         </span>
       </div>
 
+      {skill.mine && (
+        <span className="mt-3 self-start rounded-full bg-[#F5B83D] px-2.5 py-1 text-xs font-semibold text-[#0B1424]">Yours · {STATUS_LABEL[skill.mine]}</span>
+      )}
       <h3 className="mt-3 text-lg font-bold leading-snug">
         <a href={skill.url} target="_blank" rel="noreferrer" className={cn('rounded hover:underline', focus)}>
           {skill.name}
@@ -211,13 +226,26 @@ function AiSkillsView() {
   const resultsRef = useRef<HTMLDivElement>(null);
   const custom = useCustomSkills();
   const topSkills = useSkillsSh();
+  const { rows: own } = useMySubmissions('skill');
+  const [adding, setAdding] = useState(false);
+  const gate = useAddGate();
+  useOpenOnAddParam(() => setAdding(true));
 
   // Built-in list first, then skills the owner added from the admin page (skipping any link
-  // that is already in the built-in list).
-  const skills = useMemo(() => {
-    const known = new Set(AI_SKILLS.map((s) => s.url));
-    return [...AI_SKILLS, ...custom.filter((s) => !known.has(s.url))];
+  // that is already in the built-in list), then your own.
+  const shared = useMemo(() => {
+    const known = new Set(AI_SKILLS.map((s) => linkKey(s.url)));
+    return [...AI_SKILLS, ...custom.filter((s) => !known.has(linkKey(s.url)))];
   }, [custom]);
+  const skills = useMemo<SkillItem[]>(() => {
+    if (!own.length) return shared;
+    const known = new Set(shared.map((s) => linkKey(s.url)));
+    const status = new Map(own.map((s) => [linkKey(s.url), s.status]));
+    return [
+      ...shared.map((s) => ({ ...s, mine: status.get(linkKey(s.url)) })),
+      ...own.filter((s) => !known.has(linkKey(s.url))).map((s) => ({ ...toAiSkill(s), mine: s.status })),
+    ];
+  }, [shared, own]);
 
   const categories = useMemo(
     () =>
@@ -227,16 +255,15 @@ function AiSkillsView() {
     [skills]
   );
 
-  const visible = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return skills.filter(
-      (s) =>
-        (!agent || s.agents.includes(agent)) &&
-        (!category || s.category === category) &&
-        (!postOnly || s.fromPost) &&
-        (!q || [s.name, s.what, s.bestFor, s.publisher, s.repo ?? '', SKILL_CATEGORIES[s.category].label].join(' ').toLowerCase().includes(q))
-    );
-  }, [skills, query, agent, category, postOnly]);
+  const visible = useMemo(
+    () =>
+      searchItems(
+        query,
+        skills.filter((s) => (!agent || s.agents.includes(agent)) && (!category || s.category === category) && (!postOnly || s.fromPost)),
+        (s) => ({ repo: s.repo, names: [s.name], text: [s.what, s.bestFor, s.publisher, SKILL_CATEGORIES[s.category].label] })
+      ),
+    [skills, query, agent, category, postOnly]
+  );
 
   const filtered = !!(query.trim() || agent || category || postOnly);
   const postCount = skills.filter((s) => s.fromPost).length;
@@ -257,7 +284,7 @@ function AiSkillsView() {
           What should your agent learn next?
         </h1>
         <p className="mx-auto mt-3 max-w-xl text-[15px] text-muted-foreground">
-          {skills.length} skills, plugins and extensions for Claude, Codex and Gemini, each linked to its original source.
+          {shared.length} skills, plugins and extensions for Claude, Codex and Gemini, each linked to its original source.
         </p>
 
         <form
@@ -312,6 +339,14 @@ function AiSkillsView() {
           </div>
         </form>
 
+        <button
+          type="button"
+          onClick={() => gate(ADD_PATH.skill, () => setAdding(true))}
+          className={cn('mt-4 inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-sm font-semibold', ink, focus)}
+        >
+          <Plus className="h-4 w-4" aria-hidden="true" /> Add a skill
+        </button>
+
         {/* Starter chips, one per category. */}
         <div className="mt-4 flex flex-wrap justify-center gap-2">
           {postCount > 0 && (
@@ -351,6 +386,8 @@ function AiSkillsView() {
           })}
         </div>
       </section>
+
+      {!filtered && <MySubmissionsSection title="Your skills" items={own} className="mt-10" />}
 
       {/* Install, terminal style: one card per agent. */}
       {SKILL_HOWTO.length > 0 && (
@@ -456,6 +493,7 @@ function AiSkillsView() {
           </ul>
         </section>
       )}
+      {adding && <SubmissionDialog kind="skill" onClose={() => setAdding(false)} />}
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { ContributeBar } from '@/components/submissions/ContributeBar';
 import { PageHero } from '@/components/PageHero';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
@@ -718,6 +719,7 @@ export default function Workbench() {
   return (
     <div className="min-h-screen bg-background">
       <div className="container mx-auto py-6 max-w-6xl">
+        <ContributeBar className="mx-0 mb-4 mt-0 sm:mx-0" />
         <PageHero className="mb-6" title="Work" accent="bench" back="/" subtitle="Images, handwriting, converters, code vault, and tasks." />
 
         <Tabs value={activeTab} onValueChange={onTabChange}>

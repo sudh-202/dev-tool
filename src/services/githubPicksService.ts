@@ -1,8 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { PostgrestClient } from '@supabase/postgrest-js';
 import { neon, neonPublic } from '@/integrations/neon/client';
 import { isMissingColumn } from '@/services/publicToolsService';
-import { PICK_CATEGORIES, type GithubCollection, type PickCategory } from '@/data/githubPicks';
+import { GITHUB_COLLECTIONS, PICK_CATEGORIES, type GithubCollection, type GithubRepoPick, type PickCategory } from '@/data/githubPicks';
+import { AlreadyPublicError } from '@/lib/submissions';
+
+export { parseRepo } from '@/lib/links';
 
 // github_picks (neon-admin-extras.sql) is not in the generated types.
 const pub = neonPublic as unknown as PostgrestClient;
@@ -30,17 +33,47 @@ const DETAIL_COLUMNS = ['license', 'use_cases', 'install', 'checked_at'] as cons
 type PickInput = Omit<GithubPickRow, 'id' | 'created_at'>;
 
 const CACHE_KEY = 'github-picks-db-v1';
-const CACHE_TTL = 60 * 60_000;
+// The cached list is only for a quick first paint: every page load asks again, at most once a minute.
+const REFRESH_AFTER = 60_000;
+/** Sent after this browser adds, changes or removes a pick, so open lists load it straight away. */
+export const PICKS_CHANGED_EVENT = 'devtools:github-picks-changed';
 
 const readCache = (): { at: number; rows: GithubPickRow[] } | null => {
   try {
-    return JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
+    const hit = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
+    return Array.isArray(hit?.rows) ? hit : null;
   } catch {
     return null;
   }
 };
+const writeCache = (at: number, rows: GithubPickRow[]) => {
+  try {
+    localStorage.setItem(CACHE_KEY, JSON.stringify({ at, rows }));
+  } catch {
+    /* no cache, no problem */
+  }
+};
+/** The list is out of date, but stays on screen until the new one is in. */
+const changed = () => {
+  writeCache(0, readCache()?.rows ?? []);
+  window.dispatchEvent(new Event(PICKS_CHANGED_EVENT));
+};
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'picks';
+
+export const toPick = (r: GithubPickRow): GithubRepoPick => ({
+  repo: r.repo,
+  name: r.name,
+  category: (r.category in PICK_CATEGORIES ? r.category : 'other') as PickCategory,
+  what: r.what,
+  bestFor: r.best_for,
+  tags: r.tags || [],
+  language: r.language,
+  license: r.license ?? null,
+  useCases: r.use_cases ?? [],
+  install: r.install ?? null,
+  checkedAt: r.checked_at ?? undefined,
+});
 
 /** Turns the owner's added repos into collections shaped like the built-in ones. */
 export const toCollections = (rows: GithubPickRow[]): GithubCollection[] => {
@@ -54,19 +87,7 @@ export const toCollections = (rows: GithubPickRow[]): GithubCollection[] => {
     title,
     source: { url: '/github', author: 'DevTools', platform: 'DevTools' },
     added: list.map((r) => r.created_at).sort()[0]?.slice(0, 10) ?? '',
-    repos: list.map((r) => ({
-      repo: r.repo,
-      name: r.name,
-      category: (r.category in PICK_CATEGORIES ? r.category : 'other') as PickCategory,
-      what: r.what,
-      bestFor: r.best_for,
-      tags: r.tags || [],
-      language: r.language,
-      license: r.license ?? null,
-      useCases: r.use_cases ?? [],
-      install: r.install ?? null,
-      checkedAt: r.checked_at ?? undefined,
-    })),
+    repos: list.map(toPick),
   }));
 };
 
@@ -91,10 +112,10 @@ const withKnownColumns = async (p: Partial<PickInput>): Promise<Partial<PickInpu
   return row;
 };
 
-/** Fetches the added repos at most once an hour per browser; shows the cached list instantly. */
+/** The added repos. Asks the database at most once a minute; a failed request keeps the last list. */
 export const fetchGithubPicks = async (force = false): Promise<GithubPickRow[]> => {
   const cached = readCache();
-  if (!force && cached && Date.now() - cached.at < CACHE_TTL) return cached.rows;
+  if (!force && cached && Date.now() - cached.at < REFRESH_AFTER) return cached.rows;
   const { data, error } = await pub.from('github_picks').select('*').order('created_at', { ascending: true });
   if (error) {
     if (cached) return cached.rows;
@@ -102,33 +123,40 @@ export const fetchGithubPicks = async (force = false): Promise<GithubPickRow[]> 
   }
   const rows = (data as GithubPickRow[]) || [];
   if (rows.length) detailsSupported = 'license' in rows[0];
-  localStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), rows }));
+  writeCache(Date.now(), rows);
   return rows;
 };
 
-export const useDbGithubCollections = () => {
+/** Repos added from the admin page: the last known list at once, then the current one. */
+export const useDbGithubPicks = () => {
   const [rows, setRows] = useState<GithubPickRow[]>(() => readCache()?.rows ?? []);
   useEffect(() => {
     let live = true;
-    fetchGithubPicks()
-      .then((r) => live && setRows(r))
-      .catch(() => {
-        // Table not created yet or offline: show only the built-in collections.
-      });
+    const load = (force: boolean) =>
+      fetchGithubPicks(force)
+        .then((r) => live && setRows(r))
+        .catch(() => {
+          // Table not created yet or offline: show only the built-in collections.
+        });
+    const reload = () => void load(true);
+    void load(false);
+    window.addEventListener(PICKS_CHANGED_EVENT, reload);
     return () => {
       live = false;
+      window.removeEventListener(PICKS_CHANGED_EVENT, reload);
     };
   }, []);
-  return useMemo(() => toCollections(rows), [rows]);
+  return rows;
 };
 
-/** Accepts "owner/repo" or any github.com URL. */
-export const parseRepo = (input: string): string | null => {
-  const m = input.trim().replace(/\.git$/, '').match(/(?:github\.com\/)?([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)\/?$/);
-  return m ? `${m[1]}/${m[2]}` : null;
+/** True when everyone already sees this repo, whatever the letter case. */
+export const isPublicRepo = async (repo: string): Promise<boolean> => {
+  const key = repo.toLowerCase();
+  if (GITHUB_COLLECTIONS.some((c) => c.repos.some((r) => r.repo.toLowerCase() === key))) return true;
+  return (await fetchGithubPicks(true)).some((r) => r.repo.toLowerCase() === key);
 };
 
-/** Name, description, language and licence from GitHub's public API (admin form only). */
+/** Name, description, language and licence from GitHub's public API (used by the add forms). */
 export const lookupRepo = async (repo: string) => {
   const res = await fetch(`https://api.github.com/repos/${repo}`, { headers: { Accept: 'application/vnd.github+json' } });
   if (!res.ok) throw new Error(res.status === 404 ? 'GitHub has no repo with that name.' : 'GitHub did not answer. Fill the fields by hand.');
@@ -147,10 +175,10 @@ export const lookupRepo = async (repo: string) => {
 export const addGithubPick = async (p: PickInput) => {
   const { error } = await db.from('github_picks').insert(await withKnownColumns(p));
   if (error) {
-    if (error.code === '23505') throw new Error('That repo is already in your picks.');
+    if (error.code === '23505') throw new AlreadyPublicError('That repo is already in your picks.');
     throw error;
   }
-  localStorage.removeItem(CACHE_KEY);
+  changed();
 };
 
 /** Changes only the columns given. */
@@ -160,11 +188,11 @@ export const updateGithubPick = async (id: string, p: Partial<PickInput>) => {
     if (error.code === '23505') throw new Error('That repo is already in your picks.');
     throw error;
   }
-  localStorage.removeItem(CACHE_KEY);
+  changed();
 };
 
 export const deleteGithubPick = async (id: string) => {
   const { error } = await db.from('github_picks').delete().eq('id', id);
   if (error) throw error;
-  localStorage.removeItem(CACHE_KEY);
+  changed();
 };

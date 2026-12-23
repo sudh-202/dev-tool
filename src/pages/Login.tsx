@@ -4,6 +4,7 @@ import { SignIn, SignUp, useAuth, useClerk } from '@clerk/react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { Fingerprint } from 'lucide-react';
 import { useIsAdmin } from '@/hooks/useIsAdmin';
+import { readReturn } from '@/lib/loginReturn';
 import './auth.css';
 
 type OrbitTool = { slug: string; name: string; cat: string; desc: string };
@@ -274,8 +275,8 @@ export default function Login() {
     return () => window.clearInterval(id);
   }, [props]);
 
-  // Signed in already (e.g. back from Google): skip the form and go to the dashboard.
-  if (isLoaded && isSignedIn && !pathname.includes('sso-callback')) return <Navigate to={isAdmin ? '/admin' : '/'} replace />;
+  // Signed in already (e.g. back from Google): skip the form and go back to where they were, or the dashboard.
+  if (isLoaded && isSignedIn && !pathname.includes('sso-callback')) return <Navigate to={readReturn() ?? (isAdmin ? '/admin' : '/')} replace />;
 
   const goto = (signUp: boolean) => navigate(signUp ? '/login/sign-up' : '/login');
 

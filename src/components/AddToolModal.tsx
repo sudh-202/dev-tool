@@ -23,16 +23,20 @@ import {
   PopoverTrigger
 } from '@/components/ui/popover';
 import { useAIProvider } from '@/contexts/AIProviderContext';
+import { PublishChoice, type Choice } from '@/components/submissions/PublishChoice';
+import { safeHttps } from '@/lib/links';
 
 interface AddToolModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (tool: Omit<Tool, 'id' | 'createdAt' | 'updatedAt'>) => void;
+  onSave: (tool: Omit<Tool, 'id' | 'createdAt' | 'updatedAt'>, sendToAdmin?: boolean) => void;
   categories: string[];
   editingTool?: Tool | null;
+  /** Offer to send a new tool to the admin too (signed-in people who are not the admin). */
+  canSendToAdmin?: boolean;
 }
 
-export function AddToolModal({ isOpen, onClose, onSave, categories, editingTool }: AddToolModalProps) {
+export function AddToolModal({ isOpen, onClose, onSave, categories, editingTool, canSendToAdmin = false }: AddToolModalProps) {
   const [formData, setFormData] = useState({
     name: '',
     url: '',
@@ -55,6 +59,9 @@ export function AddToolModal({ isOpen, onClose, onSave, categories, editingTool 
   const [showApiKey, setShowApiKey] = useState(false);
   const [errors, setErrors] = useState<{[key: string]: string}>({});
   const [formSubmitted, setFormSubmitted] = useState(false);
+  const [choice, setChoice] = useState<Choice>('private');
+  const offerSend = canSendToAdmin && !editingTool;
+  const sendToAdmin = offerSend && choice === 'public';
   
   // Use global AI provider context instead of local state
   const { currentProvider } = useAIProvider();
@@ -104,6 +111,7 @@ export function AddToolModal({ isOpen, onClose, onSave, categories, editingTool 
     setShowApiKey(false);
     setErrors({});
     setFormSubmitted(false);
+    setChoice('private');
   }, [editingTool, isOpen, categories]);
 
   const validateForm = () => {
@@ -117,6 +125,8 @@ export function AddToolModal({ isOpen, onClose, onSave, categories, editingTool 
       newErrors.url = 'URL is required';
     } else if (!/^https?:\/\/.+/.test(formData.url)) {
       newErrors.url = 'Please enter a valid URL (including http:// or https://)';
+    } else if (sendToAdmin && !safeHttps(formData.url)) {
+      newErrors.url = 'Only links that start with https:// can be published for everyone';
     }
     
     if (formData.categories.length === 0) {
@@ -383,7 +393,7 @@ export function AddToolModal({ isOpen, onClose, onSave, categories, editingTool 
         email: formData.email.trim() || undefined,
         apiKey: formData.apiKey.trim() || undefined,
         notes: formData.notes.trim() || undefined,
-      });
+      }, sendToAdmin);
       onClose();
     }
   };
@@ -653,12 +663,23 @@ export function AddToolModal({ isOpen, onClose, onSave, categories, editingTool 
             <Label htmlFor="isFavorite" className="cursor-pointer">Add to favorites</Label>
           </div>
 
+          {offerSend && (
+            <div className="space-y-2">
+              <PublishChoice value={choice} onChange={setChoice} isAdmin={false} name="tool-choice" />
+              {sendToAdmin && (
+                <p className="text-xs text-muted-foreground">
+                  Only the name, link, description, category and tags are sent. Your email field, API key and notes stay with you.
+                </p>
+              )}
+            </div>
+          )}
+
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>
               Cancel
             </Button>
             <Button type="submit">
-              {editingTool ? 'Update' : 'Add'} Tool
+              {editingTool ? 'Update Tool' : sendToAdmin ? 'Add and send to the admin' : 'Add Tool'}
             </Button>
           </DialogFooter>
         </form>

@@ -25,9 +25,11 @@ import { Mascot } from "@/components/Mascot";
 import { Logo } from "@/components/Logo";
 import { MobileTabBar, ADD_TOOL_EVENT } from "@/components/MobileTabBar";
 import { SuggestToolDialog } from "@/components/SuggestToolDialog";
+import { ContributeBar } from "@/components/submissions/ContributeBar";
+import { suggestTool } from "@/services/communityService";
 import { CategoryIcon } from "@/components/CategoryIcon";
 import { publishTool } from "@/services/publicToolsService";
-import { useAuth as useClerkAuth } from "@clerk/react";
+import { useAuth as useClerkAuth, useUser } from "@clerk/react";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import type { RemoveScope } from "@/hooks/useNeonTools";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
@@ -191,6 +193,7 @@ const Index = () => {
   const [pendingDelete, setPendingDelete] = useState<Tool | null>(null);
   const { isAdmin } = useIsAdmin();
   const { isSignedIn } = useClerkAuth();
+  const { user } = useUser();
   const [suggesting, setSuggesting] = useState<Tool | null>(null);
 
   // The admin publishes straight away; everyone else sends a suggestion for review.
@@ -471,7 +474,8 @@ const Index = () => {
   ).length;
 
   const handleSaveTool = async (
-    toolData: Omit<Tool, "id" | "createdAt" | "updatedAt">
+    toolData: Omit<Tool, "id" | "createdAt" | "updatedAt">,
+    sendToAdmin = false
   ) => {
     try {
       if (editingTool) {
@@ -486,11 +490,32 @@ const Index = () => {
         });
       } else {
         // Add new tool
-        await addTool(toolData);
-        toast({
-          title: "Tool added",
-          description: `${toolData.name} has been added to your dashboard.`,
-        });
+        const saved = await addTool(toolData);
+        if (!saved) return; // signed out: they were asked to sign in
+        if (sendToAdmin) {
+          // The tool is already saved: a failed suggestion must not look like a failed save.
+          try {
+            await suggestTool(saved, {
+              email: user?.primaryEmailAddress?.emailAddress,
+              name: user?.fullName || user?.username || undefined,
+            });
+            toast({
+              title: "Saved and sent to the admin",
+              description: `${toolData.name} is in your tools. If the admin approves it, everyone will see it.`,
+            });
+          } catch (err) {
+            toast({
+              title: "Saved, but not sent to the admin",
+              description: `${toolData.name} is in your tools. ${err instanceof Error ? err.message : ""} You can try again with "Suggest for everyone" on its card.`,
+              variant: "destructive",
+            });
+          }
+        } else {
+          toast({
+            title: "Tool added",
+            description: `${toolData.name} has been added to your dashboard.`,
+          });
+        }
       }
       setEditingTool(null);
     } catch (err) {
@@ -906,6 +931,8 @@ const Index = () => {
           </div>
         </header>
 
+        <ContributeBar onDashboard />
+
         <main className="flex-1 px-3 pb-28 pt-4 sm:p-6 md:p-8">
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 sm:gap-6">
             <div className="lg:col-span-3">
@@ -1132,6 +1159,7 @@ const Index = () => {
         onSave={handleSaveTool}
         categories={allCategoryNames}
         editingTool={editingTool}
+        canSendToAdmin={!!isSignedIn && !isAdmin}
       />
 
       <Dialog open={isAIPromptOpen} onOpenChange={setIsAIPromptOpen}>

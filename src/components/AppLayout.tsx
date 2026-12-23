@@ -1,5 +1,6 @@
 import { pathForCategory } from '@/lib/categoryRoutes';
 import { MobileTabBar } from '@/components/MobileTabBar';
+import { ContributeBar } from '@/components/submissions/ContributeBar';
 import { createContext, useContext, useMemo, ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Tool, Category } from '@/types';
@@ -124,7 +125,10 @@ export function AppLayout({ children }: { children: ReactNode }) {
           onBookmarkClick={(tool) => window.open(tool.url, '_blank')}
           onRemoveBookmark={toggleBookmark}
         />
-        <div className="flex-1 min-w-0 flex flex-col pb-24 md:ml-60 md:pb-0">{children}</div>
+        <div className="flex-1 min-w-0 flex flex-col pb-24 md:ml-60 md:pb-0">
+          <ContributeBar />
+          {children}
+        </div>
         <MobileTabBar />
       </div>
     </AppDataContext.Provider>

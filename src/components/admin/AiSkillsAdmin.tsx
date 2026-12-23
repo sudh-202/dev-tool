@@ -5,7 +5,9 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from '@/hooks/use-toast';
 import { isMissingTable } from '@/services/communityService';
-import { AiSkillRow, addCustomSkill, deleteCustomSkill, fetchCustomSkills } from '@/services/aiSkillsService';
+import { AiSkillRow, SKILLS_CHANGED_EVENT, addCustomSkill, deleteCustomSkill, fetchCustomSkills } from '@/services/aiSkillsService';
+import { addGithubPick, isPublicRepo } from '@/services/githubPicksService';
+import { parseRepo, repoFromLink, safeHttps } from '@/lib/links';
 import { AI_SKILLS, SKILL_CATEGORIES, type SkillCategory } from '@/data/aiSkills';
 import { AGENT_LABEL, AgentMark, type Agent } from '@/components/skills/AgentMarks';
 
@@ -21,9 +23,8 @@ const EMPTY = {
   what: '',
   bestFor: '',
   official: false,
+  alsoPick: true,
 };
-
-const repoFromUrl = (url: string) => url.match(/github\.com\/([\w.-]+\/[\w.-]+)/i)?.[1]?.replace(/\.git$/, '') ?? '';
 
 /** Add a skill the built-in AI skills list is missing. It shows on /ai-skills for everyone. */
 export function AiSkillsAdmin() {
@@ -40,39 +41,52 @@ export function AiSkillsAdmin() {
       setState(isMissingTable(err) ? 'missing' : 'ready');
     }
   };
-  useEffect(() => { void load(); }, []);
+  // Also when a skill someone sent in is approved on this page.
+  useEffect(() => {
+    void load();
+    const reload = () => void load();
+    window.addEventListener(SKILLS_CHANGED_EVENT, reload);
+    return () => window.removeEventListener(SKILLS_CHANGED_EVENT, reload);
+  }, []);
 
   const fail = (err: unknown) =>
     toast({ title: 'Could not save', description: err instanceof Error ? err.message : String((err as { message?: string })?.message ?? err), variant: 'destructive' });
 
-  const setUrl = (url: string) => {
-    const repo = repoFromUrl(url);
-    setForm((f) => ({
-      ...f,
-      url,
-      repo: f.repo || repo,
-      publisher: f.publisher || repo.split('/')[0] || '',
-    }));
-  };
+  const setUrl = (url: string) =>
+    setForm((f) => {
+      // Follow the link while it is being typed, but leave alone what was filled in by hand.
+      const before = repoFromLink(f.url) ?? '';
+      const repo = repoFromLink(url) ?? '';
+      return {
+        ...f,
+        url,
+        repo: !f.repo || f.repo === before ? repo : f.repo,
+        publisher: !f.publisher || f.publisher === before.split('/')[0] ? repo.split('/')[0] : f.publisher,
+      };
+    });
+  const linkRepo = repoFromLink(form.url);
 
   const toggleAgent = (a: Agent) =>
     setForm((f) => ({ ...f, agents: f.agents.includes(a) ? f.agents.filter((x) => x !== a) : [...f.agents, a] }));
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const url = form.url.trim();
-    if (!/^https:\/\//.test(url)) return toast({ title: 'Enter the skill link, starting with https://', variant: 'destructive' });
+    const url = safeHttps(form.url);
+    if (!url) return toast({ title: 'Enter the skill link, starting with https://', variant: 'destructive' });
     if (!form.agents.length) return toast({ title: 'Pick at least one agent', variant: 'destructive' });
     if (AI_SKILLS.some((s) => s.url === url)) return toast({ title: 'That skill is already in the built-in list', variant: 'destructive' });
+    const repo = form.repo.trim() ? parseRepo(form.repo) : linkRepo;
+    if (form.repo.trim() && !repo) return toast({ title: 'The GitHub repo should look like owner/name', variant: 'destructive' });
+    const name = form.name.trim();
     setBusy(true);
     try {
       await addCustomSkill({
         url,
-        name: form.name.trim(),
+        name,
         category: form.category,
         agents: form.agents,
-        publisher: form.publisher.trim(),
-        repo: form.repo.trim() || null,
+        publisher: form.publisher.trim() || repo?.split('/')[0] || '',
+        repo,
         install: form.install.trim() || null,
         what: form.what.trim(),
         best_for: form.bestFor.trim(),
@@ -80,7 +94,29 @@ export function AiSkillsAdmin() {
       });
       setForm({ ...EMPTY, category: form.category, agents: form.agents });
       await load();
-      toast({ title: `${form.name.trim()} added to AI skills` });
+      let where = 'It shows on the AI skills page.';
+      if (form.alsoPick && linkRepo) {
+        // The skill is saved by now, so a problem here is told apart from "could not save".
+        try {
+          if (await isPublicRepo(linkRepo)) where = 'It shows on the AI skills page. The repo was already on GitHub picks.';
+          else {
+            await addGithubPick({
+              repo: linkRepo,
+              name,
+              what: form.what.trim(),
+              best_for: form.bestFor.trim(),
+              category: form.category === 'design' ? 'design' : 'other',
+              collection: 'More picks',
+              language: null,
+              tags: [],
+            });
+            where = 'It shows on the AI skills page and on GitHub picks.';
+          }
+        } catch (err) {
+          where = `It shows on the AI skills page, but not on GitHub picks: ${(err as { message?: string })?.message || 'the database did not answer'}. Add it there with the GitHub picks form.`;
+        }
+      }
+      toast({ title: `${name} added`, description: where });
     } catch (err) {
       fail(err);
     } finally {
@@ -148,6 +184,15 @@ export function AiSkillsAdmin() {
                 Published by the agent's maker
               </label>
             </fieldset>
+            {linkRepo && (
+              <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-2xl border border-border px-4 py-2 text-sm sm:col-span-2">
+                <input type="checkbox" className="h-4 w-4" checked={form.alsoPick} onChange={(e) => setForm({ ...form, alsoPick: e.target.checked })} />
+                <span>
+                  <span className="font-semibold">Also show on GitHub picks</span>
+                  <span className="block text-xs text-muted-foreground">Adds {linkRepo} there too. This form alone only adds to the AI skills page.</span>
+                </span>
+              </label>
+            )}
             <div className="sm:col-span-2">
               <Button type="submit" disabled={busy} className="h-11 px-6">
                 <Plus className="mr-1 h-4 w-4" /> Add to AI skills

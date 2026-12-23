@@ -1,9 +1,8 @@
 import { LoadingAnimation } from '@/components/ui/LoadingAnimation';
 import { useEffect, useId, useMemo, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
-import { BarChart3, Check, ChevronDown, Github, Globe, Inbox, Pencil, Plus, RefreshCw, Table2, Trash2, Users, X } from 'lucide-react';
-import { AppUser, ToolSuggestion, getAppUsers, getSuggestions, isMissingTable, reviewSuggestion } from '@/services/communityService';
-import { CategoryIcon } from '@/components/CategoryIcon';
+import { BarChart3, Check, ChevronDown, Github, Globe, Pencil, Plus, RefreshCw, Table2, Trash2, Users, X } from 'lucide-react';
+import { AppUser, getAppUsers, isMissingTable } from '@/services/communityService';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { PageHero } from '@/components/PageHero';
@@ -14,9 +13,10 @@ import { AppLayout, useAppData } from '@/components/AppLayout';
 import { useIsAdmin } from '@/hooks/useIsAdmin';
 import { deleteSharedTool, getPublicTools, publishTool, readCachedPublicTools, saveSharedTool, supportsToolDetails } from '@/services/publicToolsService';
 import { AdminStats, UsageRow, getAdminStats, isMissingFunction } from '@/services/usageService';
-import { GithubPickRow, addGithubPick, deleteGithubPick, fetchGithubPicks, lookupRepo, parseRepo, supportsPickDetails, updateGithubPick } from '@/services/githubPicksService';
+import { GithubPickRow, PICKS_CHANGED_EVENT, addGithubPick, deleteGithubPick, fetchGithubPicks, lookupRepo, parseRepo, supportsPickDetails, updateGithubPick } from '@/services/githubPicksService';
 import { PICK_CATEGORIES, type PickCategory } from '@/data/githubPicks';
 import { AiSkillsAdmin } from '@/components/admin/AiSkillsAdmin';
+import { ReviewQueue } from '@/components/admin/ReviewQueue';
 import { BulkAddTools } from '@/components/admin/BulkAddTools';
 import type { Tool, ToolDetails, ToolPricing } from '@/types';
 
@@ -199,7 +199,8 @@ function Bars({ title, rows, empty }: { title: string; rows: { name: string; val
   );
 }
 
-function UsagePanel() {
+/** `waiting` is the review queue's own count: the stats function only knows about tools. */
+function UsagePanel({ waiting }: { waiting: number | null }) {
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'missing' | 'error'>('loading');
 
@@ -235,7 +236,7 @@ function UsagePanel() {
     { label: 'People signed up', value: stats.users },
     { label: 'Active this week', value: stats.active7 },
     { label: 'New this week', value: stats.new7 },
-    { label: 'Suggestions waiting', value: stats.pending },
+    { label: 'Waiting for review', value: waiting ?? stats.pending },
   ];
 
   return (
@@ -294,7 +295,13 @@ function GithubPicksAdmin() {
     }
     setSupport(await readSupport(supportsPickDetails));
   };
-  useEffect(() => { void load(); }, []);
+  // Also when a pick is added elsewhere on this page (an approved repo, or a skill's repo).
+  useEffect(() => {
+    void load();
+    const reload = () => void load();
+    window.addEventListener(PICKS_CHANGED_EVENT, reload);
+    return () => window.removeEventListener(PICKS_CHANGED_EVENT, reload);
+  }, []);
 
   const openForm = (next: typeof EMPTY_PICK, d: DetailsForm = EMPTY_DETAILS) => {
     setForm(next);
@@ -505,15 +512,12 @@ function AdminPanel() {
   );
   const unpublished = useMemo(() => tools.filter((t) => !t.isShared && !t.isPublished && t.url), [tools]);
   const [people, setPeople] = useState<AppUser[]>([]);
-  const [suggestions, setSuggestions] = useState<ToolSuggestion[]>([]);
+  const [waiting, setWaiting] = useState<number | null>(null);
   const [communityState, setCommunityState] = useState<'loading' | 'ready' | 'missing' | 'error'>('loading');
-  const [tab, setTab] = useState<'pending' | 'done'>('pending');
 
   const loadCommunity = async () => {
     try {
-      const [u, s] = await Promise.all([getAppUsers(), getSuggestions()]);
-      setPeople(u);
-      setSuggestions(s);
+      setPeople(await getAppUsers());
       setCommunityState('ready');
     } catch (err) {
       setCommunityState(isMissingTable(err) ? 'missing' : 'error');
@@ -536,9 +540,6 @@ function AdminPanel() {
     setDetails(d);
     setSavedDetails(d);
   };
-
-  const pending = suggestions.filter((x) => x.status === 'pending');
-  const reviewed = suggestions.filter((x) => x.status !== 'pending');
 
   if (!isLoaded) return <LoadingAnimation label="Opening the admin panel" />;
   if (!isAdmin) return <Navigate to="/" replace />;
@@ -589,7 +590,7 @@ function AdminPanel() {
         <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
           <span className="dt-chip">{catalog.length} shared</span>
           <span className="dt-chip">{people.length} people</span>
-          {pending.length > 0 && <span className="dt-chip">{pending.length} waiting for review</span>}
+          {!!waiting && <span className="dt-chip">{waiting} waiting for review</span>}
           <span className="dt-chip light">Your account ID</span>
           <code className="rounded-full bg-[#0b1424] px-3 py-1 text-[#a9e2ff]">{userId}</code>
           <button
@@ -605,90 +606,20 @@ function AdminPanel() {
         </div>
       </PageHero>
 
-      <UsagePanel />
+      <UsagePanel waiting={waiting} />
+
+      <ReviewQueue onWaiting={setWaiting} onPublished={refresh} />
 
       {communityState === 'missing' && (
         <div className="rounded-3xl border border-dashed border-border bg-card p-5 text-sm">
-          <p className="font-semibold">People and suggestions are not switched on yet.</p>
+          <p className="font-semibold">The list of people is not switched on yet.</p>
           <p className="mt-1 text-muted-foreground">Run <code>neon-community.sql</code> once in the Neon SQL Editor, then reload this page.</p>
         </div>
       )}
       {communityState === 'error' && (
         <div className="rounded-3xl border border-destructive/40 bg-card p-5 text-sm">
-          Could not load people and suggestions. <button type="button" className="font-semibold underline" onClick={() => void loadCommunity()}>Try again</button>
+          Could not load the list of people. <button type="button" className="font-semibold underline" onClick={() => void loadCommunity()}>Try again</button>
         </div>
-      )}
-
-      {communityState === 'ready' && (
-        <section className="space-y-3" aria-labelledby="suggestions-title">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 id="suggestions-title" className="flex items-center gap-2 font-display text-2xl">
-              <Inbox className="h-5 w-5 text-primary" /> Suggested tools
-            </h2>
-            <div role="tablist" className="inline-flex rounded-full border border-border bg-card p-1 text-sm font-semibold">
-              {(['pending', 'done'] as const).map((k) => (
-                <button
-                  key={k}
-                  role="tab"
-                  type="button"
-                  aria-selected={tab === k}
-                  onClick={() => setTab(k)}
-                  className={`rounded-full px-3 py-1 ${tab === k ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'}`}
-                >
-                  {k === 'pending' ? `Waiting (${pending.length})` : `Reviewed (${reviewed.length})`}
-                </button>
-              ))}
-            </div>
-          </div>
-          <ul className="divide-y divide-border overflow-hidden rounded-3xl border border-border bg-card">
-            {(tab === 'pending' ? pending : reviewed).length === 0 && (
-              <li className="p-4 text-sm text-muted-foreground">
-                {tab === 'pending' ? 'No suggestions waiting. When someone suggests a tool, it shows up here.' : 'Nothing reviewed yet.'}
-              </li>
-            )}
-            {(tab === 'pending' ? pending : reviewed).map((x) => (
-              <li key={x.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
-                <CategoryIcon name={x.category} size={15} tile />
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-baseline gap-x-2">
-                    <a href={x.url} target="_blank" rel="noreferrer" className="truncate font-semibold hover:underline">{x.title}</a>
-                    <span className="text-xs text-muted-foreground">{x.category}</span>
-                  </div>
-                  <div className="truncate text-xs text-muted-foreground">{x.url}</div>
-                  <div className="mt-1 text-xs">
-                    From <span className="font-semibold">{x.user_name || x.user_email || 'a user'}</span>
-                    {x.user_email && x.user_name ? <span className="text-muted-foreground"> ({x.user_email})</span> : null}
-                    <span className="text-muted-foreground"> on {new Date(x.created_at).toLocaleDateString()}</span>
-                  </div>
-                  {x.note && <p className="mt-1.5 rounded-xl bg-muted/60 px-3 py-2 text-sm">{x.note}</p>}
-                </div>
-                {x.status === 'pending' ? (
-                  <div className="flex shrink-0 gap-2">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      disabled={busy}
-                      onClick={() => void run(async () => { await reviewSuggestion(x, 'rejected'); await loadCommunity(); }, 'Suggestion rejected')}
-                    >
-                      <X className="mr-1 h-4 w-4" /> Reject
-                    </Button>
-                    <Button
-                      size="sm"
-                      disabled={busy}
-                      onClick={() => void run(async () => { await reviewSuggestion(x, 'approved'); await loadCommunity(); }, `${x.title} added for everyone`)}
-                    >
-                      <Check className="mr-1 h-4 w-4" /> Approve
-                    </Button>
-                  </div>
-                ) : (
-                  <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${x.status === 'approved' ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'}`}>
-                    {x.status === 'approved' ? 'Approved' : 'Rejected'}
-                  </span>
-                )}
-              </li>
-            ))}
-          </ul>
-        </section>
       )}
 
       {communityState === 'ready' && (

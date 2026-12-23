@@ -1,7 +1,8 @@
 import type { PostgrestClient } from '@supabase/postgrest-js';
 import { neon } from '@/integrations/neon/client';
 import { Tool } from '@/types';
-import { saveSharedTool } from '@/services/publicToolsService';
+import { getPublicTools, normalizeUrl, saveSharedTool } from '@/services/publicToolsService';
+import { safeHttps } from '@/lib/links';
 
 // app_users and tool_suggestions (neon-community.sql) are not in the generated types.
 const db = neon as unknown as PostgrestClient;
@@ -56,6 +57,7 @@ export const touchUser = async (u: { email?: string; name?: string; imageUrl?: s
 };
 
 export const suggestTool = async (tool: Tool, who: { email?: string; name?: string }, note?: string) => {
+  if (!safeHttps(tool.url)) throw new Error('Only links that start with https:// can be published for everyone.');
   const { error } = await db.from('tool_suggestions').insert({
     user_email: who.email ?? null,
     user_name: who.name ?? null,
@@ -73,9 +75,13 @@ export const suggestTool = async (tool: Tool, who: { email?: string; name?: stri
   }
 };
 
-export const getMySuggestions = async (): Promise<ToolSuggestion[]> => {
-  const { data, error } = await db.from('tool_suggestions').select('*').order('created_at', { ascending: false });
-  if (error) return [];
+/** Tools this person sent. The owner can read everyone's, so ask for one person's rows. */
+export const getMySuggestions = async (userId: string): Promise<ToolSuggestion[]> => {
+  const { data, error } = await db.from('tool_suggestions').select('*').eq('user_id', userId).order('created_at', { ascending: false });
+  if (error) {
+    if (isMissingTable(error)) return [];
+    throw new Error(error.message);
+  }
   return (data as ToolSuggestion[]) || [];
 };
 
@@ -93,20 +99,30 @@ export const getSuggestions = async (): Promise<ToolSuggestion[]> => {
   return (data as ToolSuggestion[]) || [];
 };
 
-/** Approving publishes the tool to the public catalog for everyone. */
-export const reviewSuggestion = async (s: ToolSuggestion, decision: 'approved' | 'rejected') => {
+/**
+ * Approving publishes the tool to the public catalog for everyone. A tool that is already there is left
+ * as it is and only the suggestion is marked, so a second try after a failure works too.
+ */
+export const reviewSuggestion = async (s: ToolSuggestion, decision: 'approved' | 'rejected'): Promise<{ alreadyPublic: boolean }> => {
+  let alreadyPublic = false;
   if (decision === 'approved') {
-    await saveSharedTool({
-      title: s.title,
-      url: s.url,
-      description: s.description || undefined,
-      category: s.category,
-      tags: s.tags || [],
-    });
+    const url = safeHttps(s.url);
+    if (!url) throw new Error('Only links that start with https:// can be published.');
+    alreadyPublic = (await getPublicTools()).some((t) => normalizeUrl(t.url) === normalizeUrl(url));
+    if (!alreadyPublic) {
+      await saveSharedTool({
+        title: s.title,
+        url: s.url,
+        description: s.description || undefined,
+        category: s.category,
+        tags: s.tags || [],
+      });
+    }
   }
   const { error } = await db
     .from('tool_suggestions')
     .update({ status: decision, reviewed_at: new Date().toISOString() })
     .eq('id', s.id);
   if (error) throw error;
+  return { alreadyPublic };
 };

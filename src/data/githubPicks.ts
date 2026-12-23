@@ -18,6 +18,7 @@ export const PICK_CATEGORIES = {
   hardware: { label: 'Build the hardware', blurb: 'Firmware that runs on boards, motors, drones, printers and lights.' },
   sound: { label: 'Sound design', blurb: 'Make music and sound effects, and play audio in web pages and games.' },
   vfx: { label: 'Visual effects', blurb: 'Particles, glows and other effects for the web, games and film.' },
+  design: { label: 'Design and UI', blurb: 'Ready-made buttons, forms, layouts and design tools for websites and apps.' },
   other: { label: 'Worth a look', blurb: 'Useful repos that do not fit the groups above.' },
 } as const;
 

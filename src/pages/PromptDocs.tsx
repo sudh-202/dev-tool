@@ -1,3 +1,4 @@
+import { ContributeBar } from '@/components/submissions/ContributeBar';
 import { PageHero } from '@/components/PageHero';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -353,6 +354,7 @@ export default function PromptDocs() {
   return (
     <div className="min-h-screen bg-background">
       <div className="container mx-auto py-6 max-w-6xl">
+        <ContributeBar className="mx-0 mb-4 mt-0 sm:mx-0" />
         <div className="flex items-center justify-between gap-3 mb-6">
           <PageHero title="Prompt /" accent="Docs" back subtitle="Save prompts, requirements, and planning notes in one scrollable place." className="flex-1" />
 

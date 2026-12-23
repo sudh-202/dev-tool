@@ -10,6 +10,7 @@ export default {
   "hardware": "Build the hardware",
   "sound": "Sound design",
   "vfx": "Visual effects",
+  "design": "Design and UI",
   "other": "Worth a look"
  },
  "skillCategories": {

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, ArrowUpRight, BookOpen, Bot, Box, Code2, Cpu, Dumbbell, Eye, Route, Search, Sparkles, Star, Users, Volume2, Wand2, X } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, BookOpen, Bot, Box, Code2, Cpu, Dumbbell, Eye, Palette, Plus, Route, Search, Sparkles, Star, Users, Volume2, Wand2, X } from 'lucide-react';
 import { AppLayout } from '@/components/AppLayout';
 import { Magpie } from '@/components/github/Magpie';
 import {
@@ -11,7 +11,15 @@ import {
   type PickCategory,
 } from '@/data/githubPicks';
 import { cn } from '@/lib/utils';
-import { useDbGithubCollections } from '@/services/githubPicksService';
+import { toCollections, toPick, useDbGithubPicks } from '@/services/githubPicksService';
+import { useMySubmissions } from '@/services/submissionsService';
+import { SubmissionDialog } from '@/components/submissions/SubmissionDialog';
+import { MySubmissionsSection } from '@/components/submissions/MySubmissions';
+import { useAddGate, useOpenOnAddParam } from '@/components/submissions/useAdd';
+import { ADD_PATH } from '@/lib/loginReturn';
+import { repoFromLink } from '@/lib/links';
+import { searchItems } from '@/lib/search';
+import { STATUS_LABEL, type SubmissionStatus, type UserSubmission } from '@/lib/submissions';
 
 const CATEGORY_ICONS: Partial<Record<PickCategory, typeof Bot>> = {
   agents: Bot,
@@ -23,8 +31,43 @@ const CATEGORY_ICONS: Partial<Record<PickCategory, typeof Bot>> = {
   hardware: Cpu,
   sound: Volume2,
   vfx: Wand2,
+  design: Palette,
 };
 const categoryIcon = (c: PickCategory) => CATEGORY_ICONS[c] ?? Sparkles;
+
+/** A card on this page. `mine` is set on repos the signed-in person added themselves. */
+type Pick = GithubRepoPick & { mine?: SubmissionStatus };
+
+const ALL = 'all';
+const MINE = 'mine';
+const RECENT = 6;
+const CHART_BARS = 16;
+
+const fromMine = (s: UserSubmission): Pick => ({
+  repo: s.repo!,
+  name: s.name,
+  category: (s.category in PICK_CATEGORIES ? s.category : 'other') as PickCategory,
+  what: s.what,
+  bestFor: s.best_for,
+  tags: s.tags,
+  language: s.language,
+  mine: s.status,
+});
+
+/** One entry per repo, whatever the letter case. A later one replaces the earlier one in its place. */
+const unique = (list: Pick[]): Pick[] => {
+  const byRepo = new Map<string, Pick>();
+  list.forEach((p) => byRepo.set(p.repo.toLowerCase(), p));
+  return [...byRepo.values()];
+};
+
+function MineBadge({ status, className }: { status: SubmissionStatus; className?: string }) {
+  return (
+    <span className={cn('inline-flex items-center rounded-full bg-[#F5B83D] px-2.5 py-1 text-xs font-semibold text-[#0B1424]', className)}>
+      Yours · {STATUS_LABEL[status]}
+    </span>
+  );
+}
 
 /* ------------------------------------------------------------------ live stars */
 
@@ -150,7 +193,7 @@ const OpenMark = ({ inverse = false, className }: { inverse?: boolean; className
 
 /* ------------------------------------------------------------------ featured */
 
-function FeaturedCard({ pick, stars }: { pick: GithubRepoPick; stars?: number }) {
+function FeaturedCard({ pick, stars }: { pick: Pick; stars?: number }) {
   const [owner, name] = pick.repo.split('/');
   const chips = [
     { icon: categoryIcon(pick.category), label: 'Category', value: PICK_CATEGORIES[pick.category].label },
@@ -181,14 +224,17 @@ function FeaturedCard({ pick, stars }: { pick: GithubRepoPick; stars?: number })
       <div className="mt-8 flex items-center gap-3">
         <OwnerAvatar owner={owner} size={56} className="bg-white text-[#0B1424] ring-4 ring-white/10" />
         <span className="text-base font-semibold text-white/90">{owner}</span>
+        {pick.mine && <MineBadge status={pick.mine} />}
       </div>
 
       <div className="mt-auto pt-8">
         <h3 className="font-display text-4xl leading-none tracking-tight [overflow-wrap:anywhere] sm:text-5xl">{name}</h3>
         <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-white/75">{pick.what}</p>
-        <p className="mt-2 text-sm text-white/90">
-          <span className="font-semibold">Best for:</span> {pick.bestFor}
-        </p>
+        {pick.bestFor && (
+          <p className="mt-2 text-sm text-white/90">
+            <span className="font-semibold">Best for:</span> {pick.bestFor}
+          </p>
+        )}
 
         <div className="mt-5 flex flex-wrap items-center gap-2">
           {chips.map(({ icon: Icon, label, value }) => (
@@ -215,22 +261,25 @@ function FeaturedCard({ pick, stars }: { pick: GithubRepoPick; stars?: number })
 /* ------------------------------------------------------------------ stars chart */
 
 function StarsChart({ repos, stars }: { repos: GithubRepoPick[]; stars: StarMap }) {
-  const rows = repos.map((r) => ({ repo: r.repo, name: r.repo.split('/')[1], n: stars[r.repo.toLowerCase()] })).filter((r) => r.n !== undefined) as Array<{
+  const known = repos.map((r) => ({ repo: r.repo, name: r.repo.split('/')[1], n: stars[r.repo.toLowerCase()] })).filter((r) => r.n !== undefined) as Array<{
     repo: string;
     name: string;
     n: number;
   }>;
+  // A long list becomes the most starred ones, so every bar stays wide enough to pick.
+  const short = known.length > CHART_BARS;
+  const rows = short ? [...known].sort((a, b) => b.n - a.n).slice(0, CHART_BARS) : known;
   const top = rows.reduce<(typeof rows)[number] | null>((a, r) => (!a || r.n > a.n ? r : a), null);
   const [picked, setPicked] = useState<string | null>(null);
   if (!top) return null;
   const shown = rows.find((r) => r.repo === picked) ?? top;
-  const total = rows.reduce((n, r) => n + r.n, 0);
+  const total = known.reduce((n, r) => n + r.n, 0);
 
   return (
     <section className={cn(panel, 'p-5 sm:p-6')} aria-label="Stars by repo">
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <h2 className="text-base font-semibold text-foreground">Stars</h2>
+          <h2 className="text-base font-semibold text-foreground">{short ? 'Most starred' : 'Stars'}</h2>
           <p className="truncate text-xs text-muted-foreground">{shown.repo}</p>
         </div>
         <p className="shrink-0 text-3xl font-semibold tabular-nums text-foreground" aria-live="polite">
@@ -262,7 +311,7 @@ function StarsChart({ repos, stars }: { repos: GithubRepoPick[]; stars: StarMap 
         })}
       </div>
       <p className="mt-3 text-xs text-muted-foreground">
-        {formatStars(total)} stars across {rows.length} repos, live from GitHub.
+        {formatStars(total)} stars across {known.length} repos, live from GitHub.{short && ` The bars show the top ${CHART_BARS}.`}
       </p>
     </section>
   );
@@ -274,6 +323,8 @@ function SourceTicket({ collection }: { collection: GithubCollection }) {
   const added = new Date(collection.added).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
   // Collections put together here have no post to link to.
   const own = collection.source.platform === 'DevTools';
+  const all = collection.id === ALL;
+  const mine = collection.id === MINE;
   const className = cn(
     'group relative block rounded-[28px] bg-[#00A8E8] p-5 text-[#0B1424] sm:p-6',
     'bg-[radial-gradient(rgba(11,20,36,0.14)_1.2px,transparent_1.4px)] bg-[length:22px_22px]',
@@ -283,8 +334,8 @@ function SourceTicket({ collection }: { collection: GithubCollection }) {
   const body = (
     <>
       <div className="flex items-start justify-between gap-3">
-        <h2 className="text-base font-semibold">{own ? 'Our own picks' : 'Source post'}</h2>
-        <span className="text-xs font-medium text-[#0B1424]/70">Added {added}</span>
+        <h2 className="text-base font-semibold">{all ? 'All picks' : mine ? 'Your repos' : own ? 'Our own picks' : 'Source post'}</h2>
+        {collection.added && <span className="text-xs font-medium text-[#0B1424]/70">{all || mine ? 'Last added' : 'Added'} {added}</span>}
       </div>
 
       <div className="mt-4 flex items-center gap-3">
@@ -298,7 +349,7 @@ function SourceTicket({ collection }: { collection: GithubCollection }) {
       </div>
       <div className="mt-1.5 flex justify-between text-xs font-medium text-[#0B1424]/75">
         <span>
-          {own ? 'Chosen by DevTools' : collection.source.author}
+          {all || mine ? collection.source.author : own ? 'Chosen by DevTools' : collection.source.author}
           {collection.source.handle && ` @${collection.source.handle}`}
         </span>
         <span>repos</span>
@@ -307,7 +358,9 @@ function SourceTicket({ collection }: { collection: GithubCollection }) {
       <div className="mt-5 border-t border-dashed border-[#0B1424]/35 pt-4">
         <p className="font-display text-xl leading-snug">{collection.title}</p>
         {own ? (
-          <p className="mt-3 text-sm font-medium text-[#0B1424]/75">Every card links straight to the repo.</p>
+          <p className="mt-3 text-sm font-medium text-[#0B1424]/75">
+            {all ? 'Search looks through all of them. Pick a collection to see just one.' : mine ? 'Send one to the admin to share it with everyone.' : 'Every card links straight to the repo.'}
+          </p>
         ) : (
           <span className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold underline-offset-4 group-hover:underline">
             Read the post <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
@@ -327,7 +380,7 @@ function SourceTicket({ collection }: { collection: GithubCollection }) {
 
 /* ------------------------------------------------------------------ repo card */
 
-function RepoCard({ pick, stars }: { pick: GithubRepoPick; stars?: number }) {
+function RepoCard({ pick, stars }: { pick: Pick; stars?: number }) {
   const [owner, name] = pick.repo.split('/');
   return (
     <a href={repoUrl(pick.repo)} target="_blank" rel="noopener noreferrer" className={cn(panel, 'group flex min-w-0 flex-col p-5 hover:border-[#00A8E8]/60', focus)}>
@@ -338,18 +391,21 @@ function RepoCard({ pick, stars }: { pick: GithubRepoPick; stars?: number }) {
           <p className="text-sm text-muted-foreground">
             {owner}/{name}
           </p>
+          {pick.mine && <MineBadge status={pick.mine} className="mt-2" />}
         </div>
         <OpenMark />
       </div>
       <p className="mt-4 text-[15px] leading-relaxed text-foreground">{pick.what}</p>
       <div className="mt-auto flex items-end justify-between gap-3 pt-5 text-sm">
-        <p className="flex min-w-0 items-start gap-2 text-muted-foreground">
-          <Users className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>
-            <span className="sr-only">Best for: </span>
-            {pick.bestFor}
-          </span>
-        </p>
+        {pick.bestFor && (
+          <p className="flex min-w-0 items-start gap-2 text-muted-foreground">
+            <Users className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>
+              <span className="sr-only">Best for: </span>
+              {pick.bestFor}
+            </span>
+          </p>
+        )}
         {stars !== undefined && (
           <span className="inline-flex shrink-0 items-center gap-1 font-semibold tabular-nums text-foreground">
             <Star className="h-4 w-4 fill-[#FFD166] text-[#E0A800]" aria-hidden="true" />
@@ -366,36 +422,76 @@ function RepoCard({ pick, stars }: { pick: GithubRepoPick; stars?: number }) {
 /* ------------------------------------------------------------------ page */
 
 function GithubPicksView() {
-  // Built-in collections first, then repos the owner added from the admin page.
-  const dbCollections = useDbGithubCollections();
-  const collections = useMemo(() => [...GITHUB_COLLECTIONS, ...dbCollections], [dbCollections]);
-  const [collectionId, setCollectionId] = useState(GITHUB_COLLECTIONS[0]?.id ?? '');
-  const collection = collections.find((c) => c.id === collectionId) ?? collections[0];
+  const added = useDbGithubPicks();
+  const { rows: own } = useMySubmissions('repo');
+  const [collectionId, setCollectionId] = useState<string>(ALL);
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<PickCategory | ''>('');
+  // The open add form; `link` fills its first field.
+  const [adding, setAdding] = useState<{ link: string } | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
+  const gate = useAddGate();
+  const add = (link = '') => gate(ADD_PATH.repo, () => setAdding({ link }));
+  useOpenOnAddParam(() => setAdding({ link: '' }));
 
-  const allRepos = useMemo(() => collections.flatMap((c) => c.repos.map((r) => r.repo)), [collections]);
-  const stars = useLiveStars(allRepos);
+  const newest = useMemo(() => [...added].sort((a, b) => b.created_at.localeCompare(a.created_at)).map(toPick), [added]);
+
+  // "All picks" first, then the built-in collections, the ones from the admin page, and your own.
+  const collections = useMemo(() => {
+    const sources = [...GITHUB_COLLECTIONS, ...toCollections(added)];
+    const status = new Map(own.map((s) => [s.repo!.toLowerCase(), s.status]));
+    const mark = (list: GithubRepoPick[]): Pick[] => unique(list).map((p) => ({ ...p, mine: status.get(p.repo.toLowerCase()) }));
+    const shared = [...GITHUB_COLLECTIONS.flatMap((c) => c.repos), ...newest];
+    const sharedKeys = new Set(shared.map((p) => p.repo.toLowerCase()));
+    const everything: GithubCollection & { repos: Pick[] } = {
+      id: ALL,
+      title: 'Every repo in one list',
+      source: { url: '/github', author: `${sources.length} collections`, platform: 'DevTools' },
+      added: [...GITHUB_COLLECTIONS.map((c) => c.added), ...added.map((r) => r.created_at.slice(0, 10))].sort().pop() ?? '',
+      repos: mark([...shared, ...own.map(fromMine).filter((p) => !sharedKeys.has(p.repo.toLowerCase()))]),
+    };
+    const list = [everything, ...sources.map((c) => ({ ...c, repos: mark(c.repos) }))];
+    if (own.length) {
+      list.push({
+        id: MINE,
+        title: 'Repos you added yourself',
+        source: { url: '/github', author: 'Added by you', platform: 'DevTools' },
+        added: own.map((s) => s.created_at.slice(0, 10)).sort().pop() ?? '',
+        repos: own.map(fromMine),
+      });
+    }
+    return list;
+  }, [added, newest, own]);
+  const collection = collections.find((c) => c.id === collectionId) ?? collections[0];
+  const showingAll = collection.id === ALL;
+  const optionName = (c: GithubCollection) => (c.id === ALL ? 'All picks' : c.id === MINE ? 'Your repos' : c.title);
+
+  // Stars only for the shared repos: the names of your private ones are not sent anywhere.
+  const sharedRepos = useMemo(
+    () => unique([...GITHUB_COLLECTIONS.flatMap((c) => c.repos), ...newest]).map((r) => r.repo),
+    [newest]
+  );
+  const stars = useLiveStars(sharedRepos);
   const starsOf = (repo: string) => stars[repo.toLowerCase()];
 
   // Categories in this collection, in the order PICK_CATEGORIES lists them.
   const categories = useMemo(
     () =>
       (Object.keys(PICK_CATEGORIES) as PickCategory[])
-        .map((id) => ({ id, count: collection?.repos.filter((r) => r.category === id).length ?? 0 }))
+        .map((id) => ({ id, count: collection.repos.filter((r) => r.category === id).length }))
         .filter((c) => c.count > 0),
     [collection]
   );
 
-  const visible = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return (collection?.repos ?? []).filter(
-      (p) =>
-        (!category || p.category === category) &&
-        (!q || [p.repo, p.name, p.what, p.bestFor, PICK_CATEGORIES[p.category].label, ...p.tags].join(' ').toLowerCase().includes(q))
-    );
-  }, [collection, query, category]);
+  const visible = useMemo(
+    () =>
+      searchItems(
+        query,
+        collection.repos.filter((p) => !category || p.category === category),
+        (p) => ({ repo: p.repo, names: [p.name], text: [p.what, p.bestFor, PICK_CATEGORIES[p.category].label, p.language ?? '', ...p.tags] })
+      ),
+    [collection, query, category]
+  );
 
   // GitHub's shortcut: "/" jumps to search.
   useEffect(() => {
@@ -410,15 +506,23 @@ function GithubPicksView() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  if (!collection) return null;
-  const [featured, ...rest] = visible;
+  const searching = !!query.trim();
+  // What the admin added lately gets its own row on top of the unfiltered "All picks" view.
+  const recentKeys = new Set(showingAll && !searching && !category ? newest.slice(0, RECENT).map((p) => p.repo.toLowerCase()) : []);
+  const recent = newest.filter((p) => recentKeys.has(p.repo.toLowerCase())).map((p) => visible.find((v) => v.repo.toLowerCase() === p.repo.toLowerCase()) ?? p);
+  const [featured, ...rest] = visible.filter((p) => !recentKeys.has(p.repo.toLowerCase()));
   const groups = categories
     .map(({ id }) => ({ id, repos: rest.filter((r) => r.category === id) }))
     .filter((g) => g.repos.length > 0);
-  const clear = () => {
-    setQuery('');
+  const pickCollection = (id: string) => {
+    setCollectionId(id);
     setCategory('');
   };
+  const clear = () => {
+    setQuery('');
+    pickCollection(ALL);
+  };
+  const pastedRepo = repoFromLink(query);
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-6 px-3 py-5 sm:px-6 sm:py-8">
@@ -433,82 +537,85 @@ function GithubPicksView() {
           </h1>
         </div>
 
-        <form
-          role="search"
-          onSubmit={(e) => {
-            e.preventDefault();
-            document.getElementById('github-picks-board')?.scrollIntoView({ behavior: 'smooth' });
-          }}
-          className={cn(panel, 'flex w-full items-center gap-2 rounded-full p-2 pl-5 md:max-w-xl xl:max-w-sm')}
-        >
-          <label className="min-w-0 flex-1">
-            <span className="block text-[11px] text-muted-foreground">Search</span>
-            <span className="relative flex items-center">
-              <input
-                ref={searchRef}
-                type="search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Repo, topic or who it's for"
-                className="w-full bg-transparent pr-7 text-[15px] font-medium text-foreground placeholder:font-normal placeholder:text-muted-foreground/70 focus:outline-none [&::-webkit-search-cancel-button]:hidden"
-              />
-              {query && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setQuery('');
-                    searchRef.current?.focus();
-                  }}
-                  aria-label="Clear search"
-                  className={cn('absolute right-0 grid h-7 w-7 place-items-center rounded-full text-muted-foreground hover:text-foreground', focus)}
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              )}
-            </span>
-          </label>
-          {collections.length > 1 && (
+        <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center xl:w-auto xl:shrink-0">
+          {/* Results update while typing, right below, so nothing has to scroll: the button puts you in the field. */}
+          <form
+            role="search"
+            onSubmit={(e) => {
+              e.preventDefault();
+              // Enter on a phone closes the keyboard, so the results under the field can be seen.
+              if (matchMedia('(pointer: coarse)').matches) searchRef.current?.blur();
+            }}
+            className={cn(panel, 'flex w-full items-center gap-2 rounded-full p-2 pl-5 focus-within:border-[#00A8E8] sm:max-w-xl xl:w-[27rem]')}
+          >
+            <label className="min-w-0 flex-1">
+              <span className="block text-[11px] text-muted-foreground">Search</span>
+              <span className="relative flex items-center">
+                <input
+                  ref={searchRef}
+                  type="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Name, topic or link"
+                  className="w-full bg-transparent pr-7 text-[15px] font-medium text-foreground placeholder:font-normal placeholder:text-muted-foreground/70 focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+                />
+                {query && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQuery('');
+                      searchRef.current?.focus();
+                    }}
+                    aria-label="Clear search"
+                    className={cn('absolute right-0 grid h-7 w-7 place-items-center rounded-full text-muted-foreground hover:text-foreground', focus)}
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                )}
+              </span>
+            </label>
             <label className="hidden border-l border-border pl-4 sm:block">
               <span className="block text-[11px] text-muted-foreground">Collection</span>
               <select
                 value={collection.id}
-                onChange={(e) => {
-                  setCollectionId(e.target.value);
-                  setCategory('');
-                }}
-                className="max-w-[10rem] bg-transparent text-[15px] font-medium text-foreground focus:outline-none"
+                onChange={(e) => pickCollection(e.target.value)}
+                className="max-w-[8rem] truncate bg-transparent text-[15px] font-medium text-foreground focus:outline-none"
               >
                 {collections.map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.title}
+                    {optionName(c)}
                   </option>
                 ))}
               </select>
             </label>
-          )}
-          <button type="submit" aria-label="Show results" className={cn('grid h-12 w-12 shrink-0 place-items-center rounded-full', ink, focus)}>
-            <Search className="h-5 w-5" />
-          </button>
-        </form>
-        {collections.length > 1 && (
-          <label className={cn(panel, 'flex min-h-[44px] items-center gap-3 rounded-full px-5 sm:hidden')}>
-            <span className="shrink-0 text-[11px] text-muted-foreground">Collection</span>
-            <select
-              value={collection.id}
-              onChange={(e) => {
-                setCollectionId(e.target.value);
-                setCategory('');
-              }}
-              className="min-w-0 flex-1 truncate bg-transparent py-2 text-[15px] font-medium text-foreground focus:outline-none"
+            <button type="button" onClick={() => searchRef.current?.focus()} aria-label="Search" className={cn('grid h-12 w-12 shrink-0 place-items-center rounded-full', ink, focus)}>
+              <Search className="h-5 w-5" />
+            </button>
+          </form>
+          <div className="flex gap-2 sm:contents">
+            <label className={cn(panel, 'flex min-h-12 min-w-0 flex-1 items-center gap-2 rounded-full px-4 sm:hidden')}>
+              <span className="shrink-0 text-[11px] text-muted-foreground">Collection</span>
+              <select
+                value={collection.id}
+                onChange={(e) => pickCollection(e.target.value)}
+                className="min-w-0 flex-1 truncate bg-transparent py-2 text-[15px] font-medium text-foreground focus:outline-none"
+              >
+                {collections.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {optionName(c)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button
+              type="button"
+              onClick={() => add()}
+              className={cn('inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-full px-5 text-[15px] font-semibold', ink, focus)}
             >
-              {collections.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.title}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
+              <Plus className="h-5 w-5" aria-hidden="true" /> Add a repo
+            </button>
+          </div>
+        </div>
       </header>
 
       {/* category pills: what you want to do */}
@@ -538,7 +645,31 @@ function GithubPicksView() {
         </div>
       </div>
 
-      <div id="github-picks-board" className="scroll-mt-4 space-y-6">
+      <p role="status" className="flex flex-wrap items-center gap-x-3 text-sm text-muted-foreground empty:hidden">
+        {searching && (
+          <span>
+            {visible.length} {visible.length === 1 ? 'repo matches' : 'repos match'} “{query.trim()}” in {optionName(collection)}
+            {category && `, ${PICK_CATEGORIES[category].label}`}.
+          </span>
+        )}
+      </p>
+
+      <div id="github-picks-board" className="space-y-6">
+        {!searching && !category && (showingAll || collection.id === MINE) && <MySubmissionsSection title="Your repos" items={own} />}
+
+        {recent.length > 0 && (
+          <section aria-labelledby="recent-title" className="space-y-4">
+            <h2 id="recent-title" className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
+              Recently added
+            </h2>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+              {recent.map((p) => (
+                <RepoCard key={p.repo} pick={p} stars={starsOf(p.repo)} />
+              ))}
+            </div>
+          </section>
+        )}
+
         {featured ? (
           <div className="grid gap-4 lg:grid-cols-12">
             <div className="flex lg:col-span-7 [&>*]:flex-1">
@@ -553,9 +684,21 @@ function GithubPicksView() {
           <div className={cn(panel, 'flex flex-col items-center gap-3 px-6 py-12 text-center')}>
             <Magpie still className="h-24 w-24" />
             <p className="text-base font-semibold text-foreground">No repos match{query ? ` “${query.trim()}”` : ' this category'}.</p>
-            <button type="button" onClick={clear} className={cn('min-h-11 rounded-full px-5 text-sm font-semibold', ink, focus)}>
-              Show all repos
-            </button>
+            <div className="flex flex-wrap justify-center gap-2">
+              {(category || !showingAll) && searching && (
+                <button type="button" onClick={() => pickCollection(ALL)} className={cn('min-h-11 rounded-full border border-border px-5 text-sm font-semibold', focus)}>
+                  Search all picks
+                </button>
+              )}
+              {pastedRepo && (
+                <button type="button" onClick={() => add(query.trim())} className={cn('min-h-11 rounded-full border border-border px-5 text-sm font-semibold', focus)}>
+                  Add {pastedRepo}
+                </button>
+              )}
+              <button type="button" onClick={clear} className={cn('min-h-11 rounded-full px-5 text-sm font-semibold', ink, focus)}>
+                Show all repos
+              </button>
+            </div>
           </div>
         )}
 
@@ -583,6 +726,7 @@ function GithubPicksView() {
           );
         })}
       </div>
+      {adding && <SubmissionDialog kind="repo" initialLink={adding.link} onClose={() => setAdding(null)} />}
     </div>
   );
 }

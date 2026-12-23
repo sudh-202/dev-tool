@@ -353,8 +353,9 @@ function SheetGrid() {
   const selectedTool = selected ? rows[selected.row] : null;
   const selectedColumn = selected ? columns[selected.col] : null;
 
+  // The sheet scrolls inside itself, so leave room for the "Add your own" bar above it.
   return (
-    <div className="flex flex-col h-screen">
+    <div className="mt-3 flex h-[calc(100dvh-8rem)] min-h-[24rem] flex-col lg:h-[calc(100dvh-5.5rem)]">
       {/* Toolbar */}
       <div className="flex flex-wrap items-center gap-2 border-b px-4 py-3">
         <h1 className="font-display text-3xl leading-none mr-3">Tools <em className="text-primary">Sheet</em></h1>
