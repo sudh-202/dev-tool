@@ -49,11 +49,13 @@ CREATE INDEX IF NOT EXISTS user_submissions_status_idx
     ON public.user_submissions (status, submitted_at DESC) WHERE status <> 'private';
 
 -- Keeps the dates and the sender honest, whatever a browser sends, and caps rows per person.
--- Runs with the caller's own rights, before the policies below are checked.
+-- Runs with the table owner's rights, because Neon does not let the callers' roles look into the auth schema
+-- ("permission denied for schema auth"). It only counts rows; the policies below still check every write.
 CREATE OR REPLACE FUNCTION public.user_submissions_guard()
 RETURNS TRIGGER
 LANGUAGE plpgsql
-SET search_path = public
+SECURITY DEFINER
+SET search_path = pg_catalog, pg_temp
 AS $$
 DECLARE
     actor TEXT := auth.user_id();
@@ -67,7 +69,7 @@ BEGIN
     IF TG_OP = 'INSERT' THEN
         -- One insert at a time per person, so parallel requests cannot pass the limit together.
         PERFORM pg_advisory_xact_lock(hashtextextended('user_submissions:' || actor, 0));
-        IF (SELECT COUNT(*) FROM user_submissions WHERE user_id = actor) >= 200 THEN
+        IF (SELECT COUNT(*) FROM public.user_submissions WHERE user_id = actor) >= 200 THEN
             RAISE EXCEPTION 'You can keep up to 200 repos and skills. Delete some first.' USING ERRCODE = '54000';
         END IF;
         NEW.created_at := NOW();

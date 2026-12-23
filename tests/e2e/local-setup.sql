@@ -2,7 +2,8 @@
 CREATE ROLE anonymous NOLOGIN;
 CREATE ROLE authenticated NOLOGIN;
 CREATE SCHEMA auth;
-GRANT USAGE ON SCHEMA auth TO anonymous, authenticated;
+-- Like Neon, no USAGE on this schema for these roles: rules and defaults can use auth.user_id(), but code that
+-- runs with the caller's own rights cannot ("permission denied for schema auth").
 -- The signed-in user's id from the token, like Neon's own function.
 CREATE FUNCTION auth.user_id() RETURNS TEXT LANGUAGE sql STABLE AS $$
     SELECT NULLIF(current_setting('request.jwt.claims', TRUE), '')::JSONB ->> 'sub'
