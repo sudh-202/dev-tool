@@ -98,7 +98,7 @@ function PublisherAvatar({ skill }: { skill: AiSkill }) {
 
 function SkillCard({ skill }: { skill: SkillItem }) {
   return (
-    <article className="flex flex-col rounded-[24px] border border-border/70 bg-card p-5 shadow-[0_1px_2px_rgba(11,20,36,0.05)]">
+    <article className="flex min-w-0 flex-col rounded-[24px] border border-border/70 bg-card p-5 shadow-[0_1px_2px_rgba(11,20,36,0.05)]">
       <div className="flex items-center gap-2 text-xs text-muted-foreground">
         <PublisherAvatar skill={skill} />
         <span className="min-w-0 truncate font-semibold text-foreground">{skill.publisher}</span>
@@ -119,13 +119,13 @@ function SkillCard({ skill }: { skill: SkillItem }) {
       {skill.mine && (
         <span className="mt-3 self-start rounded-full bg-[#F5B83D] px-2.5 py-1 text-xs font-semibold text-[#0B1424]">Yours · {STATUS_LABEL[skill.mine]}</span>
       )}
-      <h3 className="mt-3 text-lg font-bold leading-snug">
+      <h3 className="mt-3 text-lg font-bold leading-snug [overflow-wrap:anywhere]">
         <a href={skill.url} target="_blank" rel="noreferrer" className={cn('rounded hover:underline', focus)}>
           {skill.name}
         </a>
       </h3>
-      <p className="mt-1 text-sm leading-relaxed text-foreground/80">{skill.what}</p>
-      <p className="mt-2 text-xs text-muted-foreground">Best for {skill.bestFor.charAt(0).toLowerCase() + skill.bestFor.slice(1)}</p>
+      <p className="mt-1 text-sm leading-relaxed text-foreground/80 [overflow-wrap:anywhere]">{skill.what}</p>
+      <p className="mt-2 text-xs text-muted-foreground [overflow-wrap:anywhere]">Best for {skill.bestFor.charAt(0).toLowerCase() + skill.bestFor.slice(1)}</p>
 
       <div className="mt-auto pt-4">
         {skill.install ? (

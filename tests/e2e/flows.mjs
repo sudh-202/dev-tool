@@ -391,7 +391,7 @@ check('the "Add your own" bar is on every page, usable, and covers nothing', asy
       const small = [...bars[0].querySelectorAll('button')].filter((b) => { const r = b.getBoundingClientRect(); return r.height < 44 || r.width < 44; }).length;
       const r = bars[0].getBoundingClientRect();
       const hidden = [...bars[0].querySelectorAll('button')].filter((b) => { const q = b.getBoundingClientRect(); const t = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); return !b.contains(t); }).length;
-      return { bars: bars.length, small, hidden, pos: getComputedStyle(bars[0]).position, wide: document.documentElement.scrollWidth > innerWidth, inside: r.left >= 0 && r.right <= innerWidth };
+      return { bars: bars.length, small, hidden, pos: getComputedStyle(bars[0]).position, wide: document.documentElement.scrollWidth > document.documentElement.clientWidth, inside: r.left >= 0 && r.right <= innerWidth };
     })()`);
     assert.deepEqual(seen, { bars: 1, small: 0, hidden: 0, pos: 'static', wide: false, inside: true }, path);
     await shot(`page${path.replaceAll('/', '-')}`, admin);

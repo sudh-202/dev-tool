@@ -4,8 +4,21 @@
     {
       "name": "dev-tool",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev"],
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
       "port": 7771
+    },
+    {
+      "name": "dev-tool-e2e",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "--max-old-space-size=1536",
+        "tests/e2e/serve.mjs"
+      ],
+      "port": 7791,
+      "url": "http://127.0.0.1:7791"
     }
   ]
 }

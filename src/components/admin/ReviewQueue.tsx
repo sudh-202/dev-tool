@@ -116,6 +116,7 @@ function Row({ item, busy, onReview }: { item: Item; busy: boolean; onReview: (i
             {!href && <span className="font-semibold text-destructive"> (not a normal https link, so it cannot be opened or published)</span>}
           </div>
           {item.what && <p className="mt-1 text-sm [overflow-wrap:anywhere]">{item.what}</p>}
+          {item.best_for && <p className="mt-1 text-xs text-muted-foreground [overflow-wrap:anywhere]">Best for: {item.best_for}</p>}
           {item.extra.map((x) => (
             <p key={x} className="mt-1 whitespace-pre-line text-xs text-muted-foreground [overflow-wrap:anywhere]">{x}</p>
           ))}

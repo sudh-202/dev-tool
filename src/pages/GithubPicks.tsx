@@ -229,9 +229,9 @@ function FeaturedCard({ pick, stars }: { pick: Pick; stars?: number }) {
 
       <div className="mt-auto pt-8">
         <h3 className="font-display text-4xl leading-none tracking-tight [overflow-wrap:anywhere] sm:text-5xl">{name}</h3>
-        <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-white/75">{pick.what}</p>
+        <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-white/75 [overflow-wrap:anywhere]">{pick.what}</p>
         {pick.bestFor && (
-          <p className="mt-2 text-sm text-white/90">
+          <p className="mt-2 text-sm text-white/90 [overflow-wrap:anywhere]">
             <span className="font-semibold">Best for:</span> {pick.bestFor}
           </p>
         )}
@@ -395,10 +395,10 @@ function RepoCard({ pick, stars }: { pick: Pick; stars?: number }) {
         </div>
         <OpenMark />
       </div>
-      <p className="mt-4 text-[15px] leading-relaxed text-foreground">{pick.what}</p>
+      <p className="mt-4 text-[15px] leading-relaxed text-foreground [overflow-wrap:anywhere]">{pick.what}</p>
       <div className="mt-auto flex items-end justify-between gap-3 pt-5 text-sm">
         {pick.bestFor && (
-          <p className="flex min-w-0 items-start gap-2 text-muted-foreground">
+          <p className="flex min-w-0 items-start gap-2 text-muted-foreground [overflow-wrap:anywhere]">
             <Users className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <span>
               <span className="sr-only">Best for: </span>
