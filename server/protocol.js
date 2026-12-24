@@ -280,7 +280,7 @@ export function createHandler({ callTool, rateLimit = createRateLimit() }) {
       if (!originAllowed(req.headers.origin)) return refuse(res, 403, 'Origin not allowed');
       if (req.method === 'OPTIONS') return send(res, 204);
       if (req.method !== 'POST') {
-        return refuse(res, 405, 'This is an MCP server: it answers POST requests from AI agents. How to connect: https://allinonedevtools.vercel.app/connect', { Allow: 'POST, OPTIONS' });
+        return refuse(res, 405, 'This is an MCP server: it answers POST requests from AI agents. How to connect: https://allinonedevtools.pages.dev/connect', { Allow: 'POST, OPTIONS' });
       }
       const caller = callerOf(req);
       const tooMany = (seconds) => refuse(res, 429, `Too many requests. Try again in ${seconds} seconds.`, { 'Retry-After': String(seconds) });

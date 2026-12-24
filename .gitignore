@@ -33,3 +33,6 @@ supabase_export*.sql
 *.sln
 *.sw?
 mascot-src/
+
+# Cloudflare tooling
+.wrangler/

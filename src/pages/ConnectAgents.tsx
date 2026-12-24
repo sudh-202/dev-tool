@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils';
 
 // Always the live site, never window.location.origin: people paste these into their own machine,
 // where a localhost or preview address would not work.
-const SITE_URL = 'https://allinonedevtools.vercel.app';
+const SITE_URL = 'https://allinonedevtools.pages.dev';
 const MCP_URL = `${SITE_URL}/api/mcp`;
 const SERVER = 'devtools-catalog';
 

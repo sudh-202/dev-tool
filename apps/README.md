@@ -1,6 +1,6 @@
 # DevTools apps (Mac, Android, iOS)
 
-Native shells around the live site (default `https://dev-tool-sand.vercel.app`, set in one place per app; dev
+Native shells around the live site (default `https://allinonedevtools.pages.dev`, set in one place per app; dev
 server is `http://localhost:7771`). The site updates on every push as before; the apps only need updating when
 their own code changes.
 

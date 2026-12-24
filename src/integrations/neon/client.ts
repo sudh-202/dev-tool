@@ -19,14 +19,24 @@ const NEON_AUTH_URL = import.meta.env.VITE_NEON_AUTH_URL || "";
 let anonToken: { token: string; expiresAt: number } | null = null;
 let anonInflight: Promise<string | null> | null = null;
 
+type AnonymousToken = { token?: string; expires_at?: number };
+
+const readToken = (url: string): Promise<AnonymousToken | null> =>
+  fetch(url)
+    .then((r) => (r.ok ? r.json() : null))
+    .then((d) => (d?.token ? d : null))
+    .catch(() => null);
+
 async function getAnonymousToken(): Promise<string | null> {
   if (!NEON_AUTH_URL) return null;
   const now = Date.now();
   if (anonToken && anonToken.expiresAt - 30_000 > now) return anonToken.token;
   if (!anonInflight) {
-    anonInflight = fetch(`${NEON_AUTH_URL.replace(/\/$/, '')}/token/anonymous`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d: { token?: string; expires_at?: number } | null) => {
+    // The site's own server first (functions/api/visitor-token.js): Neon answers a browser only on
+    // the web addresses registered with it. `vite dev` has no such server, so Neon directly there.
+    const direct = `${NEON_AUTH_URL.replace(/\/$/, '')}/token/anonymous`;
+    anonInflight = (import.meta.env.DEV ? readToken(direct) : readToken('/api/visitor-token').then((d) => d ?? readToken(direct)))
+      .then((d) => {
         if (!d?.token) return null;
         anonToken = { token: d.token, expiresAt: (d.expires_at ?? 0) * 1000 || now + 5 * 60_000 };
         return d.token;

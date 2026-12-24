@@ -36,7 +36,7 @@ async function fromApi(limit, token) {
 // self.__next_f. The leaderboard is the first "initialSkills" array in them.
 async function fromPage(limit) {
   const r = await fetch('https://skills.sh/', {
-    headers: { 'User-Agent': 'devtools-hub (+https://allinonedevtools.vercel.app)', Accept: 'text/html' },
+    headers: { 'User-Agent': 'devtools-hub (+https://allinonedevtools.pages.dev)', Accept: 'text/html' },
   });
   if (!r.ok) throw new Error(`page ${r.status}`);
   const html = await r.text();

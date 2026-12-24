@@ -64,7 +64,7 @@ export default function ShareCard() {
       {/* Floor */}
       <div className="absolute inset-x-0 bottom-0 bg-[#0B1424]" style={{ top: FLOOR }}>
         <span className="absolute left-[64px] top-1/2 -translate-y-1/2 text-[26px] font-bold text-white">
-          allinonedevtools.vercel.app
+          allinonedevtools.pages.dev
         </span>
         <span className="absolute right-[64px] top-1/2 -translate-y-1/2 text-[22px] font-semibold text-[#A9E2FF]">
           Free to browse

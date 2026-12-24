@@ -1,0 +1,9 @@
+{
+  // The site on Cloudflare Pages: https://allinonedevtools.pages.dev
+  // Pages are static files (free, not counted). Only /api/* runs code (public/_routes.json).
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "allinonedevtools",
+  "pages_build_output_dir": "./dist",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"]
+}

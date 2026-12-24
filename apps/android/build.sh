@@ -13,7 +13,7 @@ export ANDROID_HOME="${ANDROID_HOME:-/Volumes/External Storage/AppData/android-s
 export GRADLE_USER_HOME="${GRADLE_USER_HOME:-/Volumes/External Storage/AppData/gradle}"
 VERSION="${DEVTOOL_VERSION:-$(tr -d ' \n' < "$APPS/VERSION")}"
 BUILD="${DEVTOOL_BUILD:-$(( $(date +%s) / 60 ))}"
-SITE="${DEVTOOL_SITE:-https://dev-tool-sand.vercel.app}"
+SITE="${DEVTOOL_SITE:-https://allinonedevtools.pages.dev}"
 RELEASE=0; INSTALL=0
 for a in "$@"; do case "$a" in --release) RELEASE=1 ;; --install) INSTALL=1 ;; esac; done
 cd "$HERE"

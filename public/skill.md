@@ -23,10 +23,10 @@ Use the `devtools-catalog` MCP server when it is connected. It is public, read-o
 If it is not connected, offer the user this command, and carry on without it if they decline:
 
 ```
-claude mcp add --transport http --scope user devtools-catalog https://allinonedevtools.vercel.app/api/mcp
+claude mcp add --transport http --scope user devtools-catalog https://allinonedevtools.pages.dev/api/mcp
 ```
 
-Without the server, fetch `https://allinonedevtools.vercel.app/library/index.json`. It lists the UI libraries with `kind`, `tags`, `frameworks`, `bestFor`, `avoid`, `install` and the addresses you can read: `llmsTxt`, `llmsFullTxt`, `registryIndex`, `registryItem`. Some of these are null.
+Without the server, fetch `https://allinonedevtools.pages.dev/library/index.json`. It lists the UI libraries with `kind`, `tags`, `frameworks`, `bestFor`, `avoid`, `install` and the addresses you can read: `llmsTxt`, `llmsFullTxt`, `registryIndex`, `registryItem`. Some of these are null.
 
 ## Workflow
 

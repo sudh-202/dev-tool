@@ -9,7 +9,7 @@ val buildNumber = providers.gradleProperty("devtool.build").orNull?.toInt()
 val appVersion = providers.gradleProperty("devtool.version").orNull
     ?: rootProject.file("../VERSION").readText().trim()
 // THE site constant. Change the default here, or build with DEVTOOL_SITE=http://10.0.2.2:7771 (emulator → Mac dev server).
-val site = providers.gradleProperty("devtool.site").orNull ?: "https://dev-tool-sand.vercel.app"
+val site = providers.gradleProperty("devtool.site").orNull ?: "https://allinonedevtools.pages.dev"
 
 android {
     namespace = "app.devtool"

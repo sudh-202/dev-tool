@@ -7,7 +7,7 @@ import AppKit
 /// The update file is <site>/app/update.json unless UpdateURL is set the same way.
 enum Config {
     /// The deployed site. (dev server: http://localhost:7771)
-    static let defaultSite = "https://dev-tool-sand.vercel.app"
+    static let defaultSite = "https://allinonedevtools.pages.dev"
     /// Custom URL scheme the OAuth round-trip returns through: devtools://oauth-callback?...
     static let urlScheme = "devtools"
 

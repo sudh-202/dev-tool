@@ -12,7 +12,7 @@ apps/android/build.sh --install    # build, then adb install on every phone/emul
 DEVTOOL_SITE=http://10.0.2.2:7771 apps/android/build.sh   # emulator → Mac dev server (npm run dev, port 7771)
 ```
 
-Site URL: one constant, `site` in `app/build.gradle.kts` (default `https://dev-tool-sand.vercel.app`, the repo's
+Site URL: one constant, `site` in `app/build.gradle.kts` (default `https://allinonedevtools.pages.dev`, the repo's
 GitHub homepage), or `DEVTOOL_SITE` at build time. Cleartext HTTP is allowed only to `10.0.2.2` and `localhost`
 (`res/xml/network_security_config.xml`). JDK 17, Android SDK and the Gradle cache live on
 `/Volumes/External Storage/AppData` (`android-sdk`, `gradle`); the first build downloads dependencies (~10 min).
