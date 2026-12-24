@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "node server/build-data.mjs && vite build",
+    "build:pages": "npm run build && node scripts/pages-media.mjs dist",
     "build:dev": "node server/build-data.mjs && vite build --mode development",
     "catalog:build": "node server/build-data.mjs",
     "test": "node --test \"tests/*.test.mjs\"",
