@@ -3,7 +3,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Search, Plus, ExternalLink, Loader2, Globe, Code, Palette, Server, 
   Wrench, Rocket, Zap, GraduationCap, Folder, X } from 'lucide-react';
-import { searchTools } from '@/services/aiService';
+import { canSearchWeb, searchTools } from '@/services/aiService';
 import type { AIGeneratedTool } from '@/services/aiService';
 import { Tool } from '@/types';
 import { useDebounce } from '@/hooks/useDebounce';
@@ -74,8 +74,12 @@ export function SearchBar({
     let active = true;
 
     const fetchSearchResults = async () => {
-      if (debouncedQuery.length < 3) {
+      // Without a key of one's own there is no web search: the tools listed from the catalog are the result.
+      const searchWeb = debouncedQuery.length >= 3 && (await canSearchWeb());
+      if (!active) return;
+      if (!searchWeb) {
         setApiResults([]);
+        setIsApiLoading(false);
         return;
       }
 

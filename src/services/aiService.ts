@@ -427,6 +427,12 @@ function parseToolsFromResponse(responseText: string): AIGeneratedTool[] | null 
   return null;
 }
 
+/** Web search needs the person's own AI key (Settings). The site ships none, so for most people there is no web search. */
+export async function canSearchWeb(): Promise<boolean> {
+  await loadApiKeys();
+  return !!(OPENAI_API_KEY || GEMINI_API_KEY || ANTHROPIC_API_KEY || OPENROUTER_API_KEY);
+}
+
 export async function searchTools(query: string, provider: AIProvider = 'gemini'): Promise<AIGeneratedTool[]> {
   // Ensure API keys are loaded before proceeding
   await loadApiKeys();

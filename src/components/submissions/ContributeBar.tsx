@@ -35,7 +35,7 @@ export function ContributeBar({ onDashboard = false, className }: { onDashboard?
       <p className="text-[13px] font-medium leading-snug text-foreground text-balance">
         Add your own tools, repos and skills. Keep them, or send them to the admin to publish for everyone.
       </p>
-      <div className="flex shrink-0 items-center gap-1.5">
+      <div className="flex shrink-0 flex-wrap items-center gap-1.5">
         <button type="button" onClick={addTool} className={cn(pill, 'bg-secondary text-secondary-foreground hover:bg-secondary/80')}>
           <Plus className="h-4 w-4" aria-hidden="true" /> <span className="sr-only">Add a </span>Tool
         </button>

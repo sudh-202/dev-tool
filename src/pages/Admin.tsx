@@ -2,6 +2,7 @@ import { LoadingAnimation } from '@/components/ui/LoadingAnimation';
 import { useEffect, useId, useMemo, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { BarChart3, Check, ChevronDown, Github, Globe, Pencil, Plus, RefreshCw, Table2, Trash2, Users, X } from 'lucide-react';
+import { webLink } from '@/lib/links';
 import { AppUser, getAppUsers, isMissingTable } from '@/services/communityService';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
@@ -560,6 +561,11 @@ function AdminPanel() {
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.title.trim() || !form.url.trim()) return;
+    const url = webLink(form.url);
+    if (!url) {
+      toast({ title: 'Enter a web address, like example.com or https://example.com', variant: 'destructive' });
+      return;
+    }
     const changed = changedDetails(details, savedDetails);
     if (changed.sourceUrl && !/^https?:\/\//i.test(changed.sourceUrl)) {
       toast({ title: 'The facts page must be a full link, starting with https://', variant: 'destructive' });
@@ -569,7 +575,7 @@ function AdminPanel() {
       await saveSharedTool({
         id: form.id || undefined,
         title: form.title,
-        url: form.url,
+        url,
         category: form.category,
         description: form.description,
         tags: form.tags.split(',').map((t) => t.trim()).filter(Boolean),

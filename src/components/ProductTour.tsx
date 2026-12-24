@@ -13,7 +13,7 @@ export function TourDialog({ open, onOpenChange }: { open: boolean; onOpenChange
       <DialogContent className="w-[94vw] max-w-5xl overflow-hidden rounded-2xl border-0 bg-black p-0 sm:rounded-3xl [&>button]:z-10 [&>button]:rounded-full [&>button]:bg-black/60 [&>button]:p-2 [&>button]:text-white [&>button]:opacity-100 [&>button]:hover:bg-black/80">
         <DialogTitle className="sr-only">DevTools in 45 seconds</DialogTitle>
         <DialogDescription className="sr-only">
-          A narrated tour of DevTools: 113 tools, 40 categories, search, tool details and most visited.
+          A narrated tour of DevTools: the tool catalog, categories, search, tool details and most visited.
         </DialogDescription>
         <video
           src={TOUR_SRC}
@@ -85,7 +85,7 @@ export function TourNudge({ ready, onWatch }: { ready: boolean; onWatch: () => v
           <X className="h-4 w-4" />
         </button>
         <p className="pr-6 font-semibold leading-snug">New here? See how DevTools works</p>
-        <p className="mt-1 text-sm text-muted-foreground">A 45-second tour: 113 tools, search, and tool details.</p>
+        <p className="mt-1 text-sm text-muted-foreground">A 45-second tour: the tool catalog, search, and tool details.</p>
         <div className="mt-3 flex gap-2">
           <Button
             size="sm"

@@ -7,7 +7,7 @@ import { toast } from '@/hooks/use-toast';
 import { isMissingTable } from '@/services/communityService';
 import { AiSkillRow, SKILLS_CHANGED_EVENT, addCustomSkill, deleteCustomSkill, fetchCustomSkills } from '@/services/aiSkillsService';
 import { addGithubPick, isPublicRepo } from '@/services/githubPicksService';
-import { parseRepo, repoFromLink, safeHttps } from '@/lib/links';
+import { parseRepo, repoFromLink, safeHttps, withHttps } from '@/lib/links';
 import { AI_SKILLS, SKILL_CATEGORIES, type SkillCategory } from '@/data/aiSkills';
 import { AGENT_LABEL, AgentMark, type Agent } from '@/components/skills/AgentMarks';
 
@@ -71,7 +71,7 @@ export function AiSkillsAdmin() {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const url = safeHttps(form.url);
+    const url = safeHttps(withHttps(form.url));
     if (!url) return toast({ title: 'Enter the skill link, starting with https://', variant: 'destructive' });
     if (!form.agents.length) return toast({ title: 'Pick at least one agent', variant: 'destructive' });
     if (AI_SKILLS.some((s) => s.url === url)) return toast({ title: 'That skill is already in the built-in list', variant: 'destructive' });

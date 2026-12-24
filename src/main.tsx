@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client'
 import { BrowserRouter as Router, Routes, Route, useNavigate } from 'react-router-dom'
 import { ClerkProvider } from '@clerk/react'
 import App from './App'
+import { LoadErrorBoundary } from './components/LoadErrorBoundary'
 const Login = lazy(() => import('./pages/Login'))
 import './index.css'
 
@@ -41,8 +42,10 @@ function Root() {
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    <Router>
-      <Root />
-    </Router>
+    <LoadErrorBoundary>
+      <Router>
+        <Root />
+      </Router>
+    </LoadErrorBoundary>
   </React.StrictMode>,
 )

@@ -1,6 +1,6 @@
 // What a person's own repo or skill looks like, and how approving one works.
 // No "@/" imports, so tests/*.test.mjs can load this file directly.
-import { linkKey, parseRepo, repoFromLink, safeHttps } from './links.ts';
+import { linkKey, parseRepo, repoFromLink, safeHttps, withHttps } from './links.ts';
 
 export type SubmissionKind = 'repo' | 'skill';
 export type SubmissionStatus = 'private' | 'pending' | 'approved' | 'rejected';
@@ -51,7 +51,7 @@ export const cleanInput = (p: SubmissionInput): SubmissionInput => {
   const text = (v: string | null | undefined, max: number) => [...(v ?? '').trim()].slice(0, max).join('').trim();
   const repo = p.kind === 'repo' ? parseRepo(p.repo || p.url) : repoFromLink(p.url);
   if (p.kind === 'repo' && !repo) throw new Error('Enter a repo like owner/name or its GitHub link.');
-  const url = p.kind === 'repo' ? `https://github.com/${repo}` : safeHttps(p.url);
+  const url = p.kind === 'repo' ? `https://github.com/${repo}` : safeHttps(withHttps(p.url));
   if (!url || url.length > LIMITS.url) throw new Error('Enter the full link, starting with https://');
   const agents = ['claude', 'codex', 'gemini'].filter((a) => p.agents.includes(a));
   if (p.kind === 'skill' && !agents.length) throw new Error('Pick at least one agent.');

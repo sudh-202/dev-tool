@@ -675,7 +675,8 @@ function GithubPicksView() {
             <div className="flex lg:col-span-7 [&>*]:flex-1">
               <FeaturedCard pick={featured} stars={starsOf(featured.repo)} />
             </div>
-            <div className="grid content-start gap-4 lg:col-span-5">
+            {/* grid-cols-1: without it the column grows to its widest card and pushes the page sideways. */}
+            <div className="grid grid-cols-1 content-start gap-4 lg:col-span-5">
               <StarsChart repos={collection.repos} stars={stars} />
               <SourceTicket collection={collection} />
             </div>

@@ -53,3 +53,20 @@ export const timeAgo = (iso: string, now = Date.now()) => {
   if (months < 12) return months === 1 ? '1 month ago' : `${months} months ago`;
   return new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 };
+
+/** Largest document "Import file" takes. The notebook is also kept in the browser, which has little room. */
+export const IMPORT_MAX_BYTES = 200 * 1024;
+
+export const importProblem = (name: string, size: number): string | null => {
+  if (!/\.(txt|md|markdown)$/i.test(name)) return 'Choose a .txt or .md file.';
+  if (size > IMPORT_MAX_BYTES) return `That file is too large. The limit is ${IMPORT_MAX_BYTES / 1024} KB.`;
+  return null;
+};
+
+/** The note a text file becomes: its name without the ending as the title. Throws when there is no text in it. */
+export const noteFromFile = (name: string, text: string): { title: string; body: string } => {
+  const body = text.replace(/\r\n?/g, '\n').replace(/\s+$/, '');
+  if (body.includes('\u0000')) throw new Error('That file is not plain text.');
+  if (!body.trim()) throw new Error('That file is empty.');
+  return { title: name.replace(/\.(txt|md|markdown)$/i, '').trim().slice(0, 120), body };
+};

@@ -4,15 +4,10 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Sparkles, Wand2 } from 'lucide-react';
+import { Wand2 } from 'lucide-react';
+import { parseSmartInput, type ParsedTool } from '@/lib/smartInput';
 
-export type ParsedTool = {
-  name: string;
-  url: string;
-  description: string;
-  tags: string[];
-  email?: string;
-}
+export type { ParsedTool };
 
 interface SmartInputParserProps {
   onParsed: (tool: ParsedTool) => void;
@@ -20,55 +15,11 @@ interface SmartInputParserProps {
 
 export function SmartInputParser({ onParsed }: SmartInputParserProps) {
   const [input, setInput] = useState('');
-  const [isParsing, setIsParsing] = useState(false);
 
-  const parseSmartInput = async () => {
+  const parse = () => {
     if (!input.trim()) return;
-
-    setIsParsing(true);
-    
-    try {
-      // Smart parsing logic
-      const urlRegex = /(https?:\/\/[^\s]+)/g;
-      const urls = input.match(urlRegex) || [];
-      const mainUrl = urls[0] || '';
-
-      // Extract potential name (first word or domain)
-      let name = '';
-      if (mainUrl) {
-        try {
-          const domain = new URL(mainUrl).hostname.replace('www.', '');
-          name = domain.split('.')[0];
-          name = name.charAt(0).toUpperCase() + name.slice(1);
-        } catch (e) {
-          name = input.split(' ')[0];
-        }
-      } else {
-        name = input.split(' ')[0];
-      }
-
-      // Extract tags (words that look like tags)
-      const tagWords = input.toLowerCase().match(/\b(ai|api|dev|design|productivity|docs|planning|frontend|backend|database|deployment|monitoring|analytics|testing|ci\/cd|cloud|docker|kubernetes|react|vue|angular|nodejs|python|javascript|typescript)\b/g) || [];
-      const uniqueTags = [...new Set(tagWords)];
-
-      // Extract description (everything minus URL and potential name)
-      let description = input.replace(urlRegex, '').replace(name, '').trim();
-      if (description.startsWith(':')) description = description.slice(1).trim();
-
-      const parsed: ParsedTool = {
-        name: name || 'New Tool',
-        url: mainUrl,
-        description: description || '',
-        tags: uniqueTags,
-      };
-
-      onParsed(parsed);
-    } catch (error) {
-      console.error('Failed to parse input:', error);
-    } finally {
-      setIsParsing(false);
-      setInput('');
-    }
+    onParsed(parseSmartInput(input));
+    setInput('');
   };
 
   return (
@@ -83,13 +34,15 @@ export function SmartInputParser({ onParsed }: SmartInputParserProps) {
           className="flex-1"
           rows={2}
         />
+        {/* type="button": it sits inside the add-tool form and must not submit it. */}
         <Button
-          onClick={parseSmartInput}
-          disabled={!input.trim() || isParsing}
+          type="button"
+          onClick={parse}
+          disabled={!input.trim()}
           className="self-end"
         >
           <Wand2 className="h-4 w-4 mr-1" />
-          {isParsing ? 'Parsing...' : 'Parse'}
+          Parse
         </Button>
       </div>
     </div>

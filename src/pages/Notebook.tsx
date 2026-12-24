@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Lightbulb, NotebookPen, Search, Sparkles, StickyNote, X } from 'lucide-react';
+import { FileUp, Lightbulb, NotebookPen, Search, Sparkles, StickyNote, X } from 'lucide-react';
 import { PageHero } from '@/components/PageHero';
 import { AppLayout, useAppData } from '@/components/AppLayout';
 import { Input } from '@/components/ui/input';
@@ -11,7 +11,8 @@ import { EntryEditor } from '@/components/notebook/EntryEditor';
 import { chip } from '@/components/notebook/styles';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { notebookActions, useNotebook } from '@/hooks/useNotebook';
-import { KINDS, NotebookKind, isStale } from '@/lib/notebook';
+import { KINDS, NotebookKind, importProblem, isStale, noteFromFile } from '@/lib/notebook';
+import { toast } from '@/hooks/use-toast';
 import type { Tool } from '@/types';
 
 const KIND_ICON = { note: StickyNote, prompt: Sparkles, idea: Lightbulb } as const;
@@ -87,6 +88,28 @@ const NotebookContent = () => {
     setToolFilter('');
   };
 
+  const fileRef = useRef<HTMLInputElement>(null);
+  const importFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    // So that choosing the same file again is noticed.
+    e.target.value = '';
+    if (!file) return;
+    const refuse = (why: string) => toast({ title: 'Could not import', description: why, variant: 'destructive' });
+    const problem = importProblem(file.name, file.size);
+    if (problem) return void refuse(problem);
+    try {
+      const note = noteFromFile(file.name, await file.text());
+      notebookActions.add({ ...note, kind: 'note', tags: tag ? [tag] : [], toolIds: toolFilter ? [toolFilter] : [] });
+      // Drop the filters that would hide the new note.
+      setKind('all');
+      setQuery('');
+      setReviewOnly(false);
+      toast({ title: 'Imported as a note', description: file.name });
+    } catch (err) {
+      refuse(err instanceof Error ? err.message : 'The file could not be read.');
+    }
+  };
+
   return (
     <div className="flex-1">
       <div className="mx-3 mt-4 sm:mx-6 md:mt-5">
@@ -110,6 +133,13 @@ const NotebookContent = () => {
             autoTags={tag ? [tag] : []}
             onSubmit={(d) => notebookActions.add(d)}
           />
+          <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-border pt-3">
+            <Button type="button" variant="outline" className="min-h-11 rounded-full" onClick={() => fileRef.current?.click()}>
+              <FileUp className="h-4 w-4" aria-hidden="true" /> Import file
+            </Button>
+            <p className="text-xs font-medium text-muted-foreground">A .txt or .md file, up to 200 KB, saved as a note.</p>
+            <input ref={fileRef} type="file" accept=".txt,.md,.markdown,text/plain,text/markdown" className="hidden" onChange={(e) => void importFile(e)} />
+          </div>
         </section>
 
         {entries.length === 0 ? (

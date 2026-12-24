@@ -28,7 +28,7 @@ import { SuggestToolDialog } from "@/components/SuggestToolDialog";
 import { ContributeBar } from "@/components/submissions/ContributeBar";
 import { suggestTool } from "@/services/communityService";
 import { CategoryIcon } from "@/components/CategoryIcon";
-import { publishTool } from "@/services/publicToolsService";
+import { OWNER_USER_ID, publishTool } from "@/services/publicToolsService";
 import { useAuth as useClerkAuth, useUser } from "@clerk/react";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import type { RemoveScope } from "@/hooks/useNeonTools";
@@ -247,9 +247,12 @@ const Index = () => {
 
   const handleImportClick = (type: 'csv' | 'json') => {
     setImportType(type);
-    const fileInput = document.getElementById('import-file-input');
+    const fileInput = document.getElementById('import-file-input') as HTMLInputElement | null;
     if (fileInput) {
-      (fileInput as HTMLInputElement).click();
+      // Set on the element itself: the picker opens now, before React would render the new value.
+      fileInput.accept = type === 'csv' ? '.csv,text/csv' : '.json,application/json';
+      fileInput.value = '';
+      fileInput.click();
     }
   };
 
@@ -321,6 +324,12 @@ const Index = () => {
       toolCount,
     }));
   }, [tools, customCategories, allCategoryNames]);
+
+  // The add form offers every category the site has, not only the built-in ones.
+  const categoryOptions = useMemo(
+    () => categories.map((c) => c.name).filter(Boolean).sort((a, b) => a.localeCompare(b)),
+    [categories]
+  );
 
   const filteredTools = useMemo(() => {
     let filtered = tools;
@@ -510,11 +519,6 @@ const Index = () => {
               variant: "destructive",
             });
           }
-        } else {
-          toast({
-            title: "Tool added",
-            description: `${toolData.name} has been added to your dashboard.`,
-          });
         }
       }
       setEditingTool(null);
@@ -644,11 +648,6 @@ const Index = () => {
       await addTool({
         ...toolData,
         isPinned: false,
-      });
-
-      toast({
-        title: "Tool added",
-        description: `${toolData.name} has been added to your dashboard.`,
       });
     } catch (err) {
       toast({
@@ -1157,9 +1156,10 @@ const Index = () => {
         isOpen={isAddModalOpen}
         onClose={handleCloseModal}
         onSave={handleSaveTool}
-        categories={allCategoryNames}
+        categories={categoryOptions}
         editingTool={editingTool}
         canSendToAdmin={!!isSignedIn && !isAdmin}
+        publishesToEveryone={!!OWNER_USER_ID && user?.id === OWNER_USER_ID}
       />
 
       <Dialog open={isAIPromptOpen} onOpenChange={setIsAIPromptOpen}>
@@ -1187,7 +1187,6 @@ const Index = () => {
         type="file"
         id="import-file-input"
         className="hidden"
-        accept={importType === 'csv' ? ".csv" : ".json"}
         onChange={handleFileChange}
       />
     </div>

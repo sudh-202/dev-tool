@@ -30,6 +30,7 @@ import {
 } from 'lucide-react';
 import { exportToolsAsCSV } from '@/utils/exportUtils';
 import { useAuth } from '@clerk/react';
+import { webLink } from '@/lib/links';
 import { OWNER_USER_ID, publishTool, unpublishTool } from '@/services/publicToolsService';
 import { toast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
@@ -212,6 +213,10 @@ function SheetGrid() {
         await save(tool, { category, categories: category ? [category] : [] });
       } else if (column.key === 'name' && !value.trim()) {
         toast({ title: 'Name cannot be empty', variant: 'destructive' });
+      } else if (column.key === 'url' && value.trim()) {
+        const url = webLink(value);
+        if (url) await save(tool, { url });
+        else toast({ title: 'Enter a web address, like example.com or https://example.com', variant: 'destructive' });
       } else {
         await save(tool, { [column.key]: value } as Partial<Tool>);
       }

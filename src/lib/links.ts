@@ -13,6 +13,27 @@ export const safeHttps = (input: string | null | undefined): string | null => {
   }
 };
 
+/**
+ * A link as typed, with https:// put in front when it has none ("figma.com/file" works as typed).
+ * Only text that starts like a host name is touched, so "javascript:", "data:" and the rest stay as they are and get refused.
+ */
+export const withHttps = (input: string | null | undefined): string => {
+  const text = (input ?? '').trim();
+  return /^(?:[\p{L}\p{N}-]+\.)+(?:\p{L}{2,}|xn--[a-z0-9-]+)(?::\d{1,5})?(?:[/?#]\S*)?$/iu.test(text) ? `https://${text}` : text;
+};
+
+/** The web address to save for a typed link (http or https only), or null when it is not one. */
+export const webLink = (input: string | null | undefined): string | null => {
+  const url = withHttps(input);
+  if (!/^https?:\/\/[^\s/]/i.test(url)) return null;
+  try {
+    new URL(url);
+    return url;
+  } catch {
+    return null;
+  }
+};
+
 // First path parts on github.com that are GitHub's own pages, not people or teams.
 const NOT_OWNERS = new Set([
   'about', 'apps', 'collections', 'contact', 'customer-stories', 'explore', 'features', 'issues', 'login', 'marketplace',

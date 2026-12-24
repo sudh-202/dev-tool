@@ -24,7 +24,7 @@ import {
 } from '@/components/ui/popover';
 import { useAIProvider } from '@/contexts/AIProviderContext';
 import { PublishChoice, type Choice } from '@/components/submissions/PublishChoice';
-import { safeHttps } from '@/lib/links';
+import { safeHttps, webLink, withHttps } from '@/lib/links';
 
 interface AddToolModalProps {
   isOpen: boolean;
@@ -34,9 +34,11 @@ interface AddToolModalProps {
   editingTool?: Tool | null;
   /** Offer to send a new tool to the admin too (signed-in people who are not the admin). */
   canSendToAdmin?: boolean;
+  /** A new tool saved here also goes into the shared catalog (the owner's account). */
+  publishesToEveryone?: boolean;
 }
 
-export function AddToolModal({ isOpen, onClose, onSave, categories, editingTool, canSendToAdmin = false }: AddToolModalProps) {
+export function AddToolModal({ isOpen, onClose, onSave, categories, editingTool, canSendToAdmin = false, publishesToEveryone = false }: AddToolModalProps) {
   const [formData, setFormData] = useState({
     name: '',
     url: '',
@@ -62,6 +64,7 @@ export function AddToolModal({ isOpen, onClose, onSave, categories, editingTool,
   const [choice, setChoice] = useState<Choice>('private');
   const offerSend = canSendToAdmin && !editingTool;
   const sendToAdmin = offerSend && choice === 'public';
+  const forEveryone = publishesToEveryone && !editingTool;
   
   // Use global AI provider context instead of local state
   const { currentProvider } = useAIProvider();
@@ -112,7 +115,9 @@ export function AddToolModal({ isOpen, onClose, onSave, categories, editingTool,
     setErrors({});
     setFormSubmitted(false);
     setChoice('private');
-  }, [editingTool, isOpen, categories]);
+    // Not on `categories`: it changes whenever the catalog reloads and would wipe what is being typed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editingTool, isOpen]);
 
   const validateForm = () => {
     const newErrors: {[key: string]: string} = {};
@@ -123,9 +128,9 @@ export function AddToolModal({ isOpen, onClose, onSave, categories, editingTool,
     
     if (!formData.url.trim()) {
       newErrors.url = 'URL is required';
-    } else if (!/^https?:\/\/.+/.test(formData.url)) {
-      newErrors.url = 'Please enter a valid URL (including http:// or https://)';
-    } else if (sendToAdmin && !safeHttps(formData.url)) {
+    } else if (!webLink(formData.url)) {
+      newErrors.url = 'Enter a web address, like example.com or https://example.com';
+    } else if (sendToAdmin && !safeHttps(webLink(formData.url))) {
       newErrors.url = 'Only links that start with https:// can be published for everyone';
     }
     
@@ -383,7 +388,7 @@ export function AddToolModal({ isOpen, onClose, onSave, categories, editingTool,
       
       onSave({
         name: formData.name.trim(),
-        url: formData.url.trim(),
+        url: webLink(formData.url)!,
         description: formData.description.trim() || undefined,
         category: categoryToUse,
         categories: formData.categories.length > 0 ? formData.categories : [categoryToUse],
@@ -408,7 +413,9 @@ export function AddToolModal({ isOpen, onClose, onSave, categories, editingTool,
           <DialogDescription>
             {editingTool 
               ? 'Update the details of your developer tool.' 
-              : 'Add a new developer tool to your dashboard.'}
+              : forEveryone
+                ? 'This tool will be visible to everyone who opens DevTools. Your email field, API key and notes are not shared.'
+                : 'Add a new developer tool to your dashboard.'}
           </DialogDescription>
         </DialogHeader>
 
@@ -448,11 +455,15 @@ export function AddToolModal({ isOpen, onClose, onSave, categories, editingTool,
             </div>
             <div className="space-y-2">
               <Label htmlFor="url" className={errors.url ? "text-destructive" : ""}>URL*</Label>
+              {/* Not type="url": the browser would refuse "example.com" before we can add https://. */}
               <Input
                 id="url"
-                type="url"
+                inputMode="url"
+                autoCapitalize="none"
+                spellCheck={false}
                 value={formData.url}
                 onChange={(e) => handleInputChange('url', e.target.value)}
+                onBlur={() => setFormData(prev => ({ ...prev, url: withHttps(prev.url) }))}
                 placeholder="https://example.com"
                 className={errors.url ? "border-destructive" : ""}
                 aria-invalid={!!errors.url}
@@ -548,12 +559,12 @@ export function AddToolModal({ isOpen, onClose, onSave, categories, editingTool,
           </div>
 
           <div className="space-y-2">
-            <Label>Primary Category</Label>
+            <Label className={formSubmitted && errors.categories ? 'text-destructive' : ''}>Primary Category*</Label>
             <Select 
               value={formData.category} 
               onValueChange={handleCategoryChange}
             >
-              <SelectTrigger className={formSubmitted && errors.categories ? 'border-destructive' : ''}>
+              <SelectTrigger aria-required="true" aria-label="Primary category (required)" className={formSubmitted && errors.categories ? 'border-destructive' : ''}>
                 <SelectValue placeholder="Select category" />
               </SelectTrigger>
               <SelectContent>
@@ -679,7 +690,7 @@ export function AddToolModal({ isOpen, onClose, onSave, categories, editingTool,
               Cancel
             </Button>
             <Button type="submit">
-              {editingTool ? 'Update Tool' : sendToAdmin ? 'Add and send to the admin' : 'Add Tool'}
+              {editingTool ? 'Update Tool' : sendToAdmin ? 'Add and send to the admin' : forEveryone ? 'Add for everyone' : 'Add Tool'}
             </Button>
           </DialogFooter>
         </form>
