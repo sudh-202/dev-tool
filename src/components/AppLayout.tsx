@@ -8,6 +8,7 @@ import { Sidebar } from '@/components/Sidebar';
 import { useNeonTools } from '@/hooks/useNeonTools';
 import { useBookmarks, resolveBookmarkView } from '@/hooks/useBookmarks';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
+import { webLink } from '@/lib/links';
 
 const defaultCategories = [
   'Frontend',
@@ -122,7 +123,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
           customCategories={customCategories}
           bookmarkGroups={resolvedGroups}
           ungroupedBookmarks={ungrouped}
-          onBookmarkClick={(tool) => window.open(tool.url, '_blank')}
+          onBookmarkClick={(tool) => { const url = webLink(tool.url); if (url) window.open(url, '_blank'); }}
           onRemoveBookmark={toggleBookmark}
         />
         <div className="flex-1 min-w-0 flex flex-col pb-24 md:ml-60 md:pb-0">

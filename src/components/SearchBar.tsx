@@ -9,6 +9,7 @@ import { Tool } from '@/types';
 import { useDebounce } from '@/hooks/useDebounce';
 import { toast } from '@/hooks/use-toast';
 import { useAIProvider } from '@/contexts/AIProviderContext';
+import { webLink } from '@/lib/links';
 
 interface SearchBarProps {
   onSearch: (query: string) => void;
@@ -311,7 +312,7 @@ export function SearchBar({
                       <Button
                         variant="ghost"
                         size="sm"
-                        onClick={() => window.open(result.url, '_blank')}
+                        onClick={() => { const url = webLink(result.url); if (url) window.open(url, '_blank'); }}
                         className="h-7 w-7 sm:h-8 sm:w-8 p-0"
                       >
                         <ExternalLink className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-muted-foreground" />

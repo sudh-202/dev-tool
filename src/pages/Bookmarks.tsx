@@ -39,6 +39,7 @@ import {
 import { toast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { GROUP_ICONS, GROUP_EMOJIS, GroupIcon } from '@/lib/groupIcons';
+import { webLink } from '@/lib/links';
 
 /** Popover for picking a group avatar: a Lucide icon or an emoji. */
 function IconPicker({
@@ -417,7 +418,7 @@ const BookmarksContent = () => {
                         <div className="flex items-center gap-2">
                           <span className="font-medium text-sm truncate">{tool.name}</span>
                           <a
-                            href={tool.url}
+                            href={webLink(tool.url) ?? undefined}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="text-muted-foreground hover:text-foreground"
