@@ -1,6 +1,7 @@
 import type { PostgrestClient } from '@supabase/postgrest-js';
 import { neon, neonPublic } from '@/integrations/neon/client';
 import { Tool, ToolDetails, ToolPricing } from '@/types';
+import { webLink } from '@/lib/links';
 
 // The shared catalog: tools the owner publishes for everyone. Readable without signing in.
 // The table is not in the generated Database types, so query it loosely.
@@ -140,6 +141,7 @@ const fetchPublicTools = async (): Promise<Tool[]> => {
  * Leaves the agent details alone when the tool is already there: columns not sent are not changed.
  */
 export const publishTool = async (tool: Tool): Promise<void> => {
+  if (!webLink(tool.url)) throw new Error('This tool has no web address, so it cannot be made public.');
   const { error } = await db.from('public_tools').upsert(
     {
       title: tool.name,

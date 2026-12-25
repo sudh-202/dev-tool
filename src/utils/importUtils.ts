@@ -1,4 +1,5 @@
 import { Tool } from "@/types";
+import { webLink } from "@/lib/links";
 
 // Helper to parse CSV line handling quotes
 const parseCSVLine = (line: string): string[] => {
@@ -70,7 +71,7 @@ export const importToolsFromCSV = async (
           if (columns.length < 2) continue;
 
           const name = columns[0] || "Untitled Tool";
-          const url = columns[1] || "";
+          const url = webLink(columns[1]); // rows with script or other non-web links are skipped
 
           if (!name || !url) continue;
 
@@ -173,7 +174,7 @@ export const importToolsFromJSON = async (
             // Validation and sanitization
             return {
               name: item.name || "Untitled",
-              url: item.url || "",
+              url: webLink(typeof item.url === "string" ? item.url : "") ?? "",
               description: item.description || "",
               category: item.category || "Other",
               categories: Array.isArray(item.categories)

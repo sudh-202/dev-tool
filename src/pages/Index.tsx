@@ -59,6 +59,7 @@ import {
 } from "@/services/neonService";
 import { exportToolsAsCSV, exportToolsAsJSON } from "@/utils/exportUtils";
 import { importToolsFromCSV, importToolsFromJSON } from "@/utils/importUtils";
+import { webLink } from "@/lib/links";
 
 const defaultCategories = [
   "Frontend",
@@ -623,15 +624,17 @@ const Index = () => {
   };
 
   const handleToolClick = async (tool: Tool) => {
+    // Never opens a script or data link, even one saved before imports were checked.
+    const url = webLink(tool.url);
     // Counted in this browser and sent in a batch later (see usageService).
     trackUsage("tool", tool.name);
     // Update usage tracking
     try {
       await trackToolUsage(tool.id);
-      window.open(tool.url, "_blank");
+      if (url) window.open(url, "_blank");
     } catch (err) {
       // Just open the URL even if tracking fails
-      window.open(tool.url, "_blank");
+      if (url) window.open(url, "_blank");
       console.error("Failed to track tool usage:", err);
     }
   };
