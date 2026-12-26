@@ -103,6 +103,9 @@ export interface PublicCount {
   active7: number;
 }
 
+/** The home page shows the user count only from this many users on: a very small number puts visitors off. */
+export const MIN_PUBLIC_USERS = 100;
+
 const COUNT_KEY = 'public-user-count-v1';
 const COUNT_TTL = 6 * 60 * 60_000;
 let countInflight: Promise<PublicCount | null> | null = null;

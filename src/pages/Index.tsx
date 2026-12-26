@@ -17,7 +17,7 @@ import { QuickNotes } from "@/components/QuickNotes";
 import { Button } from "@/components/ui/button";
 import { MostUsedTools } from "@/components/MostUsedTools";
 import { CategoryLegend } from "@/components/CategoryLegend";
-import { trackUsage, usePublicUserCount } from "@/services/usageService";
+import { MIN_PUBLIC_USERS, trackUsage, usePublicUserCount } from "@/services/usageService";
 import { CategoryHero } from "@/components/CategoryHero";
 import { TourDialog, TourButton, TourNudge } from "@/components/ProductTour";
 import { DeleteToolDialog } from "@/components/DeleteToolDialog";
@@ -867,7 +867,7 @@ const Index = () => {
             </div>
 
             <div className="flex items-center gap-2 sm:flex-wrap sm:gap-3">
-              {userCount && userCount.users > 0 && (
+              {userCount && userCount.users >= MIN_PUBLIC_USERS && (
                 <span
                   className="hidden h-10 items-center gap-1.5 whitespace-nowrap rounded-full bg-white px-3.5 text-[13px] font-semibold text-[#0B1424] lg:inline-flex"
                   title={`${userCount.users.toLocaleString()} ${userCount.users === 1 ? "person uses" : "people use"} DevTools, ${userCount.active7} active this week`}
