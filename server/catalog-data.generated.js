@@ -1032,6 +1032,122 @@ export default {
    "checkedAt": "2026-12-26",
    "collection": "Make your UI move: animation repos for your agent",
    "added": "2026-12-26"
+  },
+  {
+   "repo": "mozman/ezdxf",
+   "name": "ezdxf",
+   "category": "other",
+   "what": "Create, read and change DXF drawings with Python.",
+   "bestFor": "Developers who work with CAD drawings in code",
+   "tags": [
+    "dxf",
+    "cad drawing",
+    "autocad",
+    "python"
+   ],
+   "language": "Python",
+   "license": "MIT",
+   "useCases": [
+    "write a floor plan out as DXF",
+    "read and edit existing drawings"
+   ],
+   "install": null,
+   "checkedAt": "2026-12-26",
+   "collection": "CAD and building models in code",
+   "added": "2026-12-26"
+  },
+  {
+   "repo": "FreeCAD/FreeCAD",
+   "name": "FreeCAD",
+   "category": "other",
+   "what": "A free 3D parametric modeller for desktop computers.",
+   "bestFor": "Designers and engineers who want open-source CAD",
+   "tags": [
+    "cad",
+    "bim",
+    "3d modelling",
+    "parametric"
+   ],
+   "language": "C++",
+   "license": "LGPL-2.1",
+   "useCases": [
+    "model parts and buildings",
+    "change a design by editing its measurements"
+   ],
+   "install": null,
+   "checkedAt": "2026-12-26",
+   "collection": "CAD and building models in code",
+   "added": "2026-12-26"
+  },
+  {
+   "repo": "IfcOpenShell/IfcOpenShell",
+   "name": "IfcOpenShell",
+   "category": "other",
+   "what": "A library and geometry engine for IFC building models.",
+   "bestFor": "Developers building tools for architecture and construction",
+   "tags": [
+    "ifc",
+    "bim",
+    "building model",
+    "architecture"
+   ],
+   "language": "C++",
+   "license": "LGPL-3.0",
+   "useCases": [
+    "read and write IFC files",
+    "turn building data into 3D shapes"
+   ],
+   "install": null,
+   "checkedAt": "2026-12-26",
+   "collection": "CAD and building models in code",
+   "added": "2026-12-26"
+  },
+  {
+   "repo": "CadQuery/cadquery",
+   "name": "CadQuery",
+   "category": "other",
+   "what": "Build 3D CAD models by writing Python scripts.",
+   "bestFor": "People who prefer code to drawing by hand",
+   "tags": [
+    "cad",
+    "3d model",
+    "python",
+    "step",
+    "parametric"
+   ],
+   "language": "Python",
+   "license": "Apache-2.0",
+   "useCases": [
+    "script parts with exact measurements",
+    "generate many sizes of one design"
+   ],
+   "install": null,
+   "checkedAt": "2026-12-26",
+   "collection": "CAD and building models in code",
+   "added": "2026-12-26"
+  },
+  {
+   "repo": "build123d/build123d",
+   "name": "build123d",
+   "category": "other",
+   "what": "A Python library for programming CAD models.",
+   "bestFor": "Python users making precise 2D and 3D shapes",
+   "tags": [
+    "cad",
+    "3d printing",
+    "python",
+    "geometry"
+   ],
+   "language": "Python",
+   "license": "Apache-2.0",
+   "useCases": [
+    "design parts for 3D printing",
+    "build shapes from sketches in code"
+   ],
+   "install": null,
+   "checkedAt": "2026-12-26",
+   "collection": "CAD and building models in code",
+   "added": "2026-12-26"
   }
  ],
  "aiSkills": [
