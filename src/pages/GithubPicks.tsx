@@ -236,7 +236,10 @@ function GithubPicksView() {
     requestAnimationFrame(() => resultsRef.current?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' }));
   };
 
-  const ownKeys = new Set(visible.map((p) => p.repo.toLowerCase()));
+  // Your own repos, filtered and sorted like the list.
+  const place = new Map(visible.map((p, i) => [p.repo.toLowerCase(), i]));
+  const placeOf = (s: UserSubmission) => place.get((s.repo ?? '').toLowerCase()) ?? -1;
+  const ownShown = own.filter((s) => placeOf(s) >= 0).sort((a, b) => placeOf(a) - placeOf(b));
   const sorts: PickSort[] = searching ? ['match', 'newest', 'stars', 'az'] : ['newest', 'stars', 'az'];
   const pageButton = cn('min-h-11 rounded-lg px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted aria-disabled:cursor-default aria-disabled:opacity-40 aria-disabled:hover:bg-transparent', focusRing);
   const emptyButton = cn('min-h-11 rounded-lg border border-border px-4 text-sm font-medium text-foreground transition-colors hover:bg-muted', focusRing);
@@ -359,7 +362,7 @@ function GithubPicksView() {
         {/* A new key per filter, order and page: the list fades in once, and not on every letter typed. */}
         <div id="github-picks-board" key={[category, collection.id, sort, page].join('|')} className="gp-fade">
           {mine ? (
-            <MySubmissionsSection title="Your repos" items={own.filter((s) => ownKeys.has((s.repo ?? '').toLowerCase()))} className="pt-5" />
+            <MySubmissionsSection title="Your repos" items={ownShown} className="pt-5" />
           ) : (
             visible.length > 0 && (
               <ul>

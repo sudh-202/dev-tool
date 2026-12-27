@@ -98,7 +98,7 @@ export function PickRow({ pick, stars, open, onToggle }: { pick: Pick; stars?: n
             </h3>
             <Stars n={stars} className="flex shrink-0 lg:hidden" />
           </div>
-          <p className="hidden truncate text-[13px] text-muted-foreground lg:block">{pick.repo}</p>
+          <p className={cn('hidden text-[13px] text-muted-foreground lg:block', open ? '[overflow-wrap:anywhere]' : 'truncate')}>{pick.repo}</p>
           {pick.mine && <p className="text-[13px] font-medium text-foreground">Yours ({STATUS_LABEL[pick.mine]})</p>}
           <p className={cn('text-sm leading-snug text-muted-foreground [overflow-wrap:anywhere] lg:hidden', !open && 'line-clamp-2')}>{pick.what}</p>
         </div>
