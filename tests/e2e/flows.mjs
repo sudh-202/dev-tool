@@ -283,6 +283,7 @@ check('admin: an item the sender changed meanwhile is not published', async (p, 
   const admin = await other('admin');
   await admin.goto('/admin');
   await admin.until(inQueue('my-kit'));
+  await openMine(p);
   await p.click('button', 'Take back');
   await p.see('Only you');
   await admin.click('button', 'Approve my-kit');
