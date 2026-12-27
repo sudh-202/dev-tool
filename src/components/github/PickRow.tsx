@@ -64,11 +64,12 @@ const Stars = ({ n, className }: { n?: number; className?: string }) => (
 export function PickRow({ pick, stars, open, onToggle }: { pick: Pick; stars?: number; open: boolean; onToggle: () => void }) {
   const detailsId = useId();
   const url = repoUrl(pick.repo);
-  const facts: [string, string | null | undefined][] = [
+  // `true`: the wide row already shows this one.
+  const facts: [string, string | null | undefined, true?][] = [
     ['Good for', pick.bestFor],
     ['Use it to', pick.useCases?.join(', ')],
-    ['Repo', pick.repo],
-    ['Language', pick.language],
+    ['Repo', pick.repo, true],
+    ['Language', pick.language, true],
     ['Licence', pick.license || 'Not stated'],
     ['Category', PICK_CATEGORIES[pick.category].label],
   ];
@@ -99,9 +100,9 @@ export function PickRow({ pick, stars, open, onToggle }: { pick: Pick; stars?: n
           </div>
           <p className="hidden truncate text-[13px] text-muted-foreground lg:block">{pick.repo}</p>
           {pick.mine && <p className="text-[13px] font-medium text-foreground">Yours ({STATUS_LABEL[pick.mine]})</p>}
-          <p className="line-clamp-2 text-sm leading-snug text-muted-foreground [overflow-wrap:anywhere] lg:hidden">{pick.what}</p>
+          <p className={cn('text-sm leading-snug text-muted-foreground [overflow-wrap:anywhere] lg:hidden', !open && 'line-clamp-2')}>{pick.what}</p>
         </div>
-        <p className="hidden text-sm leading-snug text-muted-foreground [overflow-wrap:anywhere] lg:line-clamp-2">{pick.what}</p>
+        <p className={cn('hidden text-sm leading-snug text-muted-foreground [overflow-wrap:anywhere]', open ? 'lg:block' : 'lg:line-clamp-2')}>{pick.what}</p>
         <span className="hidden truncate text-[13px] text-muted-foreground lg:block">{pick.language}</span>
         <Stars n={stars} className="hidden lg:flex" />
         <a
@@ -120,12 +121,11 @@ export function PickRow({ pick, stars, open, onToggle }: { pick: Pick; stars?: n
         <div id={detailsId} className="gp-open bg-muted/70">
           <div className="min-h-0 overflow-hidden">
             <div className="space-y-4 px-1 pb-5 pt-1 [overflow-wrap:anywhere] sm:px-2 lg:pl-[60px]">
-              <p className="max-w-[68ch] text-[15px] leading-relaxed text-foreground">{pick.what}</p>
               <dl className="grid max-w-[68ch] grid-cols-[5.5rem_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-sm">
                 {facts.map(
-                  ([name, value]) =>
+                  ([name, value, inRow]) =>
                     value && (
-                      <div key={name} className="contents">
+                      <div key={name} className={cn('contents', inRow && 'lg:hidden')}>
                         <dt className="text-muted-foreground">{name}</dt>
                         <dd className="text-foreground">{value}</dd>
                       </div>
@@ -133,7 +133,7 @@ export function PickRow({ pick, stars, open, onToggle }: { pick: Pick; stars?: n
                 )}
               </dl>
               {/* p-0.5 leaves room for the focus rings inside the clipped box. */}
-              <div className="flex flex-wrap gap-2 p-0.5">
+              <div className="-ml-0.5 flex flex-wrap gap-2 p-0.5">
                 <a
                   href={url}
                   target="_blank"
