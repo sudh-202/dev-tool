@@ -6,11 +6,12 @@ export default {
   "simulation": "Simulate",
   "control": "Plan and control",
   "learning": "Learn the basics",
-  "vision": "Help robots see",
+  "vision": "Seeing and tracking",
   "hardware": "Build the hardware",
   "sound": "Sound design",
   "vfx": "Visual effects",
   "design": "Design and UI",
+  "cad": "CAD and buildings",
   "other": "Worth a look"
  },
  "skillCategories": {
@@ -1036,7 +1037,7 @@ export default {
   {
    "repo": "mozman/ezdxf",
    "name": "ezdxf",
-   "category": "other",
+   "category": "cad",
    "what": "Create, read and change DXF drawings with Python.",
    "bestFor": "Developers who work with CAD drawings in code",
    "tags": [
@@ -1059,7 +1060,7 @@ export default {
   {
    "repo": "FreeCAD/FreeCAD",
    "name": "FreeCAD",
-   "category": "other",
+   "category": "cad",
    "what": "A free 3D parametric modeller for desktop computers.",
    "bestFor": "Designers and engineers who want open-source CAD",
    "tags": [
@@ -1082,7 +1083,7 @@ export default {
   {
    "repo": "IfcOpenShell/IfcOpenShell",
    "name": "IfcOpenShell",
-   "category": "other",
+   "category": "cad",
    "what": "A library and geometry engine for IFC building models.",
    "bestFor": "Developers building tools for architecture and construction",
    "tags": [
@@ -1105,7 +1106,7 @@ export default {
   {
    "repo": "CadQuery/cadquery",
    "name": "CadQuery",
-   "category": "other",
+   "category": "cad",
    "what": "Build 3D CAD models by writing Python scripts.",
    "bestFor": "People who prefer code to drawing by hand",
    "tags": [
@@ -1129,7 +1130,7 @@ export default {
   {
    "repo": "build123d/build123d",
    "name": "build123d",
-   "category": "other",
+   "category": "cad",
    "what": "A Python library for programming CAD models.",
    "bestFor": "Python users making precise 2D and 3D shapes",
    "tags": [
@@ -1148,6 +1149,129 @@ export default {
    "checkedAt": "2026-12-26",
    "collection": "CAD and building models in code",
    "added": "2026-12-26"
+  },
+  {
+   "repo": "GuyTevet/motion-diffusion-model",
+   "name": "Motion Diffusion Model",
+   "category": "vfx",
+   "what": "Turns a written description into 3D human movement. The SMPL body model it uses has its own licence.",
+   "bestFor": "Animators and researchers trying text-to-motion",
+   "tags": [
+    "text to motion",
+    "animation",
+    "diffusion",
+    "human motion",
+    "smpl"
+   ],
+   "language": "Python",
+   "license": "MIT",
+   "useCases": [
+    "make a walk or a gesture from a sentence",
+    "edit part of an existing motion"
+   ],
+   "install": null,
+   "checkedAt": "2026-12-27",
+   "collection": "Human motion and digital animation",
+   "added": "2026-12-27"
+  },
+  {
+   "repo": "EricGuo5513/HumanML3D",
+   "name": "HumanML3D",
+   "category": "training",
+   "what": "Scripts that build a set of 3D human motions with text descriptions. The source motion data has its own research licence.",
+   "bestFor": "People training text-to-motion models",
+   "tags": [
+    "dataset",
+    "human motion",
+    "text to motion",
+    "mocap",
+    "animation"
+   ],
+   "language": "Python",
+   "license": "MIT",
+   "useCases": [
+    "train a model that makes motion from text",
+    "compare results on a shared test set"
+   ],
+   "install": null,
+   "checkedAt": "2026-12-27",
+   "collection": "Human motion and digital animation",
+   "added": "2026-12-27"
+  },
+  {
+   "repo": "open-mmlab/mmpose",
+   "name": "MMPose",
+   "category": "vision",
+   "what": "A toolbox that finds body, hand, face and animal joints in pictures and video.",
+   "bestFor": "Developers and researchers working on pose tracking",
+   "tags": [
+    "pose estimation",
+    "keypoints",
+    "human motion",
+    "pytorch",
+    "tracking"
+   ],
+   "language": "Python",
+   "license": "Apache-2.0",
+   "useCases": [
+    "track joints in a video",
+    "train a pose model on your own pictures"
+   ],
+   "install": null,
+   "checkedAt": "2026-12-27",
+   "collection": "Human motion and digital animation",
+   "added": "2026-12-27"
+  },
+  {
+   "repo": "google-ai-edge/mediapipe",
+   "name": "MediaPipe",
+   "category": "vision",
+   "what": "Google’s ready-made on-device tools for tracking hands, faces and bodies, and more, on phones and the web.",
+   "bestFor": "App and web developers who need live tracking",
+   "tags": [
+    "hand tracking",
+    "face mesh",
+    "pose",
+    "on device",
+    "android",
+    "ios",
+    "web"
+   ],
+   "language": "C++",
+   "license": "Apache-2.0",
+   "useCases": [
+    "drive an avatar from a webcam",
+    "add hand gestures to an app"
+   ],
+   "install": null,
+   "checkedAt": "2026-12-27",
+   "collection": "Human motion and digital animation",
+   "added": "2026-12-27"
+  },
+  {
+   "repo": "yohanshin/WHAM",
+   "name": "WHAM",
+   "category": "vision",
+   "what": "Recovers a person’s 3D movement, and where they walk, from ordinary video. Needs the SMPL body model, which has its own licence.",
+   "bestFor": "Animators and researchers capturing motion without a suit",
+   "tags": [
+    "motion capture",
+    "video",
+    "3d pose",
+    "human motion",
+    "animation",
+    "smpl"
+   ],
+   "language": "Python",
+   "license": "MIT",
+   "useCases": [
+    "turn a phone video into motion data",
+    "study how people move"
+   ],
+   "install": null,
+   "checkedAt": "2026-12-27",
+   "collection": "Human motion and digital animation",
+   "added": "2026-12-27"
   }
  ],
  "aiSkills": [
