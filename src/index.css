@@ -409,3 +409,32 @@ html body[data-scroll-locked] { margin-right: 0 !important; padding-right: 0 !im
   .agent-cycle > svg { animation: none; }
   .agent-cycle > svg:first-child { opacity: 1; }
 }
+
+/* ---- GitHub picks: entrance, tilt and parallax. Only transform and opacity move. ---- */
+@keyframes gp-rise { from { opacity: 0; transform: translateY(14px); } }
+@keyframes gp-float { 50% { transform: translateY(-7px); } }
+.gp-rise { animation: gp-rise 0.45s cubic-bezier(0.2, 0.7, 0.3, 1) backwards; }
+.gp-wait { opacity: 0; }
+.gp-float { animation: gp-float 6s ease-in-out infinite; }
+.gp-layer {
+  transform: translate3d(
+    calc(var(--px, 0) * var(--move)),
+    calc(var(--py, 0) * var(--move) + var(--sy, 0) * var(--drift) * 1px),
+    0
+  );
+  transition: transform 0.25s ease-out;
+}
+/* Stacked above the words on small screens: drifting down would cover them. */
+@media (max-width: 1023px) { .gp-layer { --sy: 0; } }
+.gp-card { transition: transform 0.2s ease-out, border-color 0.2s, box-shadow 0.2s; }
+@media (hover: hover) {
+  .gp-card:not(:disabled):hover {
+    transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-4px);
+    box-shadow: 0 16px 30px -20px rgba(11, 20, 36, 0.55);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gp-rise, .gp-float { animation: none; }
+  .gp-wait { opacity: 1; }
+  .gp-layer, .gp-card, .gp-card:not(:disabled):hover { transform: none; transition: none; }
+}
