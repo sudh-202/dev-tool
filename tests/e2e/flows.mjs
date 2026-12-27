@@ -37,12 +37,12 @@ const dialogOpen = (p, title) => p.until(`document.querySelector('[role=dialog]'
 const dialogClosed = (p) => p.until(`!document.querySelector('[role=dialog]')`, 'the dialog to close');
 const inQueue = (name) => `[...document.querySelectorAll('[data-review]')].find((li) => li.innerText.includes(${JSON.stringify(name)}))`;
 
-check('github search: the button opens the field and the bar stays on screen', async (p, shot) => {
+check('github search: "/" opens the field, and clearing brings the list back', async (p, shot) => {
   await p.goto('/github');
-  await p.see('Recently added');
-  assert.equal(await p.evaluate(`[...document.querySelectorAll('select')].every((s) => s.selectedOptions[0].text === 'All picks')`), true);
+  await p.see('repos worth using');
+  assert.deepEqual(await p.evaluate(`[...document.querySelectorAll('select')].map((s) => s.selectedOptions[0].text)`), ['All collections', 'Newest first']);
   const y = await p.evaluate('scrollY');
-  await p.click('button', 'Search', SEARCH);
+  await p.key('/');
   assert.equal(await p.evaluate(`document.activeElement.type`), 'search');
   assert.ok(await barInView(p));
   assert.equal(await p.evaluate('scrollY'), y, 'the page did not move');
@@ -51,17 +51,16 @@ check('github search: the button opens the field and the bar stays on screen', a
   await p.until(card('21ar/open-ui'), 'Open UI in the results');
   await p.key('Enter');
   await sleep(700);
-  assert.ok(await barInView(p), 'the bar is still on screen after Enter');
   assert.equal(await p.evaluate(`document.querySelector('${SEARCH} input').value`), 'open ui');
   await shot('search-open-ui');
   await p.click('button', 'Clear search', SEARCH);
-  await p.see('Recently added');
+  await p.see('repos worth using');
 });
 
 check('github search: finds built-in and added repos by words, link and category', async (p) => {
   await p.goto('/github');
-  await p.see('Recently added');
-  await p.click('button', 'Search', SEARCH);
+  await p.see('repos worth using');
+  await p.click('field', /^Search repos/, SEARCH);
   for (const [q, repo] of [['open-ui', '21ar/open-ui'], ['https://github.com/21AR/Open-UI', '21ar/open-ui'], ['tables website', 'older/table-kit'], ['ros mcp', 'robotmcp/ros-mcp-server']]) {
     await p.type(q);
     await p.until(card(repo), `${repo} for "${q}"`);
@@ -105,6 +104,8 @@ check('signed out: every Add button goes to sign-in and comes back to the open f
   }
 });
 
+const openMine = (p) => p.click('button', /^Your repos/, '[aria-label="Filter by category"]');
+
 const addRepo = async (p, repo, choice, shot) => {
   await p.goto('/github', 'a');
   await p.click('button', 'Add a repo', 'header');
@@ -123,18 +124,18 @@ check('repo: keeping one for yourself, invisible to everyone else', async (p, sh
   await p.see('Your repos');
   await p.see('Only you');
   await shot('your-repos');
-  await p.click('button', 'Search', SEARCH);
+  await p.click('field', /^Search repos/, SEARCH);
   await p.type('my kit');
   await p.until(card('me/my-kit'));
-  await p.see('Yours · Only you');
+  await p.see('Yours (Only you)');
   const [r] = await row('SELECT * FROM user_submissions');
   assert.deepEqual([r.user_id, r.status, r.url, r.repo, r.language], [USERS.a.id, 'private', 'https://github.com/me/my-kit', 'me/my-kit', 'TypeScript']);
 
   for (const who of ['b', 'out']) {
     const q = await other(who);
     await q.goto('/github');
-    await q.see('Recently added');
-    await q.click('button', 'Search', SEARCH);
+    await q.see('repos worth using');
+    await q.click('field', /^Search repos/, SEARCH);
     await q.type('me/my-kit');
     await q.see('0 repos match');
   }
@@ -166,7 +167,8 @@ check('repo: send, admin edits and approves, everyone sees it', async (p, shot, 
   await visitor.until(card('me/my-kit'));
   await visitor.see('My kit, renamed');
   await p.goto('/github');
-  await p.see('Published');
+  await p.see('Yours (Published)');
+  await openMine(p);
 
   // Their own later change stays theirs.
   await p.click('button', 'Edit my-kit');
@@ -181,6 +183,7 @@ check('repo: send, admin edits and approves, everyone sees it', async (p, shot, 
 
 check('repo: take back, send again, edit and delete', async (p) => {
   await addRepo(p, 'me/my-kit', 'Send to the admin to publish for everyone');
+  await openMine(p);
   await p.click('button', 'Take back');
   await p.see('Only you');
   await p.click('button', 'Send to the admin');

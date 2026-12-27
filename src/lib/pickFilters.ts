@@ -1,4 +1,4 @@
-// Sorting and address parameters for GitHub picks. No "@/" imports, so tests/*.test.mjs can load this file directly.
+// Sorting, paging and address parameters for GitHub picks. No "@/" imports, so tests/*.test.mjs can load this file directly.
 
 export type PickSort = 'match' | 'newest' | 'stars' | 'az';
 
@@ -35,4 +35,12 @@ export const withParams = (search: string | URLSearchParams, changes: Record<str
     else next.delete(key);
   }
   return next;
+};
+
+/** The page the address asks for, kept within the pages there are, and the part of the list it shows. */
+export const pageOf = (param: string | null, total: number, size: number) => {
+  const pages = Math.max(1, Math.ceil(total / size));
+  const wanted = /^\d+$/.test(param ?? '') ? Number(param) : 1;
+  const page = Math.min(Math.max(wanted, 1), pages);
+  return { page, pages, start: (page - 1) * size, end: Math.min(page * size, total) };
 };

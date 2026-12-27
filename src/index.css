@@ -410,31 +410,48 @@ html body[data-scroll-locked] { margin-right: 0 !important; padding-right: 0 !im
   .agent-cycle > svg:first-child { opacity: 1; }
 }
 
-/* ---- GitHub picks: entrance, tilt and parallax. Only transform and opacity move. ---- */
-@keyframes gp-rise { from { opacity: 0; transform: translateY(14px); } }
-@keyframes gp-float { 50% { transform: translateY(-7px); } }
-.gp-rise { animation: gp-rise 0.45s cubic-bezier(0.2, 0.7, 0.3, 1) backwards; }
-.gp-wait { opacity: 0; }
-.gp-float { animation: gp-float 6s ease-in-out infinite; }
-.gp-layer {
-  transform: translate3d(
-    calc(var(--px, 0) * var(--move)),
-    calc(var(--py, 0) * var(--move) + var(--sy, 0) * var(--drift) * 1px),
-    0
-  );
-  transition: transform 0.25s ease-out;
+/* ---- GitHub picks: a quiet, neutral palette for this page only. ---- */
+.gp-page {
+  --background: 220 14% 99%;
+  --foreground: 220 17% 14%;
+  --card: 0 0% 100%;
+  --card-foreground: 220 17% 14%;
+  --primary: 220 17% 14%;
+  --primary-foreground: 220 14% 99%;
+  --secondary: 210 17% 95%;
+  --secondary-foreground: 220 17% 14%;
+  --muted: 210 17% 95%;
+  --muted-foreground: 214 10% 40%;
+  --accent: 210 17% 95%;
+  --accent-foreground: 220 17% 14%;
+  --border: 214 15% 90%;
+  --input: 214 15% 90%;
+  --ring: 209 35% 35%;
 }
-/* Stacked above the words on small screens: drifting down would cover them. */
-@media (max-width: 1023px) { .gp-layer { --sy: 0; } }
-.gp-card { transition: transform 0.2s ease-out, border-color 0.2s, box-shadow 0.2s; }
-@media (hover: hover) {
-  .gp-card:not(:disabled):hover {
-    transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-4px);
-    box-shadow: 0 16px 30px -20px rgba(11, 20, 36, 0.55);
-  }
+.dark .gp-page {
+  --background: 217 16% 10%;
+  --foreground: 216 15% 94%;
+  --card: 217 16% 12%;
+  --card-foreground: 216 15% 94%;
+  --primary: 216 15% 94%;
+  --primary-foreground: 217 16% 10%;
+  --secondary: 218 15% 15%;
+  --secondary-foreground: 216 15% 94%;
+  --muted: 218 15% 15%;
+  --muted-foreground: 213 11% 67%;
+  --accent: 218 15% 15%;
+  --accent-foreground: 216 15% 94%;
+  --border: 218 14% 19%;
+  --input: 218 14% 19%;
+  --ring: 209 37% 75%;
 }
+/* The bird settles once, a changed list fades in, a row's details open. */
+@keyframes gp-land { from { opacity: 0; transform: translate(18px, -26px) rotate(-10deg); } }
+@keyframes gp-fade { from { opacity: 0; } }
+@keyframes gp-open { from { grid-template-rows: 0fr; } }
+.gp-land { animation: gp-land 0.7s cubic-bezier(0.2, 0.8, 0.3, 1) backwards; }
+.gp-fade { animation: gp-fade 0.15s ease-out; }
+.gp-open { display: grid; grid-template-rows: 1fr; animation: gp-open 0.2s ease-out; }
 @media (prefers-reduced-motion: reduce) {
-  .gp-rise, .gp-float { animation: none; }
-  .gp-wait { opacity: 1; }
-  .gp-layer, .gp-card, .gp-card:not(:disabled):hover { transform: none; transition: none; }
+  .gp-land, .gp-fade, .gp-open { animation: none; }
 }

@@ -9,6 +9,7 @@ import { useNeonTools } from '@/hooks/useNeonTools';
 import { useBookmarks, resolveBookmarkView } from '@/hooks/useBookmarks';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { webLink } from '@/lib/links';
+import { cn } from '@/lib/utils';
 
 const defaultCategories = [
   'Frontend',
@@ -48,7 +49,16 @@ export const useAppData = () => useContext(AppDataContext);
  * same left sidebar as the dashboard. Category actions navigate back to the
  * dashboard via a `?cat=` query param, which Index reads on mount.
  */
-export function AppLayout({ children }: { children: ReactNode }) {
+export function AppLayout({
+  children,
+  contribute = true,
+  contentClassName,
+}: {
+  children: ReactNode;
+  /** The "Add your own" bar on top. A page with its own add button can leave it out. */
+  contribute?: boolean;
+  contentClassName?: string;
+}) {
   const navigate = useNavigate();
   const { tools, loading, addTool, updateTool, removeTool, refreshTools } = useNeonTools();
   const { bookmarkIds, toggleBookmark, groups } = useBookmarks();
@@ -126,8 +136,8 @@ export function AppLayout({ children }: { children: ReactNode }) {
           onBookmarkClick={(tool) => { const url = webLink(tool.url); if (url) window.open(url, '_blank'); }}
           onRemoveBookmark={toggleBookmark}
         />
-        <div className="flex-1 min-w-0 flex flex-col pb-24 md:ml-60 md:pb-0">
-          <ContributeBar />
+        <div className={cn('flex-1 min-w-0 flex flex-col pb-24 md:ml-60 md:pb-0', contentClassName)}>
+          {contribute && <ContributeBar />}
           {children}
         </div>
         <MobileTabBar />
