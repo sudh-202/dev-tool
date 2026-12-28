@@ -4,7 +4,8 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/
 import { PICK_CATEGORIES, repoUrl } from '@/data/githubPicks';
 import { STATUS_LABEL } from '@/lib/submissions';
 import { cn } from '@/lib/utils';
-import { focusRing, OwnerAvatar, PickPicture, RoleChip, type Pick } from './parts';
+import { focusRing, jobOf, OwnerAvatar, type Pick } from './parts';
+import { PickIcon } from './PickIcon';
 import { formatStars } from './useLiveStars';
 
 const action = cn('inline-flex min-h-11 items-center gap-2 rounded-xl border border-border px-3.5 text-sm font-medium text-foreground transition-colors hover:bg-muted', focusRing);
@@ -64,15 +65,15 @@ export function PickDetails({ pick, stars, open, phone, onClose, returnTo }: { p
         )}
       >
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-6 pt-5 [overflow-wrap:anywhere] sm:px-6 sm:pt-6">
-          <PickPicture pick={pick} size={96} className="h-32 w-32 rounded-2xl" />
-          <div className="mt-5 flex flex-wrap items-center gap-2">
-            <RoleChip pick={pick} />
-            {pick.mine && <span className="text-xs font-medium">Yours ({STATUS_LABEL[pick.mine]})</span>}
-          </div>
-          <SheetTitle ref={titleRef} tabIndex={-1} className="mt-2.5 text-[1.375rem] leading-tight tracking-tight focus:outline-none">
+          <PickIcon pick={pick} size={80} />
+          <SheetTitle ref={titleRef} tabIndex={-1} className="mt-7 text-[1.375rem] leading-tight tracking-tight focus:outline-none">
             {pick.name}
           </SheetTitle>
-          <p className="mt-1.5 flex items-center gap-1.5 text-sm text-muted-foreground">
+          <p className="mt-1 text-sm text-muted-foreground">
+            {jobOf(pick)}
+            {pick.mine && <span className="font-medium text-foreground">, yours ({STATUS_LABEL[pick.mine]})</span>}
+          </p>
+          <p className="mt-2.5 flex items-center gap-1.5 text-sm text-muted-foreground">
             <OwnerAvatar owner={pick.repo.split('/')[0]} />
             <span className="min-w-0">{pick.repo}</span>
           </p>

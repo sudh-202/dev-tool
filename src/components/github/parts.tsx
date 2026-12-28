@@ -2,8 +2,6 @@ import { useState } from 'react';
 import { Star } from 'lucide-react';
 import { PICK_CATEGORIES, PICK_ROLES, type GithubRepoPick } from '@/data/githubPicks';
 import type { SubmissionStatus } from '@/lib/submissions';
-import { cn } from '@/lib/utils';
-import { hueOf, pickIcon } from './look';
 import { formatStars } from './useLiveStars';
 
 /** A repo on this page. `mine` is set on repos the signed-in person added themselves. */
@@ -11,23 +9,8 @@ export type Pick = GithubRepoPick & { added: string; mine?: SubmissionStatus };
 
 export const focusRing = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
 
-/** The 3D picture of a pick on its soft tint. `size` is the picture's, the square's comes from the class. */
-export function PickPicture({ pick, size, lazy, className }: { pick: Pick; size: number; lazy?: boolean; className?: string }) {
-  return (
-    <span style={hueOf(pick.category)} className={cn('gp-tint grid shrink-0 place-items-center', className)}>
-      <img src={pickIcon(pick)} alt="" width={size} height={size} loading={lazy ? 'lazy' : undefined} decoding="async" draggable={false} className="gp-icon" />
-    </span>
-  );
-}
-
 /** What the repo is for, in a word or two: its job, else its category. */
-export function RoleChip({ pick }: { pick: Pick }) {
-  return (
-    <span style={hueOf(pick.category)} className="gp-tint gp-tint-text inline-block rounded-full px-2.5 py-0.5 text-xs font-medium leading-5">
-      {pick.role ? PICK_ROLES[pick.role] : PICK_CATEGORIES[pick.category].label}
-    </span>
-  );
-}
+export const jobOf = (pick: Pick) => (pick.role ? PICK_ROLES[pick.role] : PICK_CATEGORIES[pick.category].label);
 
 export function OwnerAvatar({ owner, lazy }: { owner: string; lazy?: boolean }) {
   const [failed, setFailed] = useState(false);

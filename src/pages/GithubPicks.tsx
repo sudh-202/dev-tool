@@ -8,6 +8,7 @@ import { CategoryBoard } from '@/components/github/CategoryBoard';
 import { PickCard } from '@/components/github/PickCard';
 import { PickDetails } from '@/components/github/PickDetails';
 import { focusRing, type Pick } from '@/components/github/parts';
+import { useColumns } from '@/components/github/useColumns';
 import { useLiveStars } from '@/components/github/useLiveStars';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { GITHUB_COLLECTIONS, PICK_CATEGORIES, PICK_ROLES, type GithubCollection, type GithubRepoPick, type PickCategory } from '@/data/githubPicks';
@@ -20,13 +21,12 @@ import { MySubmissionsSection } from '@/components/submissions/MySubmissions';
 import { useAddGate, useOpenOnAddParam } from '@/components/submissions/useAdd';
 import { ADD_PATH, clearReturn } from '@/lib/loginReturn';
 import { repoFromLink } from '@/lib/links';
-import { pageList, pageOf, sortFrom, sortPicks, withParams, type PickSort } from '@/lib/pickFilters';
+import { pageList, pageOf, pageSizeFor, sortFrom, sortPicks, withParams, type PickSort } from '@/lib/pickFilters';
 import { searchItems } from '@/lib/search';
 import type { UserSubmission } from '@/lib/submissions';
 
 const ALL = 'all';
 const MINE = 'mine';
-const PAGE_SIZE = 12;
 const CATEGORY_IDS = Object.keys(PICK_CATEGORIES) as PickCategory[];
 const SORT_LABEL: Record<PickSort, string> = { match: 'Best match', newest: 'Newest', stars: 'Most stars', az: 'A–Z' };
 
@@ -175,6 +175,7 @@ function GithubPicksView() {
   const phone = useIsMobile();
   const searchRef = useRef<HTMLInputElement>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
+  const columns = useColumns(resultsRef);
   const statusRef = useRef<HTMLParagraphElement>(null);
   const gate = useAddGate();
   const add = (link = '') => gate(ADD_PATH.repo, () => setAdding({ link }));
@@ -273,7 +274,7 @@ function GithubPicksView() {
     !showingAll && !mine && { key: 'from', text: collection.title },
     searching && { key: 'q', text: `“${query.trim()}”` },
   ].filter((c): c is { key: string; text: string } => !!c);
-  const { page, pages, start, end } = pageOf(params.get('page'), visible.length, PAGE_SIZE);
+  const { page, pages, start, end } = pageOf(params.get('page'), visible.length, pageSizeFor(columns));
   const pastedRepo = repoFromLink(query);
   const reset = () => set({ q: '', cat: '', from: '', sort: '' });
   // The button just used disappears: hand the focus to the result count next to it.
@@ -296,7 +297,7 @@ function GithubPicksView() {
   const emptyButton = cn('min-h-11 rounded-xl border border-border px-4 text-sm font-medium text-foreground transition-colors hover:bg-muted', focusRing);
 
   return (
-    <div className="w-full max-w-[1088px] px-4 pb-10 pt-6 sm:px-6 min-[900px]:pt-12">
+    <div className="w-full max-w-[1840px] px-4 pb-10 pt-6 sm:px-6 min-[900px]:pt-12">
       <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 min-[900px]:grid-cols-[minmax(190px,1fr)_minmax(0,340px)_auto]">
         <h1 className="text-[1.75rem] font-semibold leading-tight tracking-tight text-foreground min-[900px]:text-[2rem]">GitHub picks</h1>
         {/* On a phone the room on the right is where the bird sits. */}
@@ -399,13 +400,14 @@ function GithubPicksView() {
             <MySubmissionsSection title="Your repos" items={ownShown} />
           ) : (
             visible.length > 0 && (
-              <ul className={cn('grid gap-3 min-[1120px]:grid-cols-2', !searching && 'gp-rise')}>
+              <ul style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }} className={cn('grid gap-3.5', !searching && 'gp-rise')}>
                 {visible.slice(start, end).map((p, i) => (
                   <PickCard
                     key={p.repo}
                     pick={p}
                     stars={starsOf(p.repo)}
                     index={i}
+                    row={columns === 1}
                     onOpen={(card) => {
                       openedFrom.current = card;
                       setDetails({ pick: p, open: true });

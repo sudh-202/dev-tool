@@ -447,22 +447,18 @@ html body[data-scroll-locked] { margin-right: 0 !important; padding-right: 0 !im
 }
 .gp-page { color-scheme: light; }
 .dark .gp-page { color-scheme: dark; }
-/* A soft tint in the hue of a category (--gp-hue, set by hueOf in components/github/look.ts). */
-.gp-tint { background-color: hsl(var(--gp-hue) 60% 50% / 0.14); }
-.gp-tint-text { color: hsl(var(--gp-hue) 45% 28%); }
-.dark .gp-tint { background-color: hsl(var(--gp-hue) 55% 60% / 0.18); }
-.dark .gp-tint-text { color: hsl(var(--gp-hue) 45% 82%); }
-.gp-tile { background-color: hsl(var(--gp-hue) 60% 50% / 0.09); transition: background-color 0.15s ease-out, box-shadow 0.15s ease-out; }
-.dark .gp-tile { background-color: hsl(var(--gp-hue) 55% 60% / 0.11); }
-.gp-tile[aria-pressed='true'] { background-color: hsl(var(--gp-hue) 60% 50% / 0.2); }
-.gp-tile[aria-pressed='true']:not(:focus-visible) { box-shadow: inset 0 0 0 1.5px hsl(var(--gp-hue) 45% 45%); }
-.dark .gp-tile[aria-pressed='true'] { background-color: hsl(var(--gp-hue) 55% 60% / 0.26); }
-.dark .gp-tile[aria-pressed='true']:not(:focus-visible) { box-shadow: inset 0 0 0 1.5px hsl(var(--gp-hue) 45% 65%); }
-.gp-icon { transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1); }
-@media (hover: hover) {
-  .gp-tile:enabled:not([aria-pressed='true']):hover { background-color: hsl(var(--gp-hue) 60% 50% / 0.17); }
-  .gp-tile:enabled:hover .gp-icon, .gp-card:hover .gp-icon { transform: translateY(-2px) scale(1.06); }
-}
+/* The icon of a pick or category: a main tile and, on picks, a small one over its corner. */
+.gp-mark { --gp-size: 32px; position: relative; display: block; flex: none; width: var(--gp-size); height: var(--gp-size); }
+.gp-symbol, .gp-logo { position: absolute; display: grid; place-items: center; overflow: hidden; }
+.gp-main { inset: 0; border-radius: calc(var(--gp-size) * 0.26); }
+.gp-badge { right: calc(var(--gp-size) * -0.17); bottom: calc(var(--gp-size) * -0.13); width: 50%; height: 50%; border-radius: calc(var(--gp-size) * 0.16); outline: calc(var(--gp-size) * 0.05) solid hsl(var(--card)); }
+.gp-symbol { color: #fff; }
+.gp-symbol svg { width: 62%; height: 62%; }
+.gp-logo { background-color: #fff; }
+.gp-logo::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.1); }
+.gp-logo img { width: 62%; height: 62%; object-fit: contain; }
+.gp-logo-square img { width: 100%; height: 100%; object-fit: cover; }
+@media (max-width: 639px) { .gp-mark-small { --gp-size: 36px; } }
 /* The bird settles once, a changed list fades in and its cards rise a little, one after the other. */
 @keyframes gp-land { from { opacity: 0; transform: translate(18px, -26px) rotate(-10deg); } }
 @keyframes gp-fade { from { opacity: 0; } }
@@ -472,6 +468,4 @@ html body[data-scroll-locked] { margin-right: 0 !important; padding-right: 0 !im
 .gp-rise > .gp-card { animation: gp-rise 0.25s ease-out backwards; animation-delay: calc(var(--gp-i, 0) * 20ms); }
 @media (prefers-reduced-motion: reduce) {
   .gp-land, .gp-fade, .gp-rise > .gp-card { animation: none; }
-  .gp-icon { transition: none; }
-  .gp-tile:enabled:hover .gp-icon, .gp-card:hover .gp-icon { transform: none; }
 }

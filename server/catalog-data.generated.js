@@ -1646,6 +1646,236 @@ export default {
    "checkedAt": "2026-12-28",
    "collection": "Build a game from blank screen to trailer",
    "added": "2026-12-28"
+  },
+  {
+   "repo": "tugcantopaloglu/godot-mcp",
+   "name": "Godot MCP",
+   "category": "games",
+   "what": "Lets Claude and other AI apps work in the Godot engine: build scenes, write scripts, run the game and read its errors. Needs Godot 4 and Node.js 20.",
+   "bestFor": "People who make Godot games with an AI agent",
+   "tags": [
+    "godot",
+    "mcp",
+    "game engine",
+    "gdscript",
+    "c#",
+    "Godot developer"
+   ],
+   "language": "TypeScript",
+   "license": "MIT",
+   "useCases": [
+    "build a scene by asking for it",
+    "let an agent run the game and fix its errors"
+   ],
+   "install": "npm install -g @tugcantopaloglu/godot-mcp",
+   "checkedAt": "2026-12-28",
+   "collection": "Turn your AI agent into an FPS studio",
+   "added": "2026-12-28"
+  },
+  {
+   "repo": "ahujasid/mcp-for-blender",
+   "name": "MCP for Blender",
+   "category": "games",
+   "what": "Lets Claude and other AI apps build and change 3D scenes in Blender from plain requests. Needs Blender.",
+   "bestFor": "People who want 3D models without learning Blender first",
+   "tags": [
+    "blender",
+    "mcp",
+    "3d modelling",
+    "props",
+    "scenes",
+    "claude",
+    "codex",
+    "3D artist"
+   ],
+   "language": "Python",
+   "license": "GPL-3.0",
+   "useCases": [
+    "model props for a game",
+    "set up a scene and its lights"
+   ],
+   "install": "uvx mcp-for-blender setup",
+   "checkedAt": "2026-12-28",
+   "collection": "Turn your AI agent into an FPS studio",
+   "added": "2026-12-28"
+  },
+  {
+   "repo": "Jeh3no/Godot-simple-FPS-weapon-system",
+   "name": "Simple FPS Weapon System",
+   "category": "games",
+   "what": "Ready-made weapons for Godot shooters: shooting, reloading, switching, sway and ammo, with a test range.",
+   "bestFor": "Beginners building a first-person shooter in Godot 4",
+   "tags": [
+    "godot",
+    "fps",
+    "shooter",
+    "guns",
+    "gdscript",
+    "Weapons"
+   ],
+   "language": "GDScript",
+   "license": "MIT",
+   "useCases": [
+    "add guns with reload and ammo",
+    "learn how a weapon system is built"
+   ],
+   "install": null,
+   "checkedAt": "2026-12-28",
+   "collection": "Turn your AI agent into an FPS studio",
+   "added": "2026-12-28"
+  },
+  {
+   "repo": "limbonaut/limboai",
+   "name": "LimboAI",
+   "category": "games",
+   "what": "Gives game characters and enemies planned behaviour, drawn as a tree inside the Godot editor. Made for Godot 4.",
+   "bestFor": "Godot developers who want smarter enemies",
+   "tags": [
+    "godot",
+    "behavior tree",
+    "state machine",
+    "game ai",
+    "npc",
+    "Enemy brains"
+   ],
+   "language": "C++",
+   "license": "MIT",
+   "useCases": [
+    "make enemies patrol, chase and attack",
+    "watch an enemy decide while the game runs"
+   ],
+   "install": null,
+   "checkedAt": "2026-12-28",
+   "collection": "Turn your AI agent into an FPS studio",
+   "added": "2026-12-28"
+  },
+  {
+   "repo": "TokisanGames/Terrain3D",
+   "name": "Terrain3D",
+   "category": "games",
+   "what": "Sculpt and paint large landscapes inside Godot 4, with grass and trees, up to 65 km across.",
+   "bestFor": "Godot developers building outdoor maps",
+   "tags": [
+    "godot",
+    "terrain",
+    "landscape",
+    "heightmap",
+    "level design",
+    "Map builder"
+   ],
+   "language": "C++",
+   "license": "MIT",
+   "useCases": [
+    "sculpt hills and valleys",
+    "paint textures and plant foliage",
+    "import a heightmap"
+   ],
+   "install": null,
+   "checkedAt": "2026-12-28",
+   "collection": "Turn your AI agent into an FPS studio",
+   "added": "2026-12-28"
+  },
+  {
+   "repo": "TokisanGames/Sky3D",
+   "name": "Sky3D",
+   "category": "games",
+   "what": "Adds a moving sun, moon, stars, clouds and fog to a Godot game, with a full day and night. Needs Godot 4.3 or newer.",
+   "bestFor": "Godot developers who want a living sky",
+   "tags": [
+    "godot",
+    "sky",
+    "day night cycle",
+    "clouds",
+    "atmosphere",
+    "lighting",
+    "Sky and weather"
+   ],
+   "language": "GDScript",
+   "license": "MIT",
+   "useCases": [
+    "add a day and night cycle",
+    "set the light for a scene"
+   ],
+   "install": null,
+   "checkedAt": "2026-12-28",
+   "collection": "Turn your AI agent into an FPS studio",
+   "added": "2026-12-28"
+  },
+  {
+   "repo": "francosae/maneki-vfx",
+   "name": "Maneki VFX",
+   "category": "vfx",
+   "what": "Describe an explosion, spell or lightning strike and your coding agent builds it as a Godot effect. Needs Godot 4.7 or newer.",
+   "bestFor": "Godot developers who need effects without an artist",
+   "tags": [
+    "godot",
+    "explosion",
+    "particles",
+    "shader",
+    "agent skill",
+    "Explosions"
+   ],
+   "language": "GDScript",
+   "license": "MIT",
+   "useCases": [
+    "make an explosion from a sentence",
+    "start from one of 63 example effects"
+   ],
+   "install": "npx skills add francosae/maneki-vfx",
+   "checkedAt": "2026-12-28",
+   "collection": "Turn your AI agent into an FPS studio",
+   "added": "2026-12-28"
+  },
+  {
+   "repo": "chr15m/jsfxr",
+   "name": "jsfxr",
+   "category": "sound",
+   "what": "Makes retro game sounds like jumps, coins, lasers and explosions, from a page or from code.",
+   "bestFor": "Indie game makers who want quick retro sounds",
+   "tags": [
+    "sound effects",
+    "sfxr",
+    "8-bit",
+    "retro",
+    "game audio",
+    "Sound effects"
+   ],
+   "language": "JavaScript",
+   "license": "Unlicense",
+   "useCases": [
+    "make a jump, coin or laser sound",
+    "generate sound effects from code",
+    "find a retro sound for a prototype"
+   ],
+   "install": "npm i jsfxr",
+   "checkedAt": "2026-12-22",
+   "collection": "Turn your AI agent into an FPS studio",
+   "added": "2026-12-28"
+  },
+  {
+   "repo": "bitwes/Gut",
+   "name": "GUT",
+   "category": "games",
+   "what": "Runs automatic tests on the code of a Godot game, so a change does not break what already worked.",
+   "bestFor": "Godot developers who want fewer bugs",
+   "tags": [
+    "godot",
+    "unit test",
+    "testing",
+    "gdscript",
+    "quality",
+    "Tester"
+   ],
+   "language": "GDScript",
+   "license": "MIT",
+   "useCases": [
+    "test game code after every change",
+    "let an agent check its own work"
+   ],
+   "install": null,
+   "checkedAt": "2026-12-28",
+   "collection": "Turn your AI agent into an FPS studio",
+   "added": "2026-12-28"
   }
  ],
  "aiSkills": [

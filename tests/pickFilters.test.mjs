@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { pageList, pageOf, sortFrom, sortPicks, withParams } from '../src/lib/pickFilters.ts';
+import { pageList, pageOf, sortFrom, sortPicks, withParams, columnsFor, pageSizeFor } from '../src/lib/pickFilters.ts';
 
 const list = [
   { repo: 'a/beta', name: 'beta', added: '2026-12-20' },
@@ -44,4 +44,9 @@ test('offers the first, last and nearby pages, with a gap only where two or more
   assert.deepEqual(pageList(4, 9), [1, 2, 3, 4, 5, 0, 9]);
   assert.deepEqual(pageList(5, 9), [1, 0, 4, 5, 6, 0, 9]);
   assert.deepEqual(pageList(9, 9), [1, 0, 8, 9]);
+});
+
+test('cards per row follow the width, and a page holds full rows', () => {
+  assert.deepEqual([288, 328, 720, 975, 1135, 1450, 1792, 3000].map(columnsFor), [1, 1, 2, 3, 4, 5, 6, 6]);
+  for (let c = 1; c <= 6; c++) assert.equal(pageSizeFor(c) % c, 0, `${c}`);
 });

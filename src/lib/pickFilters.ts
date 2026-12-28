@@ -56,3 +56,12 @@ export const pageList = (page: number, pages: number): number[] => {
     return n - before === 2 ? [n - 1, n] : [0, n];
   });
 };
+
+const CARD_MIN = 262;
+const CARD_GAP = 14;
+
+/** Cards beside each other in a list this many pixels wide: one on a phone, four on a laptop, at most six. */
+export const columnsFor = (width: number): number => Math.min(6, Math.max(1, Math.floor((width + CARD_GAP) / (CARD_MIN + CARD_GAP))));
+
+/** Repos on one page: always full rows. */
+export const pageSizeFor = (columns: number): number => (columns > 4 ? columns * 3 : 12);
