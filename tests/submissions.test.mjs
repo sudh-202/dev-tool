@@ -27,6 +27,13 @@ test('search: every word has to match, in any order and any field', () => {
   assert.ok(!find('ui').includes('someone/build-tool'), '"ui" does not match inside "build"');
 });
 
+test('search: a role is found from its start only', () => {
+  const byRole = (q) => searchItems(q, ['Composer', 'Talking characters'], (role) => ({ names: ['X'], text: [], starts: [role] }));
+  assert.deepEqual(byRole('compos'), ['Composer']);
+  assert.deepEqual(byRole('characters'), ['Talking characters']);
+  assert.deepEqual(byRole('pose'), []);
+});
+
 test('search: a pasted GitHub link finds that repo or that owner', () => {
   for (const q of ['https://github.com/21ar/open-ui', 'github.com/21AR/Open-UI/', 'https://github.com/21ar/open-ui/tree/main/src?x=1#readme', 'git@github.com:21ar/open-ui.git']) {
     assert.deepEqual(find(q), ['21ar/open-ui'], q);

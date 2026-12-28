@@ -3,19 +3,19 @@ import type { GithubRepoPick, PickCategory } from '../../data/githubPicks';
 
 /** One hue per category, used only as a soft tint (see .gp-tint in index.css). */
 export const CATEGORY_HUE: Record<PickCategory, number> = {
-  games: 24,
-  vfx: 350,
-  sound: 200,
+  games: 20,
+  vfx: 345,
+  sound: 208,
   vision: 265,
-  agents: 215,
-  training: 38,
-  simulation: 175,
-  control: 190,
-  hardware: 145,
-  learning: 48,
-  design: 330,
-  cad: 160,
-  other: 220,
+  agents: 232,
+  training: 40,
+  simulation: 165,
+  control: 188,
+  hardware: 95,
+  learning: 60,
+  design: 315,
+  cad: 130,
+  other: 290,
 };
 
 /** Sets the hue the .gp-tint classes read. */

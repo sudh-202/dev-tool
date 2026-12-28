@@ -445,6 +445,8 @@ html body[data-scroll-locked] { margin-right: 0 !important; padding-right: 0 !im
   --input: 218 14% 19%;
   --ring: 209 37% 75%;
 }
+.gp-page { color-scheme: light; }
+.dark .gp-page { color-scheme: dark; }
 /* A soft tint in the hue of a category (--gp-hue, set by hueOf in components/github/look.ts). */
 .gp-tint { background-color: hsl(var(--gp-hue) 60% 50% / 0.14); }
 .gp-tint-text { color: hsl(var(--gp-hue) 45% 28%); }

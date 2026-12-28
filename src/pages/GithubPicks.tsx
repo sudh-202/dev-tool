@@ -236,7 +236,8 @@ function GithubPicksView() {
       searchItems(query, repos, (p) => ({
         repo: p.repo,
         names: [p.name],
-        text: [p.what, p.bestFor, PICK_CATEGORIES[p.category].label, p.role ? PICK_ROLES[p.role] : '', p.language ?? '', p.license ?? '', ...p.tags],
+        text: [p.what, p.bestFor, PICK_CATEGORIES[p.category].label, p.language ?? '', p.license ?? '', ...p.tags],
+        starts: p.role ? [PICK_ROLES[p.role]] : [],
       })),
     [query]
   );

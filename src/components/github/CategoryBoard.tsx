@@ -54,7 +54,7 @@ export function CategoryBoard({ selected, counts, onSelect }: { selected: PickCa
                     <img src={categoryIcon(id)} alt="" width={34} height={34} decoding="async" draggable={false} className="gp-icon shrink-0" />
                     <span className="flex min-w-0 flex-col items-center leading-tight min-[900px]:items-start">
                       <span className="text-xs font-medium min-[900px]:text-sm min-[900px]:leading-tight">{short}</span>
-                      <span className="hidden text-xs tabular-nums text-muted-foreground min-[900px]:block">{n}</span>
+                      <span className={cn('hidden text-xs tabular-nums min-[900px]:block', on ? 'text-foreground' : 'text-muted-foreground')}>{n}</span>
                     </span>
                   </button>
                 );

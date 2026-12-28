@@ -1438,7 +1438,7 @@ export default {
    "repo": "Tencent-Hunyuan/HY-Motion-1.0",
    "name": "HY-Motion 1.0",
    "category": "vfx",
-   "what": "Makes a 3D character move the way you describe in a sentence. Needs a graphics card with about 24 GB of memory. The licence does not cover the EU, the UK or South Korea.",
+   "what": "Makes a 3D character move the way you describe in a sentence. Needs a graphics card with 24 to 26 GB of memory. The licence does not cover the EU, the UK or South Korea.",
    "bestFor": "Game makers who need character moves without motion capture",
    "tags": [
     "motion generation",
@@ -1543,7 +1543,7 @@ export default {
    "repo": "Tencent-Hunyuan/HunyuanVideo-Foley",
    "name": "HunyuanVideo-Foley",
    "category": "sound",
-   "what": "Watches a video and makes sound effects that match it. Needs a graphics card with at least 8 GB of memory. The licence does not cover the EU, the UK or South Korea.",
+   "what": "Watches a video and makes sound effects that match it. Needs a graphics card with 20 GB of memory, or 8 to 12 GB in its slower mode. The licence does not cover the EU, the UK or South Korea.",
    "bestFor": "Video and game makers adding sound to silent clips",
    "tags": [
     "foley",

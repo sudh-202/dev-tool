@@ -18,6 +18,8 @@ export interface Searchable {
   /** Names: a match here ranks above a match in the text. */
   names: string[];
   text: string[];
+  /** Words found only from their start, so that "pose" does not find a "Composer". */
+  starts?: string[];
 }
 
 /** 0 = no match. Every word of the query has to be found; higher is a better match. */
@@ -36,7 +38,8 @@ export const searchScore = (query: string, item: Searchable): number => {
   if (names.includes(` ${q} `)) return 4;
   if (words.every((w) => hasWord(names, w))) return 3;
   const all = names + haystack(item.text);
-  return words.every((w) => hasWord(all, w)) ? 2 : 0;
+  const starts = haystack(item.starts ?? []);
+  return words.every((w) => hasWord(all, w) || starts.includes(` ${w}`)) ? 2 : 0;
 };
 
 /** The items that match, best first; the order is kept between equally good ones. */

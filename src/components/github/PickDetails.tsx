@@ -59,7 +59,7 @@ export function PickDetails({ pick, stars, open, phone, onClose, returnTo }: { p
         }}
         className={cn(
           // The panel is drawn outside the page, so it takes the page's colours itself. The last rules size its close button.
-          'gp-page flex flex-col gap-0 overflow-hidden bg-card p-0 text-foreground data-[state=closed]:duration-200 data-[state=open]:duration-300 motion-reduce:!animate-none motion-reduce:!transition-none [&>button]:right-2 [&>button]:top-2 [&>button]:grid [&>button]:h-11 [&>button]:w-11 [&>button]:place-items-center [&>button]:rounded-xl',
+          'gp-page flex flex-col gap-0 overflow-hidden bg-card p-0 text-foreground data-[state=closed]:duration-200 data-[state=open]:duration-300 motion-reduce:!animate-none motion-reduce:!transition-none [&>button]:right-2 [&>button]:top-2 [&>button]:grid [&>button]:h-11 [&>button]:w-11 [&>button]:place-items-center [&>button]:rounded-xl [&>button]:bg-card [&>button]:opacity-100',
           phone ? 'max-h-[85dvh] rounded-t-2xl' : 'w-[440px] max-w-full sm:max-w-[440px]'
         )}
       >
