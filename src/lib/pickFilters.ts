@@ -44,3 +44,15 @@ export const pageOf = (param: string | null, total: number, size: number) => {
   const page = Math.min(Math.max(wanted, 1), pages);
   return { page, pages, start: (page - 1) * size, end: Math.min(page * size, total) };
 };
+
+/** The page numbers to offer: the first, the last and those around the open one. 0 stands for a gap. */
+export const pageList = (page: number, pages: number): number[] => {
+  if (pages <= 7) return Array.from({ length: pages }, (_, i) => i + 1);
+  const near = [...new Set([1, page - 1, page, page + 1, pages])].filter((n) => n >= 1 && n <= pages);
+  return near.flatMap((n, i) => {
+    const before = near[i - 1] ?? n - 1;
+    if (n - before === 1) return [n];
+    // A gap of one page is shown as that page.
+    return n - before === 2 ? [n - 1, n] : [0, n];
+  });
+};

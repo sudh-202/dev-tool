@@ -46,7 +46,10 @@ export async function buildSource() {
   const data = {
     pickCategories: labels(picks.PICK_CATEGORIES),
     skillCategories: labels(skills.SKILL_CATEGORIES),
-    githubPicks: picks.GITHUB_COLLECTIONS.flatMap((c) => c.repos.map((r) => ({ ...r, collection: c.title, added: c.added }))),
+    // A role ("Director", "Animator") becomes a search word.
+    githubPicks: picks.GITHUB_COLLECTIONS.flatMap((c) =>
+      c.repos.map(({ role, ...r }) => ({ ...r, tags: role ? [...r.tags, picks.PICK_ROLES[role]] : r.tags, collection: c.title, added: c.added }))
+    ),
     aiSkills: skills.AI_SKILLS,
     library: { updated: library.updated, sources: library.sources },
   };

@@ -40,7 +40,8 @@ const inQueue = (name) => `[...document.querySelectorAll('[data-review]')].find(
 check('github search: "/" opens the field, and clearing brings the list back', async (p, shot) => {
   await p.goto('/github');
   await p.see('repos worth using');
-  assert.deepEqual(await p.evaluate(`[...document.querySelectorAll('select')].map((s) => s.selectedOptions[0].text)`), ['All collections', 'Newest first']);
+  assert.ok(await p.has('button', 'Collection: All collections'));
+  assert.equal(await p.evaluate(`document.querySelector('[aria-label="Sort"] [aria-pressed=true]').innerText`), 'Newest');
   const y = await p.evaluate('scrollY');
   await p.key('/');
   assert.equal(await p.evaluate(`document.activeElement.type`), 'search');
@@ -68,9 +69,30 @@ check('github search: finds built-in and added repos by words, link and category
   await p.type('https://github.com/no/thing');
   await p.see('Add no/thing');
   await p.type('');
-  const label = 'Collection';
-  await p.select(label, 'db-design-finds');
+  await p.click('button', /^Collection:/);
+  await p.click('any', /^Design finds/, '[role=menu]');
   await p.until(`${card('21ar/open-ui')} && !${card('older/table-kit')}`, 'only the chosen collection');
+  await p.click('button', 'Remove filter Design finds');
+  await p.until(card('older/table-kit'), 'the whole list again');
+});
+
+check('github: a role finds its repo, and a card opens and closes its details', async (p, shot) => {
+  await p.goto('/github');
+  await p.see('repos worth using');
+  await p.click('field', /^Search repos/, SEARCH);
+  await p.type('world builder');
+  await p.until(card('princeton-vl/infinigen'), 'Infinigen for "world builder"');
+  await p.click('button', 'Infinigen', '#github-picks-board');
+  await dialogOpen(p, 'Copy link');
+  await dialogOpen(p, 'BSD-3-Clause');
+  await shot('details');
+  await p.key('Escape');
+  await dialogClosed(p);
+  assert.equal(await p.evaluate('document.activeElement.textContent'), 'Infinigen', 'the focus is back on the card');
+  await p.click('button', 'Clear search', SEARCH);
+  await p.click('button', /^Games:/, '[aria-label="Filter by category"]');
+  await p.see('Make games');
+  await p.until(`${card('CoplayDev/unity-mcp')} && !${card('robotmcp/ros-mcp-server')}`, 'only games');
 });
 
 check('github: a new pick shows on the next visit, and a failed refresh keeps the list', async (p) => {
@@ -104,7 +126,7 @@ check('signed out: every Add button goes to sign-in and comes back to the open f
   }
 });
 
-const openMine = (p) => p.click('button', /^Your repos/, '[aria-label="Filter by category"]');
+const openMine = (p) => p.click('button', /^Your repos/);
 
 const addRepo = async (p, repo, choice, shot) => {
   await p.goto('/github', 'a');

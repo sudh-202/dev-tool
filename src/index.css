@@ -445,13 +445,30 @@ html body[data-scroll-locked] { margin-right: 0 !important; padding-right: 0 !im
   --input: 218 14% 19%;
   --ring: 209 37% 75%;
 }
-/* The bird settles once, a changed list fades in, a row's details open. */
+/* A soft tint in the hue of a category (--gp-hue, set by hueOf in components/github/look.ts). */
+.gp-tint { background-color: hsl(var(--gp-hue) 45% 50% / 0.13); }
+.gp-tint-text { color: hsl(var(--gp-hue) 45% 28%); }
+.dark .gp-tint { background-color: hsl(var(--gp-hue) 45% 60% / 0.17); }
+.dark .gp-tint-text { color: hsl(var(--gp-hue) 45% 82%); }
+.gp-tile { transition: background-color 0.15s ease-out, box-shadow 0.15s ease-out; }
+.gp-tile[aria-pressed='true'] { background-color: hsl(var(--gp-hue) 45% 50% / 0.14); }
+.gp-tile[aria-pressed='true']:not(:focus-visible) { box-shadow: inset 0 0 0 1.5px hsl(var(--gp-hue) 45% 45%); }
+.dark .gp-tile[aria-pressed='true'] { background-color: hsl(var(--gp-hue) 45% 60% / 0.18); }
+.dark .gp-tile[aria-pressed='true']:not(:focus-visible) { box-shadow: inset 0 0 0 1.5px hsl(var(--gp-hue) 45% 65%); }
+.gp-icon { transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1); }
+@media (hover: hover) {
+  .gp-tile:enabled:not([aria-pressed='true']):hover { background-color: hsl(var(--gp-hue) 45% 50% / 0.1); }
+  .gp-tile:enabled:hover .gp-icon, .gp-card:hover .gp-icon { transform: translateY(-2px) scale(1.06); }
+}
+/* The bird settles once, a changed list fades in and its cards rise a little, one after the other. */
 @keyframes gp-land { from { opacity: 0; transform: translate(18px, -26px) rotate(-10deg); } }
 @keyframes gp-fade { from { opacity: 0; } }
-@keyframes gp-open { from { grid-template-rows: 0fr; } }
+@keyframes gp-rise { from { transform: translateY(6px); } }
 .gp-land { animation: gp-land 0.7s cubic-bezier(0.2, 0.8, 0.3, 1) backwards; }
 .gp-fade { animation: gp-fade 0.15s ease-out; }
-.gp-open { display: grid; grid-template-rows: 1fr; animation: gp-open 0.2s ease-out; }
+.gp-rise > .gp-card { animation: gp-rise 0.25s ease-out backwards; animation-delay: calc(var(--gp-i, 0) * 20ms); }
 @media (prefers-reduced-motion: reduce) {
-  .gp-land, .gp-fade, .gp-open { animation: none; }
+  .gp-land, .gp-fade, .gp-rise > .gp-card { animation: none; }
+  .gp-icon { transition: none; }
+  .gp-tile:enabled:hover .gp-icon, .gp-card:hover .gp-icon { transform: none; }
 }

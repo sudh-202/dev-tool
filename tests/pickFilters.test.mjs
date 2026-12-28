@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { pageOf, sortFrom, sortPicks, withParams } from '../src/lib/pickFilters.ts';
+import { pageList, pageOf, sortFrom, sortPicks, withParams } from '../src/lib/pickFilters.ts';
 
 const list = [
   { repo: 'a/beta', name: 'beta', added: '2026-12-20' },
@@ -35,4 +35,13 @@ test('pages: the last one may be short, and odd values land on a page that exist
   assert.equal(pageOf('2', 24, 12).pages, 2);
   for (const [param, page] of [['999', 6], ['99999999999999999999', 6], ['0', 1], ['-2', 1], ['2.5', 1], ['x', 1], ['', 1]]) assert.equal(pageOf(param, 65, 12).page, page, param);
   assert.deepEqual(pageOf('3', 0, 12), { page: 1, pages: 1, start: 0, end: 0 });
+});
+
+test('offers the first, last and nearby pages, with a gap only where two or more are left out', () => {
+  assert.deepEqual(pageList(1, 1), [1]);
+  assert.deepEqual(pageList(4, 7), [1, 2, 3, 4, 5, 6, 7]);
+  assert.deepEqual(pageList(1, 9), [1, 2, 0, 9]);
+  assert.deepEqual(pageList(4, 9), [1, 2, 3, 4, 5, 0, 9]);
+  assert.deepEqual(pageList(5, 9), [1, 0, 4, 5, 6, 0, 9]);
+  assert.deepEqual(pageList(9, 9), [1, 0, 8, 9]);
 });

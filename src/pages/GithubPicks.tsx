@@ -1,12 +1,17 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ChevronDown, Plus, Search, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Check, ChevronDown, Layers, Plus, Search, X } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { AppLayout } from '@/components/AppLayout';
 import { Bird } from '@/components/github/Bird';
 import { reducedMotion } from '@/components/github/motion';
-import { PickRow, type Pick } from '@/components/github/PickRow';
+import { CategoryBoard } from '@/components/github/CategoryBoard';
+import { PickCard } from '@/components/github/PickCard';
+import { PickDetails } from '@/components/github/PickDetails';
+import { focusRing, type Pick } from '@/components/github/parts';
 import { useLiveStars } from '@/components/github/useLiveStars';
-import { GITHUB_COLLECTIONS, PICK_CATEGORIES, type GithubCollection, type GithubRepoPick, type PickCategory } from '@/data/githubPicks';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { GITHUB_COLLECTIONS, PICK_CATEGORIES, PICK_ROLES, type GithubCollection, type GithubRepoPick, type PickCategory } from '@/data/githubPicks';
+import { useIsMobile } from '@/hooks/use-mobile';
 import { cn } from '@/lib/utils';
 import { toCollections, toPick, useDbGithubPicks } from '@/services/githubPicksService';
 import { useMySubmissions } from '@/services/submissionsService';
@@ -15,16 +20,15 @@ import { MySubmissionsSection } from '@/components/submissions/MySubmissions';
 import { useAddGate, useOpenOnAddParam } from '@/components/submissions/useAdd';
 import { ADD_PATH, clearReturn } from '@/lib/loginReturn';
 import { repoFromLink } from '@/lib/links';
-import { pageOf, sortFrom, sortPicks, withParams, type PickSort } from '@/lib/pickFilters';
+import { pageList, pageOf, sortFrom, sortPicks, withParams, type PickSort } from '@/lib/pickFilters';
 import { searchItems } from '@/lib/search';
 import type { UserSubmission } from '@/lib/submissions';
 
 const ALL = 'all';
 const MINE = 'mine';
 const PAGE_SIZE = 12;
-const focusRing = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
 const CATEGORY_IDS = Object.keys(PICK_CATEGORIES) as PickCategory[];
-const SORT_LABEL: Record<PickSort, string> = { match: 'Best match', newest: 'Newest first', stars: 'Most stars', az: 'Name, A to Z' };
+const SORT_LABEL: Record<PickSort, string> = { match: 'Best match', newest: 'Newest', stars: 'Most stars', az: 'A–Z' };
 
 const fromMine = (s: UserSubmission): Pick => ({
   repo: s.repo!,
@@ -38,10 +42,13 @@ const fromMine = (s: UserSubmission): Pick => ({
   mine: s.status,
 });
 
-/** One entry per repo, whatever the letter case. A later one replaces the earlier one in its place. */
+/** One entry per repo, whatever the letter case. A later one replaces the earlier one in its place, but keeps its role. */
 const unique = <T extends GithubRepoPick>(list: T[]): T[] => {
   const byRepo = new Map<string, T>();
-  list.forEach((p) => byRepo.set(p.repo.toLowerCase(), p));
+  list.forEach((p) => {
+    const key = p.repo.toLowerCase();
+    byRepo.set(key, { ...p, role: p.role ?? byRepo.get(key)?.role });
+  });
   return [...byRepo.values()];
 };
 
@@ -72,41 +79,78 @@ function Credit({ collection }: { collection: Collection }) {
   );
 }
 
-function QuietSelect({ label, value, onChange, className, children }: { label: string; value: string; onChange: (value: string) => void; className?: string; children: ReactNode }) {
+/** Picks the collection to look at. The list says where each one came from. */
+function CollectionMenu({ collections, current, onPick }: { collections: Collection[]; current: string; onPick: (id: string) => void }) {
+  const nameOf = (c: Collection) => (c.id === ALL ? 'All collections' : c.title);
+  const chosen = collections.find((c) => c.id === current) ?? collections[0];
   return (
-    <label className={cn('relative flex min-w-0 items-center', className)}>
-      <span className="sr-only">{label}</span>
-      <select
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className={cn(
-          'h-11 w-full min-w-0 cursor-pointer appearance-none truncate rounded-lg bg-transparent pr-6 text-base font-medium text-foreground [field-sizing:content] sm:text-sm [&>option]:bg-card [&>option]:text-foreground',
-          focusRing
-        )}
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          aria-label={`Collection: ${nameOf(chosen)}`}
+          className={cn('inline-flex h-11 min-w-0 items-center gap-2 rounded-full border border-border bg-card px-4 text-sm font-medium text-foreground transition-colors hover:bg-muted max-sm:flex-1 sm:max-w-[16rem]', focusRing)}
+        >
+          <Layers className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+          <span className="min-w-0 flex-1 truncate text-left">{nameOf(chosen)}</span>
+          <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+        </button>
+      </DropdownMenuTrigger>
+      {/* Drawn outside the page, so it takes the page's colours itself. */}
+      <DropdownMenuContent
+        align="end"
+        collisionPadding={16}
+        className="gp-page max-h-[min(26rem,var(--radix-dropdown-menu-content-available-height))] w-[min(24rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl bg-card p-1.5 text-foreground"
       >
-        {children}
-      </select>
-      <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-0.5 h-4 w-4 text-muted-foreground" />
-    </label>
+        {collections.map((c) => (
+          <DropdownMenuItem
+            key={c.id}
+            role="menuitemradio"
+            aria-checked={c.id === chosen.id}
+            onSelect={() => onPick(c.id)}
+            className="cursor-pointer items-start gap-3 rounded-xl px-3 py-2.5 focus:bg-muted focus:text-foreground"
+          >
+            <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+              <span className="block text-sm font-medium leading-snug">{nameOf(c)}</span>
+              <span className="mt-0.5 block text-[13px] text-muted-foreground">
+                {c.source.platform === 'DevTools' ? '' : `by ${c.source.author} on ${c.source.platform}, `}
+                {c.repos.length} {c.repos.length === 1 ? 'repo' : 'repos'}
+              </span>
+            </span>
+            <Check className={cn('mt-0.5 h-4 w-4 shrink-0', c.id !== chosen.id && 'invisible')} aria-hidden="true" />
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
-function Tab({ on, count, disabled, title, onClick, children }: { on: boolean; count: number; disabled?: boolean; title?: string; onClick: () => void; children: ReactNode }) {
+function SortControl({ sorts, sort, onSort }: { sorts: PickSort[]; sort: PickSort; onSort: (sort: PickSort) => void }) {
   return (
-    <button
-      type="button"
-      aria-pressed={on}
-      disabled={disabled}
-      title={title}
-      onClick={onClick}
-      className={cn(
-        'group inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded text-[15px] font-medium transition-colors disabled:opacity-40',
-        on ? 'text-foreground' : 'text-muted-foreground enabled:hover:text-foreground',
-        focusRing
-      )}
-    >
-      <span className={cn('border-b-2 py-0.5', on ? 'border-foreground' : 'border-transparent')}>
-        {children} <span className="text-xs font-normal tabular-nums text-muted-foreground">{count}</span>
+    <div role="group" aria-label="Sort" className="flex h-11 items-stretch rounded-full bg-muted px-1 max-sm:w-full">
+      {sorts.map((s) => (
+        <button key={s} type="button" aria-pressed={s === sort} onClick={() => onSort(s)} className={cn('group flex flex-auto items-center rounded-full', focusRing)}>
+          <span
+            className={cn(
+              'flex h-9 w-full items-center justify-center whitespace-nowrap rounded-full px-2 text-[13px] font-medium transition-colors min-[380px]:px-3',
+              s === sort ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground group-hover:text-foreground'
+            )}
+          >
+            {SORT_LABEL[s]}
+          </span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** A filter that is on; a click takes it off. */
+function Chip({ text, onRemove }: { text: string; onRemove: () => void }) {
+  return (
+    <button type="button" onClick={onRemove} aria-label={`Remove filter ${text}`} className={cn('group inline-flex min-h-11 min-w-0 max-w-full items-center rounded-full', focusRing)}>
+      <span className="inline-flex h-8 min-w-0 items-center gap-1.5 rounded-full bg-muted pl-3 pr-2 text-[13px] font-medium text-foreground">
+        <span className="max-w-[14rem] truncate">{text}</span>
+        <X className="h-3.5 w-3.5 shrink-0 text-muted-foreground group-hover:text-foreground" aria-hidden="true" />
       </span>
     </button>
   );
@@ -125,11 +169,13 @@ function GithubPicksView() {
   const sort = sortFrom(params.get('sort'), searching);
   // The open add form; `link` fills its first field.
   const [adding, setAdding] = useState<{ link: string } | null>(null);
-  // The row whose details are open.
-  const [openRepo, setOpenRepo] = useState('');
+  // The repo in the details panel; it stays set while the panel slides out.
+  const [details, setDetails] = useState<{ pick: Pick; open: boolean } | null>(null);
+  const openedFrom = useRef<HTMLElement | null>(null);
+  const phone = useIsMobile();
   const searchRef = useRef<HTMLInputElement>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
-  const tabsRef = useRef<HTMLDivElement>(null);
+  const statusRef = useRef<HTMLParagraphElement>(null);
   const gate = useAddGate();
   const add = (link = '') => gate(ADD_PATH.repo, () => setAdding({ link }));
   useOpenOnAddParam(() => setAdding({ link: '' }));
@@ -139,8 +185,9 @@ function GithubPicksView() {
   const set = (changes: Record<string, string>, replace = false) => {
     // Any other filter or order starts at the first page again.
     setParams((now) => withParams(now, { page: '', ...changes }), { replace });
-    setOpenRepo('');
   };
+  // Back with the panel open leads to another list: close it.
+  useEffect(() => setDetails((d) => d && { ...d, open: false }), [params]);
   // Typing adds one step to the history, not one per letter.
   const type = (q: string) => set({ q }, !!query || !q);
 
@@ -189,18 +236,18 @@ function GithubPicksView() {
       searchItems(query, repos, (p) => ({
         repo: p.repo,
         names: [p.name],
-        text: [p.what, p.bestFor, PICK_CATEGORIES[p.category].label, p.language ?? '', p.license ?? '', ...p.tags],
+        text: [p.what, p.bestFor, PICK_CATEGORIES[p.category].label, p.role ? PICK_ROLES[p.role] : '', p.language ?? '', p.license ?? '', ...p.tags],
       })),
     [query]
   );
   const matches = useMemo(() => search(collection.repos), [collection, search]);
   // From "Your repos" the categories lead back to all picks, so they count those.
-  const tabMatches = useMemo(() => (mine ? search(collections[0].repos) : matches), [mine, search, collections, matches]);
+  const boardMatches = useMemo(() => (mine ? search(collections[0].repos) : matches), [mine, search, collections, matches]);
   const counts = useMemo(() => {
     const n = new Map<PickCategory, number>();
-    tabMatches.forEach((p) => n.set(p.category, (n.get(p.category) ?? 0) + 1));
+    boardMatches.forEach((p) => n.set(p.category, (n.get(p.category) ?? 0) + 1));
     return n;
-  }, [tabMatches]);
+  }, [boardMatches]);
   const visible = useMemo(
     () => sortPicks(category && !mine ? matches.filter((p) => p.category === category) : matches, sort, stars),
     [matches, category, mine, sort, stars]
@@ -212,6 +259,7 @@ function GithubPicksView() {
       const el = e.target as HTMLElement | null;
       if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey) return;
       if (el && (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName))) return;
+      if (document.querySelector('[role=dialog], [role=menu]')) return;
       e.preventDefault();
       searchRef.current?.focus();
     };
@@ -219,17 +267,19 @@ function GithubPicksView() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  // On a phone the categories are one row: keep the chosen one in sight.
-  useEffect(() => {
-    const row = tabsRef.current;
-    const on = row?.querySelector<HTMLElement>('[aria-pressed=true]');
-    if (row && on) row.scrollLeft = on.offsetLeft - 40;
-  }, [category, collection.id]);
-
-  const filtered = searching || !!category || !showingAll;
+  const chips = [
+    category && !mine && { key: 'cat', text: PICK_CATEGORIES[category].label },
+    !showingAll && !mine && { key: 'from', text: collection.title },
+    searching && { key: 'q', text: `“${query.trim()}”` },
+  ].filter((c): c is { key: string; text: string } => !!c);
   const { page, pages, start, end } = pageOf(params.get('page'), visible.length, PAGE_SIZE);
   const pastedRepo = repoFromLink(query);
   const reset = () => set({ q: '', cat: '', from: '', sort: '' });
+  // The button just used disappears: hand the focus to the result count next to it.
+  const clear = (action: () => void) => {
+    action();
+    statusRef.current?.focus({ preventScroll: true });
+  };
   const goTo = (n: number) => {
     if (n < 1 || n > pages) return;
     set({ page: n === 1 ? '' : String(n) });
@@ -241,140 +291,132 @@ function GithubPicksView() {
   const placeOf = (s: UserSubmission) => place.get((s.repo ?? '').toLowerCase()) ?? -1;
   const ownShown = own.filter((s) => placeOf(s) >= 0).sort((a, b) => placeOf(a) - placeOf(b));
   const sorts: PickSort[] = searching ? ['match', 'newest', 'stars', 'az'] : ['newest', 'stars', 'az'];
-  const pageButton = cn('min-h-11 rounded-lg px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted aria-disabled:cursor-default aria-disabled:opacity-40 aria-disabled:hover:bg-transparent', focusRing);
-  const emptyButton = cn('min-h-11 rounded-lg border border-border px-4 text-sm font-medium text-foreground transition-colors hover:bg-muted', focusRing);
+  const pageButton = cn('min-h-11 min-w-11 rounded-xl px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted aria-disabled:cursor-default aria-disabled:opacity-40 aria-disabled:hover:bg-transparent', focusRing);
+  const emptyButton = cn('min-h-11 rounded-xl border border-border px-4 text-sm font-medium text-foreground transition-colors hover:bg-muted', focusRing);
 
   return (
-    <div className="w-full max-w-[1088px] px-4 pb-10 pt-6 sm:px-6 sm:pt-10">
-      <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1">
-        <h1 className="text-[1.75rem] font-semibold leading-tight tracking-tight text-foreground sm:text-[2rem]">GitHub picks</h1>
+    <div className="w-full max-w-[1088px] px-4 pb-10 pt-6 sm:px-6 min-[900px]:pt-12">
+      <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 min-[900px]:grid-cols-[minmax(190px,1fr)_minmax(0,340px)_auto]">
+        <h1 className="text-[1.75rem] font-semibold leading-tight tracking-tight text-foreground min-[900px]:text-[2rem]">GitHub picks</h1>
+        {/* On a phone the room on the right is where the bird sits. */}
+        <p className="col-span-2 row-start-2 mt-1 pr-20 text-[15px] leading-relaxed text-muted-foreground min-[900px]:col-span-1 min-[900px]:col-start-1 min-[900px]:pr-0">
+          {sharedRepos.length} open-source repos worth using, picked by hand.
+        </p>
+        <form
+          role="search"
+          onSubmit={(e) => {
+            e.preventDefault();
+            // Enter on a phone closes the keyboard, so the results can be seen.
+            if (matchMedia('(pointer: coarse)').matches) searchRef.current?.blur();
+          }}
+          className="relative col-span-2 row-start-3 mt-4 flex h-11 min-w-0 items-center rounded-xl border border-input bg-card pl-3 transition-colors focus-within:border-ring focus-within:ring-1 focus-within:ring-ring min-[900px]:col-span-1 min-[900px]:col-start-2 min-[900px]:row-span-2 min-[900px]:row-start-1 min-[900px]:mt-0"
+        >
+          <Bird />
+          <Search className="h-[18px] w-[18px] shrink-0 text-muted-foreground" aria-hidden="true" />
+          <input
+            ref={searchRef}
+            type="search"
+            value={query}
+            onChange={(e) => type(e.target.value)}
+            onKeyDown={(e) => e.key === 'Escape' && query && type('')}
+            aria-label="Search repos by name, topic or link"
+            placeholder="Search by name or topic"
+            className="h-full min-w-0 flex-1 bg-transparent px-2.5 text-base text-foreground placeholder:text-muted-foreground focus:outline-none sm:text-[15px] [&::-webkit-search-cancel-button]:hidden"
+          />
+          {query ? (
+            <button
+              type="button"
+              onClick={() => {
+                type('');
+                searchRef.current?.focus({ preventScroll: true });
+              }}
+              aria-label="Clear search"
+              className={cn('grid h-full w-11 shrink-0 place-items-center rounded-xl text-muted-foreground hover:text-foreground', focusRing)}
+            >
+              <X className="h-[18px] w-[18px]" aria-hidden="true" />
+            </button>
+          ) : (
+            <kbd aria-hidden="true" className="mr-3 hidden rounded border border-border px-1.5 font-sans text-xs leading-5 text-muted-foreground md:block">
+              /
+            </kbd>
+          )}
+        </form>
         <button
           type="button"
           onClick={() => add()}
-          className={cn('relative z-10 inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-foreground px-3.5 text-sm font-medium text-background transition-opacity hover:opacity-90', focusRing)}
+          className={cn(
+            'relative z-10 col-start-2 row-start-1 inline-flex h-11 items-center gap-1.5 rounded-xl bg-foreground px-3.5 text-sm font-medium text-background transition-opacity hover:opacity-90 min-[900px]:col-start-3 min-[900px]:row-span-2 min-[900px]:row-start-1',
+            focusRing
+          )}
         >
           <Plus className="h-4 w-4" aria-hidden="true" /> Add a repo
         </button>
-        {/* The room on the right is where the bird sits. */}
-        <p className="col-span-2 pr-20 text-[15px] leading-relaxed text-muted-foreground sm:pr-28">{sharedRepos.length} open-source repos worth using, picked by hand.</p>
       </header>
 
-      <form
-        role="search"
-        onSubmit={(e) => {
-          e.preventDefault();
-          // Enter on a phone closes the keyboard, so the results can be seen.
-          if (matchMedia('(pointer: coarse)').matches) searchRef.current?.blur();
-        }}
-        className="relative mt-5 flex items-center rounded-xl border border-input bg-card pl-3.5 pr-1 transition-colors focus-within:border-ring focus-within:ring-1 focus-within:ring-ring sm:mt-8"
-      >
-        <Bird />
-        <Search className="h-[18px] w-[18px] shrink-0 text-muted-foreground" aria-hidden="true" />
-        <input
-          ref={searchRef}
-          type="search"
-          value={query}
-          onChange={(e) => type(e.target.value)}
-          onKeyDown={(e) => e.key === 'Escape' && query && type('')}
-          aria-label="Search repos by name, topic or link"
-          placeholder="Search by name or topic"
-          className="h-12 min-w-0 flex-1 bg-transparent px-3 text-base text-foreground placeholder:text-muted-foreground focus:outline-none [&::-webkit-search-cancel-button]:hidden"
-        />
-        {query ? (
-          <button
-            type="button"
-            onClick={() => {
-              type('');
-              searchRef.current?.focus({ preventScroll: true });
-            }}
-            aria-label="Clear search"
-            className={cn('grid h-11 w-11 shrink-0 place-items-center rounded-lg text-muted-foreground hover:text-foreground', focusRing)}
-          >
-            <X className="h-[18px] w-[18px]" aria-hidden="true" />
-          </button>
-        ) : (
-          <kbd aria-hidden="true" className="mr-2.5 hidden rounded border border-border px-1.5 font-sans text-xs leading-5 text-muted-foreground md:block">
-            /
-          </kbd>
-        )}
-      </form>
+      <CategoryBoard selected={mine ? '' : category} counts={counts} onSelect={(id) => set(mine ? { cat: id, from: '' } : { cat: category === id ? '' : id })} />
 
-      <div
-        ref={tabsRef}
-        role="group"
-        aria-label="Filter by category"
-        className="relative mt-3 flex gap-x-5 max-md:-mx-4 max-md:overflow-x-auto max-md:pl-4 max-md:pr-12 max-md:[mask-image:linear-gradient(to_right,#000_calc(100%_-_3rem),transparent)] max-md:[scrollbar-width:none] sm:max-md:-mx-6 sm:max-md:pl-6 md:flex-wrap max-md:[&::-webkit-scrollbar]:hidden"
-      >
-        <Tab on={!category && !mine} count={tabMatches.length} onClick={() => set(mine ? { cat: '', from: '' } : { cat: '' })}>
-          All
-        </Tab>
-        {own.length > 0 && (
-          <Tab on={mine} count={own.length} onClick={() => set({ from: MINE, cat: '' })}>
-            Your repos
-          </Tab>
-        )}
-        {CATEGORY_IDS.map((id) => {
-          const on = category === id && !mine;
-          const n = counts.get(id) ?? 0;
-          return (
-            <Tab key={id} on={on} count={n} disabled={!n && !on} title={PICK_CATEGORIES[id].blurb} onClick={() => set(mine ? { cat: id, from: '' } : { cat: on ? '' : id })}>
-              {PICK_CATEGORIES[id].label}
-            </Tab>
-          );
-        })}
-      </div>
-
-      <div ref={resultsRef} className="scroll-mt-4 pt-2">
-        <div className="flex flex-wrap items-center justify-between gap-x-6 border-b border-border">
-          <div className="flex min-w-0 items-center gap-x-4">
-            <p role="status" className="min-h-11 min-w-0 py-3 text-sm text-muted-foreground [overflow-wrap:anywhere]">
-              {searching
-                ? `${visible.length} ${visible.length === 1 ? 'repo matches' : 'repos match'} “${query.trim()}”`
-                : `${visible.length} ${visible.length === 1 ? 'repo' : 'repos'}`}
+      <div ref={resultsRef} className="scroll-mt-4 pt-5">
+        <h2 className="sr-only">Repos</h2>
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2">
+            <p ref={statusRef} role="status" tabIndex={-1} className="mr-1 text-sm text-muted-foreground focus:outline-none">
+              {visible.length} {searching ? (visible.length === 1 ? 'repo matches' : 'repos match') : visible.length === 1 ? 'repo' : 'repos'}
             </p>
-            {filtered && (
-              <button type="button" onClick={reset} className={cn('min-h-11 shrink-0 rounded text-sm font-medium text-muted-foreground underline underline-offset-4 hover:text-foreground', focusRing)}>
+            {chips.map((c) => (
+              <Chip key={c.key} text={c.text} onRemove={() => clear(() => set({ [c.key]: '' }))} />
+            ))}
+            {chips.length + (mine ? 1 : 0) > 1 && (
+              <button type="button" onClick={() => clear(reset)} className={cn('min-h-11 shrink-0 rounded px-1 text-sm font-medium text-muted-foreground underline underline-offset-4 hover:text-foreground', focusRing)}>
                 Reset
               </button>
             )}
           </div>
-          <div className="flex min-w-0 items-center gap-x-5 max-sm:w-full">
-            <QuietSelect label="Collection" value={mine ? ALL : collection.id} onChange={(id) => set({ from: id === ALL ? '' : id, cat: '' })} className="max-sm:flex-1 sm:max-w-[16rem]">
-              {collections
-                .filter((c) => c.id !== MINE)
-                .map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.id === ALL ? 'All collections' : c.title}
-                  </option>
-                ))}
-            </QuietSelect>
-            <QuietSelect label="Sort" value={sort} onChange={(s) => set({ sort: s === sorts[0] ? '' : s }, true)} className="shrink-0">
-              {sorts.map((s) => (
-                <option key={s} value={s}>
-                  {SORT_LABEL[s]}
-                </option>
-              ))}
-            </QuietSelect>
+          <div className="flex min-w-0 flex-wrap items-center gap-2 max-sm:w-full">
+            {own.length > 0 && (
+              <button
+                type="button"
+                aria-pressed={mine}
+                onClick={() => set({ from: mine ? '' : MINE, cat: '' })}
+                className={cn(
+                  'inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full border px-4 text-sm font-medium transition-colors',
+                  mine ? 'border-foreground bg-foreground text-background' : 'border-border bg-card text-foreground hover:bg-muted',
+                  focusRing
+                )}
+              >
+                Your repos <span className={cn('text-xs tabular-nums', !mine && 'text-muted-foreground')}>{own.length}</span>
+              </button>
+            )}
+            <CollectionMenu collections={collections.filter((c) => c.id !== MINE)} current={mine ? ALL : collection.id} onPick={(id) => set({ from: id === ALL ? '' : id, cat: '' })} />
+            <SortControl sorts={sorts} sort={sort} onSort={(s) => set({ sort: s === sorts[0] ? '' : s }, true)} />
           </div>
         </div>
         {!showingAll && !mine && <Credit collection={collection} />}
 
-        {/* A new key per filter, order and page: the list fades in once, and not on every letter typed. */}
-        <div id="github-picks-board" key={[category, collection.id, sort, page].join('|')} className="gp-fade">
+        {/* A new key per filter, order and page: the list comes in once, and not on every letter typed. */}
+        <div id="github-picks-board" key={[category, collection.id, sort, page].join('|')} className="gp-fade pt-4">
           {mine ? (
-            <MySubmissionsSection title="Your repos" items={ownShown} className="pt-5" />
+            <MySubmissionsSection title="Your repos" items={ownShown} />
           ) : (
             visible.length > 0 && (
-              <ul>
-                {visible.slice(start, end).map((p) => (
-                  <PickRow key={p.repo} pick={p} stars={starsOf(p.repo)} open={openRepo === p.repo} onToggle={() => setOpenRepo(openRepo === p.repo ? '' : p.repo)} />
+              <ul className={cn('grid gap-3 min-[1120px]:grid-cols-2', !searching && 'gp-rise')}>
+                {visible.slice(start, end).map((p, i) => (
+                  <PickCard
+                    key={p.repo}
+                    pick={p}
+                    stars={starsOf(p.repo)}
+                    index={i}
+                    onOpen={(card) => {
+                      openedFrom.current = card;
+                      setDetails({ pick: p, open: true });
+                    }}
+                  />
                 ))}
               </ul>
             )
           )}
 
           {!visible.length && (
-            <div className="py-10 [overflow-wrap:anywhere]">
+            <div className="rounded-2xl border border-border bg-card px-5 py-8 [overflow-wrap:anywhere] sm:px-6">
               <p className="text-[15px] text-foreground">
                 {searching ? `Nothing found for “${query.trim()}”. Try a shorter word, such as “pose”, “audio” or “MCP”.` : 'No repos here with these filters.'}
               </p>
@@ -398,12 +440,32 @@ function GithubPicksView() {
         </div>
 
         {!mine && pages > 1 && (
-          <nav aria-label="Pages" className="flex items-center justify-between gap-2 pt-4 sm:justify-start sm:gap-4">
-            <button type="button" aria-disabled={page === 1} onClick={() => goTo(page - 1)} className={cn(pageButton, 'sm:-ml-1')}>
+          <nav aria-label="Pages" className="flex items-center justify-between gap-1 pt-5 sm:justify-center">
+            <button type="button" aria-disabled={page === 1} onClick={() => goTo(page - 1)} className={pageButton}>
               Previous
             </button>
-            <span aria-current="page" className="text-sm tabular-nums text-muted-foreground">
+            <span className="text-sm tabular-nums text-muted-foreground sm:hidden">
               Page {page} of {pages}
+            </span>
+            <span className="hidden items-center gap-1 sm:flex">
+              {pageList(page, pages).map((n, i) =>
+                n ? (
+                  <button
+                    key={n}
+                    type="button"
+                    aria-label={`Page ${n}`}
+                    aria-current={n === page ? 'page' : undefined}
+                    onClick={() => goTo(n)}
+                    className={cn(pageButton, 'tabular-nums', n === page && 'bg-foreground text-background hover:bg-foreground')}
+                  >
+                    {n}
+                  </button>
+                ) : (
+                  <span key={`gap-${i}`} aria-hidden="true" className="px-1 text-muted-foreground">
+                    …
+                  </span>
+                )
+              )}
             </span>
             <button type="button" aria-disabled={page === pages} onClick={() => goTo(page + 1)} className={pageButton}>
               Next
@@ -411,6 +473,16 @@ function GithubPicksView() {
           </nav>
         )}
       </div>
+      {details && (
+        <PickDetails
+          pick={details.pick}
+          stars={starsOf(details.pick.repo)}
+          open={details.open}
+          phone={phone}
+          onClose={() => setDetails({ ...details, open: false })}
+          returnTo={openedFrom}
+        />
+      )}
       {adding && <SubmissionDialog kind="repo" initialLink={adding.link} onClose={() => setAdding(null)} />}
     </div>
   );
