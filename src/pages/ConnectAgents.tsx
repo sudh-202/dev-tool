@@ -292,6 +292,16 @@ function ConnectAgentsView() {
           ))}
         </ul>
       </section>
+
+      {/* A static page in public/blog, so a plain link and not a router one. */}
+      <p className="text-sm">
+        <a
+          href="/blog/developer-tool-catalog-for-claude-and-codex"
+          className={cn('inline-flex min-h-10 items-center rounded font-semibold text-[#0077a6] underline underline-offset-4 dark:text-[#7fd4ff]', focus)}
+        >
+          Read about the catalog on our blog
+        </a>
+      </p>
     </div>
   );
 }

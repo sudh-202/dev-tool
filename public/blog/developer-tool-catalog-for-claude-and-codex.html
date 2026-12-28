@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A developer tool catalog that you and your coding agent can both search · DevTools</title>
+<meta name="description" content="Browse a hand-picked list of developer tools, UI libraries, GitHub repos and AI skills, or let Claude and Codex search it over MCP. Free, no login to read.">
+<link rel="canonical" href="https://allinonedevtools.pages.dev/blog/developer-tool-catalog-for-claude-and-codex">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevTools">
+<meta property="og:url" content="https://allinonedevtools.pages.dev/blog/developer-tool-catalog-for-claude-and-codex">
+<meta property="og:title" content="A developer tool catalog that you and your coding agent can both search">
+<meta property="og:description" content="Browse a hand-picked list of developer tools, UI libraries, GitHub repos and AI skills, or let Claude and Codex search it over MCP. Free, no login to read.">
+<meta property="og:image" content="https://allinonedevtools.pages.dev/og-image.png?v=2">
+<meta name="twitter:card" content="summary_large_image">
+<script>
+try {
+  var t = localStorage.getItem('theme');
+  if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  document.documentElement.className = t;
+} catch (e) {}
+</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Kantumruy+Pro:wght@400;600&display=swap">
+<style>
+:root { color-scheme: light; --bg: #f0faff; --card: #fff; --fg: #0b1424; --muted: #283a5d; --line: #c1e0ed; --link: #006891; --code: #0b1424; --codefg: #a9e2ff; }
+:root.dark { color-scheme: dark; --bg: #0b1424; --card: #122038; --fg: #fff; --muted: #c0e6fa; --line: #25324c; --link: #7fd4ff; --code: #060c17; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 1.0625rem/1.7 'Kantumruy Pro', system-ui, sans-serif; overflow-wrap: break-word; }
+header, main, footer { max-width: 44rem; margin: 0 auto; padding: 0 1rem; }
+header { padding-top: 1rem; }
+header a, footer a { display: inline-block; padding: .5rem 0; font-weight: 600; }
+main { margin-top: .5rem; }
+article { background: var(--card); border: 1px solid var(--line); border-radius: 1.5rem; padding: 1.5rem clamp(1rem, 5vw, 2.5rem); }
+h1, h2 { font-family: 'DM Serif Display', Georgia, serif; font-weight: 400; line-height: 1.2; }
+h1 { font-size: clamp(1.75rem, 7vw, 2.5rem); margin: 0 0 1rem; }
+h2 { font-size: 1.5rem; margin: 2rem 0 .5rem; }
+a { color: var(--link); text-underline-offset: 3px; }
+a:focus-visible { outline: 2px solid #00a8e8; outline-offset: 2px; }
+code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .85em; overflow-wrap: anywhere; }
+pre { background: var(--code); color: var(--codefg); border: 1px solid var(--line); border-radius: .75rem; padding: .875rem 1rem; white-space: pre-wrap; }
+blockquote { margin: 1rem 0; padding-left: 1rem; border-left: 3px solid #00a8e8; color: var(--muted); }
+footer { padding-top: .5rem; padding-bottom: 2rem; }
+</style>
+</head>
+<body>
+<header><a href="/">DevTools</a></header>
+<main>
+<article>
+<h1>A developer tool catalog that you and your coding agent can both search</h1>
+<p>Finding a library usually means opening many tabs: a search page, a few "best of" lists, a GitHub repo, then the docs. If you work with a coding agent, there is a second problem. Ask it which tool to use and it may answer from memory, without checking anything.</p>
+<p><a href="/">DevTools</a> is our attempt at a shorter route. It is a hand-picked catalog you can browse in the browser, and the same catalog can be searched by Claude, Codex and other apps that connect over MCP.</p>
+
+<h2>Start with the catalog</h2>
+<p>The <a href="/">home page</a> is the shared catalog. You can browse it without signing in. It covers developer tools across areas such as design, AI, frontend, backend and DevOps. If you create an account, you can keep your own tools on top of the shared ones.</p>
+<p>For interface work there is a separate <a href="/skills">design library page</a>. It lists places to get UI components, including shadcn/ui, Magic UI, Aceternity UI, React Bits, HeroUI, Mantine and daisyUI. The point is to start from components that exist instead of a generic layout written from scratch.</p>
+
+<h2>GitHub picks: repos grouped by what they do</h2>
+<p><a href="/github">GitHub picks</a> holds curated collections of repositories. Each entry has a short plain line on what it does and who it suits, so you can judge it before opening the README.</p>
+<p>The current collections lean towards a few subjects: robotics, sound design and visual effects, animation for interfaces, CAD and building models in code, and human motion. You can search, filter by category, and sort, including by star counts read from GitHub. When a collection came from someone's post, opening that collection shows who shared it, with a link.</p>
+<p>It is not a ranking of all of GitHub. It is a set of lists that you can read in a few minutes.</p>
+
+<h2>AI skills for Claude, Codex and Gemini</h2>
+<p>A skill or plugin gives an agent instructions or commands for a kind of task. The <a href="/ai-skills">AI skills page</a> collects them for Claude, Codex and Gemini, with categories such as design, documents, development, security, data and marketing.</p>
+<p>Each catalog entry points to the original public source, usually on GitHub, and not to a reseller page. Where the source gives an install command, the page shows it. There are also short notes on where each agent expects a skill to live, and a section with the most installed skills on skills.sh.</p>
+<p>A skill is code and instructions that your agent will follow, so read the source before you install one.</p>
+
+<h2>Let your agent search it</h2>
+<p>This is the part that saves the most tab switching. The <a href="/connect">connect page</a> gives the address of an MCP server for the catalog. It is read-only, needs no login or key, and costs nothing. Your private tools and notes are not part of it.</p>
+<p>For Claude Code, run:</p>
+<pre><code>claude mcp add --transport http --scope user devtools-catalog https://allinonedevtools.pages.dev/api/mcp</code></pre>
+<p>For Codex, run:</p>
+<pre><code>codex mcp add devtools-catalog --url https://allinonedevtools.pages.dev/api/mcp</code></pre>
+<p>The connect page also has steps for claude.ai and the Claude desktop app.</p>
+<p>Once connected, your agent can search by need ("payment provider", "animated hero section"), look up component names inside UI libraries, open the full entry for one result, and list the categories. Results carry a price label and a link. When a price has not been recorded, the answer says so. Do not read that as free.</p>
+<p>The catalog will not have everything. When a result only covers part of what you asked for, it is marked as a partial match. When nothing fits, the server tells the agent to search the web instead of answering from memory.</p>
+<p>Connecting a server does not guarantee that your agent uses it every time. The connect page offers one line to add to <code>CLAUDE.md</code> or <code>AGENTS.md</code> that makes it more likely. You can also just say "check the devtools catalog".</p>
+
+<h2>A question to try</h2>
+<p>After connecting, ask something tied to a real project, for example:</p>
+<blockquote><p>I am building a site for a coffee shop and want animated sections. Which component libraries should I use?</p></blockquote>
+<p>Then open the links it returns and check the licence and price yourself before you build on them.</p>
+<p>Prefer to look around first? Start with <a href="/github">GitHub picks</a> or <a href="/ai-skills">AI skills</a>, and <a href="/connect">connect your agent</a> when you are ready.</p>
+</article>
+</main>
+<footer><a href="/">Back to the catalog</a></footer>
+</body>
+</html>
