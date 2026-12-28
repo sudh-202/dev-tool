@@ -1788,7 +1788,7 @@ export default {
     "clouds",
     "atmosphere",
     "lighting",
-    "Sky and weather"
+    "Sky"
    ],
    "language": "GDScript",
    "license": "MIT",

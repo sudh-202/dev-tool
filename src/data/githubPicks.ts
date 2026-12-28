@@ -45,7 +45,7 @@ export const PICK_ROLES = {
   weapons: 'Weapons',
   enemy: 'Enemy brains',
   map: 'Map builder',
-  sky: 'Sky and weather',
+  sky: 'Sky',
   explosions: 'Explosions',
   tester: 'Tester',
 } as const;
