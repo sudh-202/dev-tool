@@ -42,12 +42,14 @@ const fromMine = (s: UserSubmission): Pick => ({
   mine: s.status,
 });
 
-/** One entry per repo, whatever the letter case. A later one replaces the earlier one in its place, but keeps its role. */
+/** One entry per repo, whatever the letter case. The later one counts, also for its place in the list, and keeps the role of the earlier one. */
 const unique = <T extends GithubRepoPick>(list: T[]): T[] => {
   const byRepo = new Map<string, T>();
   list.forEach((p) => {
     const key = p.repo.toLowerCase();
-    byRepo.set(key, { ...p, role: p.role ?? byRepo.get(key)?.role });
+    const role = p.role ?? byRepo.get(key)?.role;
+    byRepo.delete(key);
+    byRepo.set(key, { ...p, role });
   });
   return [...byRepo.values()];
 };
