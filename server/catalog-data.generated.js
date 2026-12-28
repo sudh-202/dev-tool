@@ -1438,10 +1438,10 @@ export default {
    "repo": "Tencent-Hunyuan/HY-Motion-1.0",
    "name": "HY-Motion 1.0",
    "category": "vfx",
-   "what": "Turns a line of text into a 3D character animation. Needs a graphics card with about 24 GB of memory. The licence does not cover the EU, the UK or South Korea.",
+   "what": "Makes a 3D character move the way you describe in a sentence. Needs a graphics card with about 24 GB of memory. The licence does not cover the EU, the UK or South Korea.",
    "bestFor": "Game makers who need character moves without motion capture",
    "tags": [
-    "text to motion",
+    "motion generation",
     "character animation",
     "human motion",
     "3d",
