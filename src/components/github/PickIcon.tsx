@@ -20,11 +20,11 @@ const Logo = ({ src, square, lazy, className }: { src: string; square: boolean; 
 
 /** The project's logo with a small symbol for its job, or the other way round. `size` is in pixels. */
 export function PickIcon({ pick, size, lazy }: { pick: Pick; size: number; lazy?: boolean }) {
-  const { glyph, color, logo, square, symbolFirst } = lookOf(pick);
+  const { glyph, color, logo, square, symbolFirst, badge } = lookOf(pick);
   return (
     <span className="gp-mark" style={{ '--gp-size': `${size}px` } as CSSProperties} aria-hidden="true">
       {symbolFirst || !logo ? <Symbol glyph={glyph} color={color} className="gp-main" /> : <Logo src={logo} square={square} lazy={lazy} className="gp-main" />}
-      {logo && (symbolFirst ? <Logo src={logo} square={square} lazy={lazy} className="gp-badge" /> : <Symbol glyph={glyph} color={color} className="gp-badge" />)}
+      {badge && logo && (symbolFirst ? <Logo src={logo} square={square} lazy={lazy} className="gp-badge" /> : <Symbol glyph={glyph} color={color} className="gp-badge" />)}
     </span>
   );
 }

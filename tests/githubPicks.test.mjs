@@ -51,6 +51,7 @@ test('logos: every name belongs to a listed repo, every file exists and is used'
 
 test('a pick shows its logo, or the symbol of its job or category', () => {
   assert.equal(lookOf({ repo: 'CoplayDev/unity-mcp', role: 'unity', category: 'games' }).logo, '/github/logos/unity.svg');
-  assert.deepEqual(lookOf({ repo: 'someone/new', category: 'cad' }), { ...CATEGORY_SIGN.cad, logo: undefined, square: false, symbolFirst: true });
+  assert.deepEqual(lookOf({ repo: 'someone/new', category: 'cad' }), { ...CATEGORY_SIGN.cad, logo: undefined, square: false, symbolFirst: true, badge: false });
+  assert.equal(lookOf({ repo: 'Klipper3d/klipper', category: 'hardware' }).badge, false);
   assert.equal(lookOf({ repo: 'someone/new', role: 'rigging', category: 'vfx' }).glyph, 'bone');
 });

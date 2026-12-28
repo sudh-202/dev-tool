@@ -1103,7 +1103,7 @@ export const GITHUB_COLLECTIONS: GithubCollection[] = [
         name: 'Godot MCP',
         category: 'games',
         role: 'godot',
-        what: 'Lets Claude and other AI apps work in the Godot engine: build scenes, write scripts, run the game and read its errors. Needs Godot 4 and Node.js 20.',
+        what: 'Lets Claude and other AI apps work in the Godot engine: build scenes, write scripts, run the game and read its errors. Needs Godot 4.4 and Node.js 20, or newer.',
         bestFor: 'People who make Godot games with an AI agent',
         tags: ['godot', 'mcp', 'game engine', 'gdscript', 'c#'],
         language: 'TypeScript',

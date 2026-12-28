@@ -55,6 +55,8 @@ interface Mark {
   glyph?: Glyph;
   /** The symbol is the large tile and the logo the small one: for add-ons and work by a larger maker. */
   symbolFirst?: boolean;
+  /** The logo is a word, which a symbol over its corner would cover. */
+  wordmark?: boolean;
 }
 
 const add = (logo: string, glyph?: Glyph): Mark => ({ logo, glyph, symbolFirst: true });
@@ -68,7 +70,6 @@ export const MARKS: Record<string, Mark> = {
   'tugcantopaloglu/godot-mcp': { logo: 'godot.svg' },
   'princeton-vl/infinigen': add('blender.svg'),
   'microsoft/trellis.2': add('microsoft.svg'),
-  'vast-ai-research/unirig': add('vast.webp'),
   'tencent-hunyuan/hy-motion-1.0': add('hunyuan.webp'),
   'undreamai/llmunity': add('unity.svg'),
   'ace-music/ace-step-1.5': { logo: 'acestep.webp' },
@@ -110,7 +111,7 @@ export const MARKS: Record<string, Mark> = {
   'berkeleyautomation/berkeley-agentic-robotics-toolkit': { glyph: 'robot' },
   'arpitg1304/robotics-agent-skills': { glyph: 'tree-structure' },
   'robotmcp/ros-mcp-server': { logo: 'ros.svg' },
-  'arise-initiative/robosuite': { logo: 'arise.webp' },
+  'arise-initiative/robosuite': { logo: 'arise.webp', wordmark: true },
   'ericguo5513/humanml3d': { glyph: 'person-arms-spread' },
   'huggingface/lerobot': { logo: 'huggingface.svg' },
   'isaac-sim/isaaclab': { logo: 'nvidia.svg' },
@@ -122,8 +123,8 @@ export const MARKS: Record<string, Mark> = {
   'moveit/moveit2': { logo: 'moveit.webp' },
   'ros-navigation/navigation2': { logo: 'nav2.webp' },
   'stack-of-tasks/pinocchio': { glyph: 'gear-six' },
-  'freertos/freertos-kernel': { logo: 'freertos.webp' },
-  'klipper3d/klipper': { logo: 'klipper.webp' },
+  'freertos/freertos-kernel': { logo: 'freertos.webp', wordmark: true },
+  'klipper3d/klipper': { logo: 'klipper.webp', wordmark: true },
   'betaflight/betaflight': { logo: 'betaflight.webp' },
   'meshtastic/firmware': { logo: 'meshtastic.webp' },
   'wled/wled': { logo: 'wled.webp' },
@@ -153,6 +154,8 @@ export interface PickLook extends Sign {
   /** The logo is a finished square picture; otherwise it is a mark that needs room around it. */
   square: boolean;
   symbolFirst: boolean;
+  /** Show the second, small tile. */
+  badge: boolean;
 }
 
 /** What to draw for a pick. */
@@ -165,5 +168,6 @@ export const lookOf = (pick: Pick<GithubRepoPick, 'repo' | 'role' | 'category'>)
     logo: mark.logo && `/github/logos/${mark.logo}`,
     square: !!mark.logo?.endsWith('.webp'),
     symbolFirst: !mark.logo || !!mark.symbolFirst,
+    badge: !!mark.logo && !mark.wordmark,
   };
 };

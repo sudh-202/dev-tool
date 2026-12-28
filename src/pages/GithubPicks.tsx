@@ -299,7 +299,7 @@ function GithubPicksView() {
   const emptyButton = cn('min-h-11 rounded-xl border border-border px-4 text-sm font-medium text-foreground transition-colors hover:bg-muted', focusRing);
 
   return (
-    <div className="w-full max-w-[1840px] px-4 pb-10 pt-6 sm:px-6 min-[900px]:pt-12">
+    <div className="w-full max-w-[2400px] px-4 pb-10 pt-6 sm:px-6 min-[900px]:pt-12">
       <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 min-[900px]:grid-cols-[minmax(190px,1fr)_minmax(0,340px)_auto]">
         <h1 className="text-[1.75rem] font-semibold leading-tight tracking-tight text-foreground min-[900px]:text-[2rem]">GitHub picks</h1>
         {/* On a phone the room on the right is where the bird sits. */}
@@ -313,7 +313,7 @@ function GithubPicksView() {
             // Enter on a phone closes the keyboard, so the results can be seen.
             if (matchMedia('(pointer: coarse)').matches) searchRef.current?.blur();
           }}
-          className="relative col-span-2 row-start-3 mt-4 flex h-11 min-w-0 items-center rounded-xl border border-input bg-card pl-3 transition-colors focus-within:border-ring focus-within:ring-1 focus-within:ring-ring min-[900px]:col-span-1 min-[900px]:col-start-2 min-[900px]:row-span-2 min-[900px]:row-start-1 min-[900px]:mt-0"
+          className="relative col-span-2 row-start-3 mt-4 min-[440px]:mt-8 flex h-11 min-w-0 items-center rounded-xl border border-input bg-card pl-3 transition-colors focus-within:border-ring focus-within:ring-1 focus-within:ring-ring min-[900px]:col-span-1 min-[900px]:col-start-2 min-[900px]:row-span-2 min-[900px]:row-start-1 min-[900px]:mt-0"
         >
           <Bird />
           <Search className="h-[18px] w-[18px] shrink-0 text-muted-foreground" aria-hidden="true" />

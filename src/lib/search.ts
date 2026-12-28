@@ -10,7 +10,8 @@ const joined = (s: string): string[] => (s.match(/[\p{L}\p{N}]+(?:[-_.][\p{L}\p{
 const haystack = (fields: string[]): string => ` ${normalizeText([...fields, ...fields.flatMap(joined)].join(' '))} `;
 
 // Short words must start a word, otherwise "ui" would match "build".
-const hasWord = (hay: string, word: string): boolean => hay.includes(word.length <= 3 ? ` ${word}` : word);
+// So must "unity", which would match every "community".
+const hasWord = (hay: string, word: string): boolean => hay.includes(word.length <= 3 || word === 'unity' ? ` ${word}` : word);
 
 export interface Searchable {
   /** "owner/repo", when there is one. */

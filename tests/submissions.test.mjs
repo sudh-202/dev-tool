@@ -152,3 +152,8 @@ test('approve: nothing is marked when publishing fails, nothing is published whe
   await assert.rejects(approve(sent({ url: 'javascript:alert(1)' }), {}, c), /https/);
   assert.deepEqual(c.log, []);
 });
+
+test('"unity" does not find a "community"', () => {
+  const list = [{ n: 'Manim', r: 'ManimCommunity/manim' }, { n: 'MCP for Unity', r: 'CoplayDev/unity-mcp' }];
+  assert.deepEqual(searchItems('unity', list, (x) => ({ repo: x.r, names: [x.n], text: [] })).map((x) => x.n), ['MCP for Unity']);
+});
