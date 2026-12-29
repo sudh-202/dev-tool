@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Logo } from './Logo';
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, type ReactNode } from 'react';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { 
   ChevronDown, 
@@ -26,6 +26,8 @@ import {
   ShieldCheck,
   Github,
   PersonStanding, Braces, Lightbulb,
+  Compass,
+  Wrench,
   NotebookPen,
   Plug
 } from 'lucide-react';
@@ -39,6 +41,22 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { toast } from '@/hooks/use-toast';
 import { AIModelSelector } from './AIModelSelector';
 import { AgentCycle } from './skills/AgentMarks';
+import { NavMenu, type NavItem } from './NavMenu';
+
+const tile = (color: string, icon: ReactNode) => <span className={cn('grid h-6 w-6 shrink-0 place-items-center rounded-lg', color)}>{icon}</span>;
+
+const EXPLORE: NavItem[] = [
+  { path: '/github', label: 'GitHub picks', mark: tile('bg-[#0B1424] text-white dark:bg-white dark:text-[#0B1424]', <Github className="h-4 w-4" />) },
+  { path: '/animations', label: 'Animations', mark: tile('bg-[#F59E0B] text-[#0B1424]', <PersonStanding className="h-4 w-4" />) },
+  { path: '/ai-skills', label: 'AI skills', mark: <AgentCycle size={24} filled /> },
+];
+
+const WORKSPACE: NavItem[] = [
+  { path: '/notebook', label: 'Notebook', mark: tile('bg-[#14B8A6] text-[#0B1424]', <NotebookPen className="h-4 w-4" />) },
+  { path: '/utilities', label: 'Utilities', mark: tile('bg-[#34D399] text-[#0B1424]', <Braces className="h-3.5 w-3.5" />) },
+  { path: '/suggest', label: 'Suggest a tool', mark: tile('bg-[#A78BFA] text-[#0B1424]', <Lightbulb className="h-3.5 w-3.5" />) },
+  { path: '/connect', label: 'Connect your agent', mark: tile('bg-[#F5B83D] text-[#0B1424]', <Plug className="h-4 w-4" />) },
+];
 
 
 interface SidebarProps {
@@ -208,50 +226,6 @@ export function Sidebar({
               </Badge>
             </Button>
 
-            <Button
-              variant={pathname === '/notebook' ? 'secondary' : 'ghost'}
-              className="w-full justify-start h-9 px-2 sm:px-3 font-normal text-sm"
-              onClick={() => { navigate('/notebook'); closeOnMobile(); }}
-            >
-              <span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-[#14B8A6] text-[#0B1424]"><NotebookPen className="h-4 w-4" /></span>
-              <span className="text-sidebar-foreground truncate">Notebook</span>
-            </Button>
-
-            <Button
-              variant={pathname === '/github' ? 'secondary' : 'ghost'}
-              className="w-full justify-start h-9 px-2 sm:px-3 font-normal text-sm"
-              onClick={() => { navigate('/github'); closeOnMobile(); }}
-            >
-              <span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-[#0B1424] text-white dark:bg-white dark:text-[#0B1424]"><Github className="h-4 w-4" /></span>
-              <span className="text-sidebar-foreground truncate">GitHub picks</span>
-            </Button>
-
-            <Button
-              variant={pathname === '/animations' ? 'secondary' : 'ghost'}
-              className="w-full justify-start h-9 px-2 sm:px-3 font-normal text-sm"
-              onClick={() => { navigate('/animations'); closeOnMobile(); }}
-            >
-              <span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-[#F59E0B] text-[#0B1424]"><PersonStanding className="h-4 w-4" /></span>
-              <span className="text-sidebar-foreground truncate">Animations</span>
-            </Button>
-            <Button
-              variant={pathname === '/utilities' ? 'secondary' : 'ghost'}
-              className="w-full justify-start h-9 px-2 sm:px-3 font-normal text-sm"
-              onClick={() => { navigate('/utilities'); closeOnMobile(); }}
-            >
-              <span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-[#34D399] text-[#0B1424]"><Braces className="h-3.5 w-3.5" /></span>
-              <span className="text-sidebar-foreground truncate">Utilities</span>
-            </Button>
-            <Button
-              variant={pathname === '/suggest' ? 'secondary' : 'ghost'}
-              className="w-full justify-start h-9 px-2 sm:px-3 font-normal text-sm"
-              onClick={() => { navigate('/suggest'); closeOnMobile(); }}
-            >
-              <span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-[#A78BFA] text-[#0B1424]"><Lightbulb className="h-3.5 w-3.5" /></span>
-              <span className="text-sidebar-foreground truncate">Suggest a tool</span>
-            </Button>
-
-
             {/* Categories — collapsed by default to reduce sidebar clutter */}
             <Collapsible open={categoriesOpen} onOpenChange={setCategoriesOpen}>
               <div className="flex items-center">
@@ -377,23 +351,9 @@ export function Sidebar({
               </CollapsibleContent>
             </Collapsible>
 
-            <Button
-              variant={pathname === '/ai-skills' ? 'secondary' : 'ghost'}
-              className="w-full justify-start h-9 px-2 sm:px-3 font-normal text-sm"
-              onClick={() => { navigate('/ai-skills'); closeOnMobile(); }}
-            >
-              <AgentCycle size={24} filled />
-              <span className="text-sidebar-foreground truncate">AI skills</span>
-            </Button>
-
-            <Button
-              variant={pathname === '/connect' ? 'secondary' : 'ghost'}
-              className="w-full justify-start h-9 px-2 sm:px-3 font-normal text-sm"
-              onClick={() => { navigate('/connect'); closeOnMobile(); }}
-            >
-              <span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-[#F5B83D] text-[#0B1424]"><Plug className="h-4 w-4" /></span>
-              <span className="text-sidebar-foreground truncate">Connect your agent</span>
-            </Button>
+            {/* Pages, grouped so the list stays short. */}
+            <NavMenu id="explore" label="Explore" icon={<Compass className="h-4 w-4" />} color="bg-[#00A8E8]" openAtFirst paths={EXPLORE} onNavigate={closeOnMobile} />
+            <NavMenu id="workspace" label="Workspace" icon={<Wrench className="h-4 w-4" />} color="bg-[#34D399]" paths={WORKSPACE} onNavigate={closeOnMobile} />
           </div>
         </ScrollArea>
 
