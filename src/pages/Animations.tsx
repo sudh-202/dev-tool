@@ -1,21 +1,23 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Search, X } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { AnimationCard } from '@/components/animations/AnimationCard';
 import { AnimationDetails } from '@/components/animations/AnimationDetails';
+import { Hyper3dLibrary } from '@/components/animations/Hyper3dLibrary';
 import { createStage, type Stage } from '@/components/animations/stage';
 import { AppLayout } from '@/components/AppLayout';
 import { reducedMotion } from '@/components/github/motion';
 import { focusRing } from '@/components/github/parts';
 import { useColumns } from '@/components/github/useColumns';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { HYPER3D_CLIPS } from '@/lib/hyper3dClips';
 import { ANIMATION_CARDS, ANIMATION_PACKS, animationColumnsFor, searchCards, type AnimationCardData, type AnimationModel, type AnimationPack } from '@/lib/animationCatalog';
 import { pageList, pageOf, withParams } from '@/lib/pickFilters';
 import { cn } from '@/lib/utils';
 
 const ROWS = 4;
 
-function AnimationsView() {
+function AnimationsView({ tabs }: { tabs: ReactNode }) {
   // Pack, search, page and model live in the address, so it can be shared and Back works.
   const [params, setParams] = useSearchParams();
   const query = params.get('q') ?? '';
@@ -93,6 +95,8 @@ function AnimationsView() {
           )}
         </form>
       </header>
+
+      {tabs}
 
       <div role="group" aria-label="Pack" className="mt-5 flex flex-wrap gap-2">
         {chips.map((c) => {
@@ -234,10 +238,32 @@ function AnimationsView() {
   );
 }
 
+const VIEWS = [
+  { src: '', name: `Hyper3D library (${HYPER3D_CLIPS.length})` },
+  { src: 'models', name: `On 3D models (${ANIMATION_CARDS.length})` },
+];
+
 export default function Animations() {
+  const [params, setParams] = useSearchParams();
+  const src = params.get('src') === 'models' ? 'models' : '';
+  const tabs = (
+    <div role="group" aria-label="Library" className="mt-5 flex flex-wrap gap-1 self-start">
+      {VIEWS.map((v) => (
+        <button
+          key={v.name}
+          type="button"
+          aria-pressed={v.src === src}
+          onClick={() => setParams(v.src ? { src: v.src } : {})}
+          className={cn('min-h-11 rounded-xl px-4 text-sm font-semibold', v.src === src ? 'bg-muted text-foreground' : 'text-muted-foreground hover:text-foreground', focusRing)}
+        >
+          {v.name}
+        </button>
+      ))}
+    </div>
+  );
   return (
     <AppLayout contribute={false} contentClassName="gp-page overflow-x-clip bg-background text-foreground">
-      <AnimationsView />
+      {src ? <AnimationsView tabs={tabs} /> : <Hyper3dLibrary tabs={tabs} />}
     </AppLayout>
   );
 }

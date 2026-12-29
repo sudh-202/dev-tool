@@ -72,3 +72,11 @@ test('search takes every word, as shown or as written in the file', () => {
 test('two cards per row on phones, four or more on a laptop, at most eight', () => {
   assert.deepEqual([288, 343, 990, 1150, 3000].map(animationColumnsFor), [2, 2, 4, 5, 8]);
 });
+
+test('the Hyper3D list is complete and points at videos', async () => {
+  const { HYPER3D_CLIPS, HYPER3D_BASE } = await import('../src/lib/hyper3dClips.ts');
+  assert.equal(HYPER3D_CLIPS.length, 491);
+  assert.equal(new Set(HYPER3D_CLIPS.map((c) => c[0])).size, 491);
+  assert.ok(HYPER3D_BASE.startsWith('https://file.hyper3d.com/'));
+  assert.deepEqual(HYPER3D_CLIPS.filter((c) => !c[2].endsWith('.mp4') || /[\s?#]/.test(c[2])), []);
+});
