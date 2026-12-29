@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Github, Inbox, Plus, Sparkles } from 'lucide-react';
+import { Github, Inbox, Lightbulb, Plus, Sparkles } from 'lucide-react';
 import { ADD_TOOL_EVENT } from '@/components/MobileTabBar';
 import { ADD_PATH, clearReturn } from '@/lib/loginReturn';
 import { cn } from '@/lib/utils';
@@ -44,6 +44,9 @@ export function ContributeBar({ onDashboard = false, className }: { onDashboard?
         </button>
         <button type="button" onClick={() => gate(ADD_PATH.skill, () => setOpen('skill'))} className={cn(pill, 'bg-secondary text-secondary-foreground hover:bg-secondary/80')}>
           <Sparkles className="h-4 w-4" aria-hidden="true" /> <span className="sr-only">Add an </span>AI skill
+        </button>
+        <button type="button" onClick={() => navigate('/suggest')} className={cn(pill, 'bg-primary text-primary-foreground hover:bg-primary/90')}>
+          <Lightbulb className="h-4 w-4" aria-hidden="true" /> Suggest a tool
         </button>
         <button type="button" onClick={showMine} title="Your submissions" className={cn(pill, 'ml-auto justify-center text-foreground hover:bg-muted max-sm:w-11 max-sm:px-0')}>
           <Inbox className="h-4 w-4" aria-hidden="true" /> <span className="max-sm:sr-only">Your submissions</span>

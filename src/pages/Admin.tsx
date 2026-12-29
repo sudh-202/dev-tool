@@ -18,6 +18,7 @@ import { GithubPickRow, PICKS_CHANGED_EVENT, addGithubPick, deleteGithubPick, fe
 import { PICK_CATEGORIES, type PickCategory } from '@/data/githubPicks';
 import { AiSkillsAdmin } from '@/components/admin/AiSkillsAdmin';
 import { ReviewQueue } from '@/components/admin/ReviewQueue';
+import { ToolRequests } from '@/components/admin/ToolRequests';
 import { BulkAddTools } from '@/components/admin/BulkAddTools';
 import type { Tool, ToolDetails, ToolPricing } from '@/types';
 
@@ -613,6 +614,8 @@ function AdminPanel() {
       </PageHero>
 
       <UsagePanel waiting={waiting} />
+
+      <ToolRequests />
 
       <ReviewQueue onWaiting={setWaiting} onPublished={refresh} />
 

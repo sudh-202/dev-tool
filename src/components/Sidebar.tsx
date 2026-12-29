@@ -25,7 +25,7 @@ import {
   Settings,
   ShieldCheck,
   Github,
-  PersonStanding,
+  PersonStanding, Braces, Lightbulb,
   NotebookPen,
   Plug
 } from 'lucide-react';
@@ -233,6 +233,22 @@ export function Sidebar({
             >
               <span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-[#F59E0B] text-[#0B1424]"><PersonStanding className="h-4 w-4" /></span>
               <span className="text-sidebar-foreground truncate">Animations</span>
+            </Button>
+            <Button
+              variant={pathname === '/utilities' ? 'secondary' : 'ghost'}
+              className="w-full justify-start h-9 px-2 sm:px-3 font-normal text-sm"
+              onClick={() => { navigate('/utilities'); closeOnMobile(); }}
+            >
+              <span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-[#34D399] text-[#0B1424]"><Braces className="h-3.5 w-3.5" /></span>
+              <span className="text-sidebar-foreground truncate">Utilities</span>
+            </Button>
+            <Button
+              variant={pathname === '/suggest' ? 'secondary' : 'ghost'}
+              className="w-full justify-start h-9 px-2 sm:px-3 font-normal text-sm"
+              onClick={() => { navigate('/suggest'); closeOnMobile(); }}
+            >
+              <span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-[#A78BFA] text-[#0B1424]"><Lightbulb className="h-3.5 w-3.5" /></span>
+              <span className="text-sidebar-foreground truncate">Suggest a tool</span>
             </Button>
 
 

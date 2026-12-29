@@ -17,6 +17,8 @@ const SkillLibrary = lazy(() => import("./pages/SkillLibrary"));
 const GithubPicks = lazy(() => import("./pages/GithubPicks"));
 const AiSkills = lazy(() => import("./pages/AiSkills"));
 const Animations = lazy(() => import("./pages/Animations"));
+const SuggestTool = lazy(() => import("./pages/SuggestTool"));
+const Utilities = lazy(() => import("./pages/Utilities"));
 const ConnectAgents = lazy(() => import("./pages/ConnectAgents"));
 const Admin = lazy(() => import("./pages/Admin"));
 const MascotGallery = lazy(() => import("./pages/MascotGallery"));
@@ -281,6 +283,8 @@ const App = () => {
             <Route path="/skills" element={<SkillLibrary />} />
             <Route path="/github" element={<GithubPicks />} />
             <Route path="/animations" element={<Animations />} />
+            <Route path="/suggest" element={<SuggestTool />} />
+            <Route path="/utilities" element={<Utilities />} />
             <Route path="/ai-skills" element={<AiSkills />} />
             <Route path="/connect" element={<ConnectAgents />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
