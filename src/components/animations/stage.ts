@@ -35,8 +35,8 @@ export interface Stage {
   still: (shot: Shot, canvas: HTMLCanvasElement, cancelled: () => boolean) => Promise<void>;
   /** Plays the clip in the canvas. Only one plays at a time. */
   play: (shot: Shot, canvas: HTMLCanvasElement, options?: PlayOptions) => Player;
-  /** The model with this one clip, as a GLB file. */
-  save: (shot: Shot) => Promise<Blob>;
+  /** This one clip as a GLB file, with the model's body or with its skeleton only. */
+  save: (shot: Shot, name: string, withModel: boolean) => Promise<Blob>;
   dispose: () => void;
 }
 
@@ -157,11 +157,6 @@ export function createStage(onLost: () => void): Stage | null {
       const response = await fetch(url, { signal: abort.signal });
       if (!response.ok) throw new Error(`${url}: ${response.status}`);
       const data = await response.arrayBuffer();
-      if (url.endsWith('.fbx')) {
-        const { FBXLoader } = await import('three/examples/jsm/loaders/FBXLoader.js');
-        const scene = new FBXLoader().parse(data, '');
-        return { scene, animations: scene.animations };
-      }
       return loader.parseAsync(data, url.slice(0, url.lastIndexOf('/') + 1));
     };
     try {
@@ -350,10 +345,20 @@ export function createStage(onLost: () => void): Stage | null {
       return player;
     },
 
-    async save(shot) {
+    async save(shot, name, withModel) {
       const [model, clip] = await prepare(shot);
+      const named = clip.clone();
+      named.name = name;
       const { GLTFExporter } = await import('three/examples/jsm/exporters/GLTFExporter.js');
-      const data = await new GLTFExporter().parseAsync(rested(model).root, { binary: true, animations: [clip] });
+      const hidden: THREE.Object3D[] = [];
+      if (!withModel) model.root.traverse((node) => (node as THREE.Mesh).isMesh && node.visible && hidden.push(node));
+      let data: unknown;
+      try {
+        hidden.forEach((node) => (node.visible = false));
+        data = await new GLTFExporter().parseAsync(rested(model).root, { binary: true, animations: [named] });
+      } finally {
+        hidden.forEach((node) => (node.visible = true));
+      }
       return new Blob([data as ArrayBuffer], { type: 'model/gltf-binary' });
     },
 
