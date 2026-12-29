@@ -18,7 +18,7 @@ export const boneKey = (name: string): string | null => {
     raw = raw.slice(0, found.index) + raw.slice(found.index + found[0].length);
   }
   const core = raw.toLowerCase().replace(/[^a-z0-9]/g, '');
-  if (/^(spine\d*|chest|upperchest)$/.test(core)) return 'spine';
+  if (/^(spine\d*|chest|upperchest|abdomen|torso)$/.test(core)) return 'spine';
   const finger = /(thumb|index|middle|ring|pinky|little)0?([123])$/.exec(core);
   if (finger && side) return `${finger[1].replace('little', 'pinky')}${finger[2]}${side}`;
   const match = NAMES.find(([, pattern]) => pattern.test(core));
@@ -97,6 +97,15 @@ export function retarget(source: THREE.Object3D, clip: THREE.AnimationClip, targ
   const locals = new Map(nodes.map((node) => [node, node.quaternion.clone()]));
   const above = target.parent ? worldQuat(target.parent) : new THREE.Quaternion();
 
+  // Some rigs hang the feet off the root, not off the leg: those are carried along.
+  const loose = ['l', 'r'].flatMap((side) => {
+    const [foot, shin] = [to.bones.get(`foot.${side}`), to.bones.get(`shin.${side}`)];
+    if (!foot || !shin) return [];
+    for (let up = foot.parent; up; up = up.parent) if (up === shin) return [];
+    return [{ foot, shin, offset: shin.worldToLocal(worldPos(foot)), track: [] as number[] }];
+  });
+  const restHips = hips.position.clone();
+
   const mixer = new THREE.AnimationMixer(source);
   mixer.clipAction(clip).play();
   const count = Math.max(2, Math.round(clip.duration * 30) + 1);
@@ -121,11 +130,22 @@ export function retarget(source: THREE.Object3D, clip: THREE.AnimationClip, targ
     }
     const moved = worldPos(sourceHips).sub(sourceRest).applyQuaternion(yaw).multiplyScalar(ratio).add(rest);
     hips.parent!.worldToLocal(moved).toArray(places, places.length);
+    if (!loose.length) continue;
+    for (const [node, bone] of pairs) node.quaternion.fromArray(bone.track, bone.track.length - 4);
+    hips.position.fromArray(places, places.length - 3);
+    target.updateMatrixWorld(true);
+    for (const { foot, shin, offset, track } of loose) foot.parent!.worldToLocal(shin.localToWorld(offset.clone())).toArray(track, track.length);
+  }
+  if (loose.length) {
+    for (const [node] of pairs) node.quaternion.copy(locals.get(node)!);
+    hips.position.copy(restHips);
+    target.updateMatrixWorld(true);
   }
   mixer.stopAllAction();
   mixer.uncacheRoot(source);
 
   const tracks: THREE.KeyframeTrack[] = [...pairs].map(([node, bone]) => new THREE.QuaternionKeyframeTrack(`${node.uuid}.quaternion`, times, bone.track));
   tracks.push(new THREE.VectorKeyframeTrack(`${hips.uuid}.position`, times, places));
+  for (const { foot, track } of loose) tracks.push(new THREE.VectorKeyframeTrack(`${foot.uuid}.position`, times, track));
   return new THREE.AnimationClip(clip.name, clip.duration, tracks);
 }
