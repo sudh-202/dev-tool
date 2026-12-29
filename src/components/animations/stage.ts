@@ -2,12 +2,15 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { resolveClip } from '@/lib/animationCatalog';
+import { retarget } from '@/lib/retarget';
 
 export interface Shot {
   url: string;
   prefix: string;
   clip: string;
   view: { azimuth: number; elevation: number };
+  /** A file with the clip on another skeleton, to be moved onto this model. */
+  motion?: string;
 }
 
 export interface PlayOptions {
@@ -32,6 +35,8 @@ export interface Stage {
   still: (shot: Shot, canvas: HTMLCanvasElement, cancelled: () => boolean) => Promise<void>;
   /** Plays the clip in the canvas. Only one plays at a time. */
   play: (shot: Shot, canvas: HTMLCanvasElement, options?: PlayOptions) => Player;
+  /** The model with this one clip, as a GLB file. */
+  save: (shot: Shot) => Promise<Blob>;
   dispose: () => void;
 }
 
@@ -44,6 +49,7 @@ interface Model {
   action: THREE.AnimationAction | null;
   /** Room each clip takes from start to end. */
   boxes: Map<THREE.AnimationClip, THREE.Box3>;
+  moved: Map<string, THREE.AnimationClip>;
 }
 
 const FOV = 28;
@@ -150,7 +156,13 @@ export function createStage(onLost: () => void): Stage | null {
     const read = async () => {
       const response = await fetch(url, { signal: abort.signal });
       if (!response.ok) throw new Error(`${url}: ${response.status}`);
-      return loader.parseAsync(await response.arrayBuffer(), url.slice(0, url.lastIndexOf('/') + 1));
+      const data = await response.arrayBuffer();
+      if (url.endsWith('.fbx')) {
+        const { FBXLoader } = await import('three/examples/jsm/loaders/FBXLoader.js');
+        const scene = new FBXLoader().parse(data, '');
+        return { scene, animations: scene.animations };
+      }
+      return loader.parseAsync(data, url.slice(0, url.lastIndexOf('/') + 1));
     };
     try {
       const gltf = await Promise.race([read(), tooLong]);
@@ -163,12 +175,14 @@ export function createStage(onLost: () => void): Stage | null {
         for (const material of [mesh.material].flat() as THREE.MeshStandardMaterial[]) {
           // With no surroundings to mirror, metal would look black.
           if (material.isMeshStandardMaterial) material.metalness = Math.min(material.metalness, 0.1);
+          // The same studio colour as the preview videos.
+          if (url.includes('/mannequin/')) material.color?.set(0x9a90b8);
         }
       });
       const scene = new THREE.Scene();
       const sun = new THREE.DirectionalLight(0xffffff, 1.8);
       scene.add(new THREE.HemisphereLight(0xffffff, 0x777d88, 2), sun, root);
-      const model: Model = { scene, root, sun, clips: gltf.animations, mixer: new THREE.AnimationMixer(root), action: null, boxes: new Map() };
+      const model: Model = { scene, root, sun, clips: gltf.animations, mixer: new THREE.AnimationMixer(root), action: null, boxes: new Map(), moved: new Map() };
       if (disposed) {
         free(model);
         throw new Error('The page was left');
@@ -195,6 +209,29 @@ export function createStage(onLost: () => void): Stage | null {
     const clip = model.clips.find((c) => c.name === name);
     if (!clip) throw new Error(`${shot.url} has no clip ${shot.clip}`);
     return clip;
+  };
+
+  const rested = (model: Model) => {
+    model.mixer.stopAllAction();
+    model.action = null;
+    return model;
+  };
+
+  /** The model and the clip to play on it. */
+  const prepare = async (shot: Shot): Promise<[Model, THREE.AnimationClip]> => {
+    if (!shot.motion) {
+      const model = await load(shot.url);
+      return [model, clipOf(model, shot)];
+    }
+    const [model, source] = await Promise.all([load(shot.url), load(shot.motion)]);
+    const key = `${shot.motion} ${shot.clip}`;
+    let clip = model.moved.get(key);
+    if (!clip) {
+      const made = retarget(rested(source).root, clipOf(source, shot), rested(model).root);
+      if (!made) throw new Error('No humanoid skeleton');
+      model.moved.set(key, (clip = made));
+    }
+    return [model, clip];
   };
 
   const draw = (model: Model, clip: THREE.AnimationClip, time: number, canvas: HTMLCanvasElement, azimuth: number, elevation: number, turnable: boolean) => {
@@ -232,13 +269,12 @@ export function createStage(onLost: () => void): Stage | null {
 
   return {
     async still(shot, canvas, cancelled) {
-      const model = await load(shot.url);
+      const [model, clip] = await prepare(shot);
       // One picture per task, so the page stays responsive while a row of cards is drawn.
       const job = queue
         .then(() => new Promise((resolve) => window.setTimeout(resolve, 0)))
         .then(() => {
           if (cancelled() || disposed) return;
-          const clip = clipOf(model, shot);
           draw(model, clip, clip.duration / 2, canvas, shot.view.azimuth, shot.view.elevation, false);
         });
       queue = job.catch(() => undefined);
@@ -274,11 +310,11 @@ export function createStage(onLost: () => void): Stage | null {
         frame = requestAnimationFrame(tick);
       };
 
-      load(shot.url)
-        .then((loaded) => {
+      prepare(shot)
+        .then(([loaded, ready]) => {
           if (stopped) return;
           model = loaded;
-          clip = clipOf(loaded, shot);
+          clip = ready;
           if (paused) at = clip.duration / 2;
           redraw();
           onReady?.({ clipName: clip.name, duration: clip.duration });
@@ -312,6 +348,13 @@ export function createStage(onLost: () => void): Stage | null {
       };
       playing = player;
       return player;
+    },
+
+    async save(shot) {
+      const [model, clip] = await prepare(shot);
+      const { GLTFExporter } = await import('three/examples/jsm/exporters/GLTFExporter.js');
+      const data = await new GLTFExporter().parseAsync(rested(model).root, { binary: true, animations: [clip] });
+      return new Blob([data as ArrayBuffer], { type: 'model/gltf-binary' });
     },
 
     dispose() {

@@ -80,3 +80,15 @@ test('the Hyper3D list is complete and points at videos', async () => {
   assert.ok(HYPER3D_BASE.startsWith('https://file.hyper3d.com/'));
   assert.deepEqual(HYPER3D_CLIPS.filter((c) => !c[2].endsWith('.mp4') || /[\s?#]/.test(c[2])), []);
 });
+
+test('every motion file holds the clips listed for it', async () => {
+  const { MOTION } = await import('../src/lib/motionIndex.ts');
+  const { readFileSync } = await import('node:fs');
+  for (const [id, url] of Object.entries(MOTION)) {
+    const data = readFileSync(new URL(`../public${url}`, import.meta.url));
+    const json = JSON.parse(data.subarray(20, 20 + data.readUInt32LE(12)).toString());
+    assert.ok(json.animations.some((a) => a.name === id), id);
+    assert.equal(json.meshes, undefined);
+    assert.equal(json.images, undefined);
+  }
+});

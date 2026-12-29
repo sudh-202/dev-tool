@@ -1,269 +1,319 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Search, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Box, Search, Upload, X } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
-import { AnimationCard } from '@/components/animations/AnimationCard';
-import { AnimationDetails } from '@/components/animations/AnimationDetails';
-import { Hyper3dLibrary } from '@/components/animations/Hyper3dLibrary';
-import { createStage, type Stage } from '@/components/animations/stage';
+import { createStage, type Player, type Shot, type Stage } from '@/components/animations/stage';
 import { AppLayout } from '@/components/AppLayout';
-import { reducedMotion } from '@/components/github/motion';
 import { focusRing } from '@/components/github/parts';
 import { useColumns } from '@/components/github/useColumns';
-import { useIsMobile } from '@/hooks/use-mobile';
-import { HYPER3D_CLIPS } from '@/lib/hyper3dClips';
-import { ANIMATION_CARDS, ANIMATION_PACKS, animationColumnsFor, searchCards, type AnimationCardData, type AnimationModel, type AnimationPack } from '@/lib/animationCatalog';
-import { pageList, pageOf, withParams } from '@/lib/pickFilters';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { ANIMATION_CARDS, ANIMATION_PACKS, animationColumnsFor } from '@/lib/animationCatalog';
+import { HYPER3D_BASE, HYPER3D_CLIPS } from '@/lib/hyper3dClips';
+import { MOTION } from '@/lib/motionIndex';
+import { pageOf, withParams } from '@/lib/pickFilters';
 import { cn } from '@/lib/utils';
 
-const ROWS = 4;
+const MANNEQUIN = ANIMATION_PACKS[0].models[0].file;
+const VIEW = { azimuth: 0.4, elevation: 0.12 };
+const BODIES: Record<string, string> = {
+  human: 'Human', canine: 'Dogs and wolves', lizard: 'Lizards', rodentia: 'Rodents', heavyhooved: 'Large hoofed',
+  leanhooved: 'Slim hoofed', fish: 'Fish', seaturtle: 'Sea turtles', bird: 'Birds', frog: 'Frogs',
+};
 
-function AnimationsView({ tabs }: { tabs: ReactNode }) {
-  // Pack, search, page and model live in the address, so it can be shared and Back works.
-  const [params, setParams] = useSearchParams();
-  const query = params.get('q') ?? '';
-  const pack = ANIMATION_PACKS.find((p) => p.id === params.get('pack'));
-  const chosen = pack?.models.find((m) => m.id === params.get('model'));
-  const modelOf = (p: AnimationPack) => (p === pack && chosen) || p.models[0];
+interface Item {
+  id: string;
+  name: string;
+  body: string;
+  text: string;
+  /** Drawn live in 3D. */
+  shot?: Shot;
+  video?: string;
+  /** Can be moved onto a visitor's own humanoid model. */
+  movable?: boolean;
+}
 
-  const [stage, setStage] = useState<Stage | null>();
-  const [lost, setLost] = useState(false);
-  const [playing, setPlaying] = useState('');
-  const [details, setDetails] = useState<{ card: AnimationCardData; model: AnimationModel; open: boolean } | null>(null);
-  const openedFrom = useRef<HTMLElement | null>(null);
-  const resultsRef = useRef<HTMLDivElement>(null);
-  const columns = useColumns(resultsRef, animationColumnsFor);
-  const phone = useIsMobile();
+const cc0: Item[] = ANIMATION_CARDS.map((card) => {
+  const id = card.pack.models[0].file;
+  const body = /dog/i.test(card.pack.name) ? 'canine' : /horse/i.test(card.pack.name) ? 'heavyhooved' : /fish/i.test(card.pack.name) ? 'fish' : /frog/i.test(card.pack.name) ? 'frog' : 'human';
+  return {
+    id: card.key,
+    name: card.name,
+    body,
+    text: card.pack.name,
+    movable: id === MANNEQUIN,
+    shot: { url: id, prefix: card.pack.prefix, clip: card.clip, view: card.pack.view },
+  };
+});
+
+const clips: Item[] = HYPER3D_CLIPS.map(([id, body, path, name, text]) =>
+  MOTION[id]
+    ? { id, body, name, text, movable: true, shot: { url: MANNEQUIN, motion: MOTION[id], prefix: '', clip: id, view: VIEW } }
+    : { id, body, name, text, video: `${HYPER3D_BASE}${path}#t=0.1` }
+);
+
+// Live 3D first, then the preview videos.
+const ITEMS: Item[] = [...clips.filter((c) => c.shot), ...cc0, ...clips.filter((c) => c.video)];
+
+/** The visitor's model takes the mannequin's place; the file never leaves the browser. */
+const onModel = (shot: Shot, model: string): Shot =>
+  model ? { ...shot, url: model, prefix: '', motion: shot.motion ?? shot.url, view: VIEW } : shot;
+
+function Card({ item, shot, stage, columns, playing, onPlay, onOpen }: { item: Item; shot?: Shot; stage: Stage | null; columns: number; playing: boolean; onPlay: (on: boolean) => void; onOpen: () => void }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const video = useRef<HTMLVideoElement>(null);
+  const [state, setState] = useState<'loading' | 'ready' | 'failed'>(item.video ? 'ready' : 'loading');
+  const touched = useRef(false);
 
   useEffect(() => {
-    const made = createStage(() => setLost(true));
+    const clip = video.current;
+    if (!clip) return;
+    if (playing) void clip.play().catch(() => {});
+    else {
+      clip.pause();
+      clip.currentTime = 0;
+    }
+  }, [playing]);
+
+  useEffect(() => {
+    if (!stage || !shot || !canvas.current) return;
+    let gone = false;
+    const done = () => !gone && setState('ready');
+    const failed = () => !gone && setState('failed');
+    let player: Player | undefined;
+    if (playing) player = stage.play(shot, canvas.current, { onReady: done, onError: failed });
+    else stage.still(shot, canvas.current, () => gone).then(done, failed);
+    return () => {
+      gone = true;
+      player?.stop();
+    };
+  }, [stage, shot?.url, shot?.motion, shot?.clip, playing, columns]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  return (
+    <li className="min-w-0">
+      <button
+        type="button"
+        onPointerEnter={(e) => e.pointerType === 'mouse' && onPlay(true)}
+        onPointerLeave={(e) => e.pointerType === 'mouse' && onPlay(false)}
+        onPointerDown={(e) => (touched.current = e.pointerType !== 'mouse')}
+        onFocus={(e) => e.currentTarget.matches(':focus-visible') && onPlay(true)}
+        onBlur={() => onPlay(false)}
+        // A first tap plays, a second one opens.
+        onClick={() => (touched.current && !playing ? onPlay(true) : onOpen())}
+        className={cn('group block w-full overflow-hidden rounded-2xl bg-card text-left shadow-sm ring-1 ring-border transition hover:-translate-y-0.5 hover:shadow-lg hover:ring-foreground/30 motion-reduce:transform-none', focusRing)}
+      >
+        <span className="relative block aspect-[4/3] w-full overflow-hidden bg-[#e9e9ed]">
+          {item.video ? (
+            <video ref={video} src={item.video} muted loop playsInline preload="metadata" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover" />
+          ) : (
+            <canvas ref={canvas} aria-hidden="true" className="absolute inset-0 h-full w-full" />
+          )}
+          {state !== 'ready' && (
+            <span className="absolute inset-0 grid place-items-center p-2 text-center text-xs text-[#55555f]">
+              {stage === null ? '3D is off in this browser' : state === 'failed' ? 'Cannot play on this model' : 'Loading…'}
+            </span>
+          )}
+          {item.movable && <span className="absolute right-2 top-2 rounded-full bg-[#1c1c22] px-2 py-0.5 text-[11px] font-semibold text-white">3D</span>}
+        </span>
+        <span className="block px-3 py-2.5">
+          <span className="block truncate text-sm font-semibold capitalize text-foreground">{item.name}</span>
+          <span className="mt-0.5 block truncate text-xs text-muted-foreground">{BODIES[item.body]}</span>
+        </span>
+      </button>
+    </li>
+  );
+}
+
+/** The large view: drag to turn a 3D one; a visitor's model can be saved with the clip. */
+function Viewer({ item, shot, own, stage, onClose }: { item: Item; shot?: Shot; own: boolean; stage: Stage | null; onClose: () => void }) {
+  const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null);
+  const player = useRef<Player>();
+  const last = useRef<[number, number] | null>(null);
+  const [saving, setSaving] = useState('');
+
+  useEffect(() => {
+    if (!stage || !shot || !canvas) return;
+    player.current = stage.play(shot, canvas, { turnable: true });
+    return () => player.current?.stop();
+  }, [stage, canvas, shot?.url, shot?.motion, shot?.clip]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const save = async () => {
+    if (!stage || !shot) return;
+    setSaving('Preparing…');
+    try {
+      const url = URL.createObjectURL(await stage.save(shot));
+      Object.assign(document.createElement('a'), { href: url, download: `${item.name.replace(/\W+/g, '-')}.glb` }).click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      setSaving('');
+    } catch {
+      setSaving('This model could not be saved.');
+    }
+  };
+
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="gp-page max-h-[92dvh] w-[calc(100vw-24px)] max-w-2xl overflow-y-auto rounded-2xl bg-card p-4 text-foreground">
+        <DialogTitle className="pr-8 capitalize">{item.name}</DialogTitle>
+        <DialogDescription>{item.text}</DialogDescription>
+        <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl bg-[#e9e9ed]">
+          {item.video ? (
+            <video src={item.video} muted loop autoPlay playsInline controls className="h-full w-full object-contain" />
+          ) : (
+            <canvas
+              ref={setCanvas}
+              aria-label="3D view, drag to turn"
+              className="h-full w-full cursor-grab touch-none active:cursor-grabbing"
+              onPointerDown={(e) => {
+                e.currentTarget.setPointerCapture(e.pointerId);
+                last.current = [e.clientX, e.clientY];
+              }}
+              onPointerUp={() => (last.current = null)}
+              onPointerMove={(e) => {
+                if (!last.current) return;
+                player.current?.turn((last.current[0] - e.clientX) / 100, (e.clientY - last.current[1]) / 150);
+                last.current = [e.clientX, e.clientY];
+              }}
+            />
+          )}
+        </div>
+        {own && item.movable && (
+          <button type="button" onClick={save} className={cn('min-h-11 rounded-xl bg-foreground px-4 text-sm font-semibold text-background', focusRing)}>
+            {saving || 'Download my model with this animation (GLB)'}
+          </button>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function AnimationsView() {
+  const [params, setParams] = useSearchParams();
+  const query = params.get('q') ?? '';
+  const body = params.get('body') ?? '';
+  const results = useRef<HTMLDivElement>(null);
+  const columns = useColumns(results, animationColumnsFor);
+  const [stage, setStage] = useState<Stage | null>(null);
+  const [model, setModel] = useState<{ url: string; name: string } | null>(null);
+  const [movableOnly, setMovableOnly] = useState(false);
+  const [playing, setPlaying] = useState('');
+  const [open, setOpen] = useState<Item | null>(null);
+
+  useEffect(() => {
+    const made = createStage(() => setStage(null));
     setStage(made);
     return () => made?.dispose();
   }, []);
-  // Back or a new filter leads to another list: stop and close.
-  useEffect(() => {
-    setPlaying('');
-    setDetails((d) => d && { ...d, open: false });
-  }, [params]);
+  useEffect(() => () => void (model && URL.revokeObjectURL(model.url.split('#')[0])), [model]);
+  useEffect(() => setPlaying(''), [params]);
 
+  const only = movableOnly || !!model;
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const matches = ITEMS.filter((c) => (!only || c.movable) && words.every((w) => `${c.name} ${c.text} ${c.id}`.toLowerCase().includes(w)));
+  const visible = body ? matches.filter((c) => c.body === body) : matches;
+  const { page, pages, start, end } = pageOf(params.get('page'), visible.length, columns * 4);
   const set = (changes: Record<string, string>, replace = false) => setParams((now) => withParams(now, { page: '', ...changes }), { replace });
-  // Typing adds one step to the history, not one per letter.
-  const type = (q: string) => set({ q }, !!query || !q);
-
-  const matches = useMemo(() => searchCards(query), [query]);
-  const visible = pack ? matches.filter((c) => c.pack === pack) : matches;
-  const { page, pages, start, end } = pageOf(params.get('page'), visible.length, columns * ROWS);
   const goTo = (n: number) => {
-    if (n < 1 || n > pages) return;
     set({ page: n === 1 ? '' : String(n) });
-    requestAnimationFrame(() => resultsRef.current?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' }));
+    results.current?.scrollIntoView({ block: 'start' });
+  };
+  const shotOf = (item: Item) => item.shot && onModel(item.shot, item.movable ? model?.url ?? '' : '');
+  const choose = (file?: File) => {
+    if (!file) return;
+    setModel({ url: `${URL.createObjectURL(file)}${/\.fbx$/i.test(file.name) ? '#.fbx' : ''}`, name: file.name });
+    set({ body: '' });
   };
 
-  const chips = [{ id: '', name: 'All', count: matches.length }, ...ANIMATION_PACKS.map((p) => ({ id: p.id, name: p.name, count: matches.filter((c) => c.pack === p).length }))];
-  const pageButton = cn('min-h-11 min-w-11 rounded-xl px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted aria-disabled:cursor-default aria-disabled:opacity-40 aria-disabled:hover:bg-transparent', focusRing);
+  const chip = (on: boolean) =>
+    cn('inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-medium ring-1 transition-colors', on ? 'bg-foreground text-background ring-foreground' : 'bg-card text-foreground ring-border hover:bg-muted', focusRing);
+  const pageButton = cn('min-h-11 rounded-full bg-card px-5 text-sm font-medium text-foreground ring-1 ring-border hover:bg-muted disabled:opacity-40', focusRing);
 
   return (
     <div className="w-full max-w-[2400px] px-4 pb-10 pt-6 sm:px-6 min-[900px]:pt-12">
-      <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+      <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="text-[1.75rem] font-semibold leading-tight tracking-tight text-foreground min-[900px]:text-[2rem]">Animations</h1>
-          <p className="mt-1 text-[15px] leading-relaxed text-muted-foreground">
-            {ANIMATION_CARDS.length} CC0 animations on 3D models. Hover or tap a card to play it.
+          <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">Animation library</h1>
+          <p className="mt-2 max-w-xl text-[15px] leading-relaxed text-muted-foreground">
+            Hover or tap to play. Cards marked 3D also play on your own rigged character.
           </p>
         </div>
-        <form
-          role="search"
-          onSubmit={(e) => {
-            e.preventDefault();
-            (document.activeElement as HTMLElement | null)?.blur();
-          }}
-          className="flex h-11 w-full min-w-0 items-center rounded-xl border border-input bg-card pl-3 focus-within:border-ring focus-within:ring-1 focus-within:ring-ring sm:w-[340px]"
-        >
-          <Search className="h-[18px] w-[18px] shrink-0 text-muted-foreground" aria-hidden="true" />
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => type(e.target.value)}
-            onKeyDown={(e) => e.key === 'Escape' && query && type('')}
-            aria-label="Search animations by clip name"
-            placeholder="Search by clip name"
-            className="h-full min-w-0 flex-1 bg-transparent px-2.5 text-base text-foreground placeholder:text-muted-foreground focus:outline-none sm:text-[15px] [&::-webkit-search-cancel-button]:hidden"
-          />
-          {query && (
-            <button type="button" onClick={() => type('')} aria-label="Clear search" className={cn('grid h-full w-11 shrink-0 place-items-center rounded-xl text-muted-foreground hover:text-foreground', focusRing)}>
-              <X className="h-[18px] w-[18px]" aria-hidden="true" />
+        <div className="flex flex-wrap items-center gap-2">
+          <label className={cn('inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-foreground px-5 text-sm font-semibold text-background focus-within:ring-2 focus-within:ring-ring')}>
+            <Upload className="h-4 w-4" aria-hidden="true" />
+            Use your model
+            <input type="file" accept=".glb,.fbx" className="sr-only" onChange={(e) => (choose(e.target.files?.[0]), (e.target.value = ''))} />
+          </label>
+          {model && (
+            <button type="button" onClick={() => setModel(null)} className={cn(chip(false), 'max-w-full')}>
+              <Box className="h-4 w-4" aria-hidden="true" />
+              <span className="max-w-[200px] truncate">{model.name}</span>
+              <X className="h-4 w-4" aria-label="Remove" />
             </button>
           )}
-        </form>
+        </div>
       </header>
+      <p className="mt-2 text-xs text-muted-foreground">GLB or FBX with a humanoid skeleton. It stays on your device.</p>
 
-      {tabs}
-
-      <div role="group" aria-label="Pack" className="mt-5 flex flex-wrap gap-2">
-        {chips.map((c) => {
-          const on = c.id === (pack?.id ?? '');
+      <div className="mt-5 flex h-12 w-full max-w-xl items-center rounded-full bg-card pl-4 ring-1 ring-border focus-within:ring-2 focus-within:ring-ring">
+        <Search className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => set({ q: e.target.value }, !!query)}
+          aria-label="Search animations"
+          placeholder="Search: walk, sword, dance"
+          className="h-full min-w-0 flex-1 bg-transparent px-3 text-base text-foreground placeholder:text-muted-foreground focus:outline-none sm:text-[15px]"
+        />
+      </div>
+      <div role="group" aria-label="Filters" className="mt-4 flex flex-wrap gap-2">
+        <button type="button" aria-pressed={only} disabled={!!model} onClick={() => (setMovableOnly(!movableOnly), set({ body: '' }))} className={chip(only)}>
+          3D ready <span className="text-xs tabular-nums opacity-80">{ITEMS.filter((c) => c.movable).length}</span>
+        </button>
+        <span aria-hidden="true" className="mx-1 w-px self-stretch bg-border" />
+        {['', ...Object.keys(BODIES)].map((key) => {
+          const count = key ? matches.filter((c) => c.body === key).length : matches.length;
+          if (!count && key !== body) return null;
           return (
-            <button
-              key={c.id}
-              type="button"
-              aria-pressed={on}
-              onClick={() => set({ pack: c.id, model: '' })}
-              className={cn(
-                'inline-flex min-h-11 items-center gap-1.5 rounded-full border px-4 text-sm font-medium transition-colors',
-                on ? 'border-foreground bg-foreground text-background' : 'border-border bg-card text-foreground hover:bg-muted',
-                focusRing
-              )}
-            >
-              {c.name} <span className={cn('text-xs tabular-nums', !on && 'text-muted-foreground')}>{c.count}</span>
+            <button key={key} type="button" aria-pressed={key === body} onClick={() => set({ body: key })} className={chip(key === body)}>
+              {key ? BODIES[key] : 'All'} <span className="text-xs tabular-nums opacity-80">{count}</span>
             </button>
           );
         })}
       </div>
 
-      {(stage === null || lost) && (
-        <p role="alert" className="mt-4 rounded-2xl border border-border bg-card px-5 py-4 text-[15px] leading-relaxed text-foreground">
-          {lost
-            ? 'The 3D view stopped. Reload the page to start it again.'
-            : 'This browser cannot show 3D here, because WebGL is off or not available. Turn on hardware acceleration or try another browser. You can still open a card and download its model.'}
+      <div ref={results} className="scroll-mt-4 pt-5">
+        <p role="status" className="text-sm text-muted-foreground">
+          {visible.length ? `${visible.length} animations` : 'Nothing found. Try a shorter word.'}
         </p>
-      )}
-
-      <div ref={resultsRef} className="scroll-mt-4 pt-4">
-        <h2 className="sr-only">Clips</h2>
-        <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <p role="status" className="text-sm text-muted-foreground">
-            {visible.length} {visible.length === 1 ? 'animation' : 'animations'}
-          </p>
-          {pack && pack.models.length > 1 && (
-            <label className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground">
-              Model
-              <select
-                value={modelOf(pack).id}
-                onChange={(e) => set({ model: e.target.value === pack.models[0].id ? '' : e.target.value, page: params.get('page') ?? '' })}
-                className={cn('h-11 min-w-0 rounded-xl border border-border bg-card px-3 text-base font-medium text-foreground sm:text-sm', focusRing)}
-              >
-                {pack.models.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-        </div>
-
-        {visible.length > 0 ? (
-          <ul style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }} className="grid gap-3 pt-3">
-            {visible.slice(start, end).map((card) => {
-              const model = modelOf(card.pack);
-              return (
-                <AnimationCard
-                  key={`${card.key}:${model.id}`}
-                  card={card}
-                  model={model}
-                  stage={lost ? null : stage}
-                  playing={playing === card.key && !details?.open}
-                  columns={columns}
-                  onPlay={() => setPlaying(card.key)}
-                  onStop={() => setPlaying((now) => (now === card.key ? '' : now))}
-                  onOpen={(button) => {
-                    openedFrom.current = button;
-                    setPlaying('');
-                    setDetails({ card, model, open: true });
-                  }}
-                />
-              );
-            })}
-          </ul>
-        ) : (
-          <div className="mt-3 rounded-2xl border border-border bg-card px-5 py-8 [overflow-wrap:anywhere] sm:px-6">
-            <p className="text-[15px] text-foreground">No clip is named “{query.trim()}” here. Try a shorter word, such as “walk”, “idle” or “death”.</p>
-            <button
-              type="button"
-              onClick={() => set({ q: '', pack: '', model: '' })}
-              className={cn('mt-4 min-h-11 rounded-xl border border-border px-4 text-sm font-medium text-foreground transition-colors hover:bg-muted', focusRing)}
-            >
-              Show all animations
-            </button>
-          </div>
-        )}
-
+        <ul style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }} className="grid gap-3 pt-3 sm:gap-4">
+          {visible.slice(start, end).map((item) => (
+            <Card
+              key={`${item.id}:${item.movable ? model?.url : ''}`}
+              item={item}
+              shot={shotOf(item)}
+              stage={stage}
+              columns={columns}
+              playing={playing === item.id && !open}
+              onPlay={(on) => setPlaying((now) => (on ? item.id : now === item.id ? '' : now))}
+              onOpen={() => setOpen(item)}
+            />
+          ))}
+        </ul>
         {pages > 1 && (
-          <nav aria-label="Pages" className="flex items-center justify-between gap-1 pt-5 sm:justify-center">
-            <button type="button" aria-disabled={page === 1} onClick={() => goTo(page - 1)} className={pageButton}>
-              Previous
-            </button>
-            <span className="text-sm tabular-nums text-muted-foreground sm:hidden">
-              Page {page} of {pages}
-            </span>
-            <span className="hidden flex-wrap items-center justify-center gap-1 sm:flex">
-              {pageList(page, pages).map((n, i) =>
-                n ? (
-                  <button
-                    key={n}
-                    type="button"
-                    aria-label={`Page ${n}`}
-                    aria-current={n === page ? 'page' : undefined}
-                    onClick={() => goTo(n)}
-                    className={cn(pageButton, 'tabular-nums', n === page && 'bg-foreground text-background hover:bg-foreground')}
-                  >
-                    {n}
-                  </button>
-                ) : (
-                  <span key={`gap-${i}`} aria-hidden="true" className="px-1 text-muted-foreground">
-                    …
-                  </span>
-                )
-              )}
-            </span>
-            <button type="button" aria-disabled={page === pages} onClick={() => goTo(page + 1)} className={pageButton}>
-              Next
-            </button>
+          <nav aria-label="Pages" className="flex items-center justify-center gap-3 pt-6">
+            <button type="button" disabled={page === 1} onClick={() => goTo(page - 1)} className={pageButton}>Previous</button>
+            <span className="text-sm tabular-nums text-muted-foreground">Page {page} of {pages}</span>
+            <button type="button" disabled={page === pages} onClick={() => goTo(page + 1)} className={pageButton}>Next</button>
           </nav>
         )}
+        <p className="mt-8 text-xs text-muted-foreground">Preview videos and some motions: Hyper3D Rodin. Other models and motions: Quaternius and Kenney (CC0).</p>
       </div>
-
-      {details && (
-        <AnimationDetails
-          key={`${details.card.key}:${details.model.id}`}
-          card={details.card}
-          model={details.model}
-          stage={lost ? null : stage}
-          open={details.open}
-          phone={phone}
-          onClose={() => setDetails({ ...details, open: false })}
-          returnTo={openedFrom}
-        />
-      )}
+      {open && <Viewer item={open} shot={shotOf(open)} own={!!model} stage={stage} onClose={() => setOpen(null)} />}
     </div>
   );
 }
 
-const VIEWS = [
-  { src: '', name: `Hyper3D library (${HYPER3D_CLIPS.length})` },
-  { src: 'models', name: `On 3D models (${ANIMATION_CARDS.length})` },
-];
-
 export default function Animations() {
-  const [params, setParams] = useSearchParams();
-  const src = params.get('src') === 'models' ? 'models' : '';
-  const tabs = (
-    <div role="group" aria-label="Library" className="mt-5 flex flex-wrap gap-1 self-start">
-      {VIEWS.map((v) => (
-        <button
-          key={v.name}
-          type="button"
-          aria-pressed={v.src === src}
-          onClick={() => setParams(v.src ? { src: v.src } : {})}
-          className={cn('min-h-11 rounded-xl px-4 text-sm font-semibold', v.src === src ? 'bg-muted text-foreground' : 'text-muted-foreground hover:text-foreground', focusRing)}
-        >
-          {v.name}
-        </button>
-      ))}
-    </div>
-  );
   return (
     <AppLayout contribute={false} contentClassName="gp-page overflow-x-clip bg-background text-foreground">
-      {src ? <AnimationsView tabs={tabs} /> : <Hyper3dLibrary tabs={tabs} />}
+      <AnimationsView />
     </AppLayout>
   );
 }
