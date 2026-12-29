@@ -48,7 +48,7 @@ function Clip({ clip }: { clip: Hyper3dClip }) {
         <span className="block px-3 py-2.5">
           <span className="block truncate text-sm font-semibold capitalize text-foreground">{name}</span>
           <span className="mt-0.5 block truncate text-xs text-muted-foreground">
-            {NAMES[category] ?? category}, {seconds}s
+            {NAMES[category] ?? category}, {Math.round(seconds * 10) / 10}s
           </span>
           <span className="sr-only">
             {text}. Clip {id}.
