@@ -25,6 +25,7 @@ import {
   Settings,
   ShieldCheck,
   Github,
+  PersonStanding,
   NotebookPen,
   Plug
 } from 'lucide-react';
@@ -223,6 +224,15 @@ export function Sidebar({
             >
               <span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-[#0B1424] text-white dark:bg-white dark:text-[#0B1424]"><Github className="h-4 w-4" /></span>
               <span className="text-sidebar-foreground truncate">GitHub picks</span>
+            </Button>
+
+            <Button
+              variant={pathname === '/animations' ? 'secondary' : 'ghost'}
+              className="w-full justify-start h-9 px-2 sm:px-3 font-normal text-sm"
+              onClick={() => { navigate('/animations'); closeOnMobile(); }}
+            >
+              <span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-[#F59E0B] text-[#0B1424]"><PersonStanding className="h-4 w-4" /></span>
+              <span className="text-sidebar-foreground truncate">Animations</span>
             </Button>
 
 

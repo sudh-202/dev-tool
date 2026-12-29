@@ -10,7 +10,7 @@ import { formatStars } from './useLiveStars';
 
 const action = cn('inline-flex min-h-11 items-center gap-2 rounded-xl border border-border px-3.5 text-sm font-medium text-foreground transition-colors hover:bg-muted', focusRing);
 
-function CopyButton({ label, text, icon: Icon }: { label: string; text: string; icon: typeof Copy }) {
+export function CopyButton({ label, text, icon: Icon }: { label: string; text: string; icon: typeof Copy }) {
   const [state, setState] = useState<'' | 'Copied' | 'Could not copy'>('');
   const timer = useRef(0);
   useEffect(() => () => window.clearTimeout(timer.current), []);
