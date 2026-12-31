@@ -459,6 +459,26 @@ html body[data-scroll-locked] { margin-right: 0 !important; padding-right: 0 !im
 .gp-card-interactive:hover {
   border-color: color-mix(in srgb, var(--gp-accent, hsl(var(--foreground))) 55%, hsl(var(--border)));
 }
+
+/* ---- Animation Library studio stage backdrop ---- */
+.anim-stage-3d {
+  background:
+    radial-gradient(ellipse 80% 70% at 50% 42%, rgb(245 247 252) 0%, rgb(228 232 240) 75%, rgb(214 220 232) 100%);
+}
+.dark .anim-stage-3d {
+  background:
+    radial-gradient(ellipse 75% 65% at 50% 38%, rgb(46 58 82) 0%, rgb(20 26 38) 68%, rgb(11 15 23) 100%);
+}
+.anim-stage-grid {
+  background-image: radial-gradient(rgb(15 23 42 / 0.12) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+.dark .anim-stage-grid {
+  background-image: radial-gradient(rgb(255 255 255 / 0.08) 1px, transparent 1px);
+}
+.anim-card:hover {
+  border-color: color-mix(in srgb, var(--anim-accent, #f59e0b) 55%, hsl(var(--border)));
+}
 /* The icon of a pick or category: a main tile and, on picks, a small one over its corner. */
 .gp-mark { --gp-size: 32px; position: relative; display: block; flex: none; width: var(--gp-size); height: var(--gp-size); }
 .gp-symbol, .gp-logo { position: absolute; display: grid; place-items: center; overflow: hidden; }
