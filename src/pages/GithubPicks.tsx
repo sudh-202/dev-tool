@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ChevronDown, Layers, Plus, Search, X } from 'lucide-react';
+import { Check, ChevronDown, Github, Layers, Plus, Search, X } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { AppLayout } from '@/components/AppLayout';
 import { Bird } from '@/components/github/Bird';
@@ -91,7 +91,7 @@ function CollectionMenu({ collections, current, onPick }: { collections: Collect
         <button
           type="button"
           aria-label={`Collection: ${nameOf(chosen)}`}
-          className={cn('inline-flex h-9 min-w-0 items-center gap-1.5 rounded-full border border-border bg-card px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted max-sm:flex-1 sm:max-w-[12rem]', focusRing)}
+          className={cn('inline-flex h-10 min-w-0 items-center gap-2 rounded-full border border-border bg-card px-3.5 text-xs font-medium text-foreground transition-colors hover:bg-muted max-sm:flex-1 sm:max-w-[13rem]', focusRing)}
         >
           <Layers className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
           <span className="min-w-0 flex-1 truncate text-left">{nameOf(chosen)}</span>
@@ -129,7 +129,7 @@ function CollectionMenu({ collections, current, onPick }: { collections: Collect
 
 function SortControl({ sorts, sort, onSort }: { sorts: PickSort[]; sort: PickSort; onSort: (sort: PickSort) => void }) {
   return (
-    <div role="group" aria-label="Sort" className="flex h-9 items-stretch rounded-full bg-muted px-0.5 max-sm:w-full">
+    <div role="group" aria-label="Sort" className="flex h-10 items-stretch rounded-full bg-muted px-1 max-sm:w-full">
       {sorts.map((s) => (
         <button key={s} type="button" aria-pressed={s === sort} onClick={() => onSort(s)} className={cn('group flex flex-auto items-center rounded-full', focusRing)}>
           <span
@@ -299,24 +299,29 @@ function GithubPicksView() {
   const emptyButton = cn('min-h-11 rounded-xl border border-border px-4 text-sm font-medium text-foreground transition-colors hover:bg-muted', focusRing);
 
   return (
-    <div className="w-full max-w-[2400px] px-4 pb-8 pt-3 sm:px-6 min-[900px]:pt-5">
-      {/* Compact single-screen header: title + count + collection + sort + search + add */}
-      <header className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <div className="flex min-w-0 items-baseline gap-2.5 mr-auto">
-          <h1 className="text-[1.6rem] font-bold leading-tight tracking-tight text-foreground min-[900px]:text-[1.85rem]">GitHub picks</h1>
-          <p ref={statusRef} role="status" tabIndex={-1} className="whitespace-nowrap text-xs font-medium text-muted-foreground focus:outline-none">
-            {visible.length} {searching ? (visible.length === 1 ? 'match' : 'matches') : visible.length === 1 ? 'repo' : 'repos'}
-          </p>
+    <div className="w-full max-w-[2400px] px-5 pb-10 pt-12 sm:px-8 sm:pt-14 min-[900px]:pt-[62px]">
+      {/* Breathable single-row header with GitHub logo, full headroom for the bird mascot */}
+      <header className="flex flex-wrap items-center gap-x-4 gap-y-3">
+        <div className="mr-auto flex min-w-0 items-center gap-3">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-foreground text-background shadow-sm" aria-hidden="true">
+            <Github className="h-5 w-5" />
+          </span>
+          <div className="flex min-w-0 items-baseline gap-2.5">
+            <h1 className="text-[1.6rem] font-bold leading-tight tracking-tight text-foreground min-[900px]:text-[1.85rem]">GitHub picks</h1>
+            <p ref={statusRef} role="status" tabIndex={-1} className="whitespace-nowrap text-xs font-medium text-muted-foreground focus:outline-none">
+              {visible.length} {searching ? (visible.length === 1 ? 'match' : 'matches') : visible.length === 1 ? 'repo' : 'repos'}
+            </p>
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 max-sm:w-full">
+        <div className="flex flex-wrap items-center gap-2.5 max-sm:w-full">
           {own.length > 0 && (
             <button
               type="button"
               aria-pressed={mine}
               onClick={() => set({ from: mine ? '' : MINE, cat: '' })}
               className={cn(
-                'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors',
+                'inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium transition-colors',
                 mine ? 'border-foreground bg-foreground text-background' : 'border-border bg-card text-foreground hover:bg-muted',
                 focusRing
               )}
@@ -334,7 +339,7 @@ function GithubPicksView() {
             e.preventDefault();
             if (matchMedia('(pointer: coarse)').matches) searchRef.current?.blur();
           }}
-          className="relative flex h-9 min-w-0 flex-1 items-center rounded-xl border border-input bg-card pl-2.5 transition-colors focus-within:border-ring focus-within:ring-1 focus-within:ring-ring min-[900px]:max-w-[260px]"
+          className="relative flex h-10 min-w-0 flex-1 items-center rounded-xl border border-input bg-card pl-3 transition-colors focus-within:border-ring focus-within:ring-1 focus-within:ring-ring min-[900px]:max-w-[260px]"
         >
           <Bird />
           <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -361,7 +366,7 @@ function GithubPicksView() {
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
           ) : (
-            <kbd aria-hidden="true" className="mr-2 hidden rounded border border-border px-1 font-sans text-[11px] leading-4 text-muted-foreground md:block">
+            <kbd aria-hidden="true" className="mr-2.5 hidden rounded border border-border px-1 font-sans text-[11px] leading-4 text-muted-foreground md:block">
               /
             </kbd>
           )}
@@ -370,7 +375,7 @@ function GithubPicksView() {
           type="button"
           onClick={() => add()}
           className={cn(
-            'relative z-10 inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-foreground px-3 text-xs font-semibold text-background transition-opacity hover:opacity-90',
+            'relative z-10 inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-foreground px-3.5 text-xs font-semibold text-background transition-opacity hover:opacity-90',
             focusRing
           )}
         >
@@ -380,10 +385,10 @@ function GithubPicksView() {
 
       <CategoryBoard selected={mine ? '' : category} counts={counts} onSelect={(id) => set(mine ? { cat: id, from: '' } : { cat: !id || category === id ? '' : id })} />
 
-      <div ref={resultsRef} className="scroll-mt-4 pt-3">
+      <div ref={resultsRef} className="scroll-mt-4 pt-5 sm:pt-6">
         <h2 className="sr-only">Repos</h2>
         {(chips.length > 0 || (!showingAll && !mine) || (category === 'webgames' && !mine)) && (
-          <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+          <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2">
             {chips.map((c) => (
               <Chip key={c.key} text={c.text} onRemove={() => clear(() => set({ [c.key]: '' }))} />
             ))}

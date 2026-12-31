@@ -42,7 +42,7 @@ export function Bird() {
   }, []);
 
   return (
-    <div ref={ref} aria-hidden="true" className="pointer-events-none absolute bottom-full right-3 -mb-1 w-[52px] select-none sm:right-5 sm:w-[72px]">
+    <div ref={ref} aria-hidden="true" className="pointer-events-none absolute bottom-full right-3 -mb-1 w-[46px] select-none sm:right-4 sm:w-[58px]">
       <img src="/github/bird.webp" alt="" width={200} height={154} decoding="async" draggable={false} className="gp-land h-auto w-full" />
     </div>
   );

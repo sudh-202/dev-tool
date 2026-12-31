@@ -58,39 +58,41 @@ export function CategoryBoard({ selected, counts, onSelect }: { selected: PickCa
   const total = [...counts.values()].reduce((a, b) => a + b, 0);
   const allOn = selected === '';
 
+  const arrowWrap = 'absolute inset-y-0 z-10 flex w-20 items-center sm:w-28';
   const arrowBtn =
-    'absolute top-1/2 z-10 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full border border-border bg-card/95 text-foreground shadow-md backdrop-blur-sm transition-colors hover:bg-muted';
+    'group flex h-9 w-9 items-center justify-center rounded-full text-foreground/80 transition-all hover:scale-110 hover:text-foreground';
 
   return (
-    <div className="relative mt-3" role="group" aria-label="Filter by category">
+    <div className="relative mt-5 sm:mt-6" role="group" aria-label="Filter by category">
       {canLeft && (
-        <>
-          <div className="pointer-events-none absolute inset-y-0 left-0 z-[5] w-12 bg-gradient-to-r from-background via-background/80 to-transparent" aria-hidden="true" />
+        <div
+          className={cn(arrowWrap, 'left-0 justify-start bg-gradient-to-r from-background via-background/85 to-transparent')}
+          onMouseEnter={() => startHoverScroll(-1)}
+          onMouseLeave={stopHoverScroll}
+        >
           <button
             type="button"
             aria-label="Scroll categories left"
             onClick={() => nudge(-1)}
-            onMouseEnter={() => startHoverScroll(-1)}
-            onMouseLeave={stopHoverScroll}
             onBlur={stopHoverScroll}
-            className={cn(arrowBtn, 'left-0', focusRing)}
+            className={cn(arrowBtn, focusRing)}
           >
-            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+            <ChevronLeft className="h-5 w-5 drop-shadow" aria-hidden="true" />
           </button>
-        </>
+        </div>
       )}
 
       <div
         ref={scrollerRef}
         onScroll={updateEdges}
-        className={cn('gp-scroll-hide flex items-center gap-1.5 overflow-x-auto py-0.5', canLeft && 'pl-9', canRight && 'pr-9')}
+        className="gp-scroll-hide flex items-center gap-2.5 overflow-x-auto py-1"
       >
         <button
           type="button"
           aria-pressed={allOn}
           onClick={() => onSelect('')}
           className={cn(
-            'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium transition-colors',
+            'inline-flex h-10 shrink-0 items-center gap-2 rounded-full border px-3.5 text-[13px] font-medium transition-colors',
             allOn ? 'border-foreground bg-foreground text-background shadow-sm' : 'border-border bg-card text-foreground hover:border-foreground/30 hover:bg-muted/60',
             focusRing
           )}
@@ -114,7 +116,7 @@ export function CategoryBoard({ selected, counts, onSelect }: { selected: PickCa
               disabled={!n && !on}
               onClick={() => onSelect(id)}
               className={cn(
-                'gp-tile inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border pl-1 pr-3 text-[13px] font-medium transition-colors disabled:opacity-40',
+                'gp-tile inline-flex h-10 shrink-0 items-center gap-2 rounded-full border pl-1.5 pr-3.5 text-[13px] font-medium transition-colors disabled:opacity-40',
                 on ? 'border-foreground bg-foreground text-background shadow-sm' : 'border-border bg-card text-foreground enabled:hover:border-foreground/30 enabled:hover:bg-muted/60',
                 focusRing
               )}
@@ -128,20 +130,21 @@ export function CategoryBoard({ selected, counts, onSelect }: { selected: PickCa
       </div>
 
       {canRight && (
-        <>
-          <div className="pointer-events-none absolute inset-y-0 right-0 z-[5] w-12 bg-gradient-to-l from-background via-background/80 to-transparent" aria-hidden="true" />
+        <div
+          className={cn(arrowWrap, 'right-0 justify-end bg-gradient-to-l from-background via-background/85 to-transparent')}
+          onMouseEnter={() => startHoverScroll(1)}
+          onMouseLeave={stopHoverScroll}
+        >
           <button
             type="button"
             aria-label="Scroll categories right"
             onClick={() => nudge(1)}
-            onMouseEnter={() => startHoverScroll(1)}
-            onMouseLeave={stopHoverScroll}
             onBlur={stopHoverScroll}
-            className={cn(arrowBtn, 'right-0', focusRing)}
+            className={cn(arrowBtn, focusRing)}
           >
-            <ChevronRight className="h-4 w-4" aria-hidden="true" />
+            <ChevronRight className="h-5 w-5 drop-shadow" aria-hidden="true" />
           </button>
-        </>
+        </div>
       )}
     </div>
   );
