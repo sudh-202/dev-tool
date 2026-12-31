@@ -190,7 +190,9 @@ export function Sidebar({
       )}>
         {/* Header section - always visible */}
         <div className="p-5 sm:p-6 border-b border-sidebar-border shrink-0">
-          <Logo />
+          <div className="w-fit" onClick={closeOnMobile}>
+            <Logo />
+          </div>
           <p className="text-xs text-sidebar-foreground/60 mt-2 tracking-wide">
             Your developer tools hub
           </p>

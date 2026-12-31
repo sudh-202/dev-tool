@@ -1,11 +1,15 @@
+import { Link } from "react-router-dom";
+
 interface LogoProps {
+  /** False where something around the logo is already the link home. */
+  link?: boolean;
   className?: string;
   showText?: boolean;
   size?: number;
 }
 
-export function Logo({ className = "", showText = true, size = 32 }: LogoProps) {
-  return (
+export function Logo({ className = "", showText = true, size = 32, link = true }: LogoProps) {
+  const mark = (
     <div className={`flex items-center gap-2 ${className}`}>
       <svg
         xmlns="http://www.w3.org/2000/svg"
@@ -32,5 +36,11 @@ export function Logo({ className = "", showText = true, size = 32 }: LogoProps) 
         <span className="font-display text-2xl leading-none text-foreground">dev<span className="text-[#00A8E8]">tools</span></span>
       )}
     </div>
+  );
+  if (!link) return mark;
+  return (
+    <Link to="/" aria-label="DevTools home" className="inline-flex w-fit rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+      {mark}
+    </Link>
   );
 }
