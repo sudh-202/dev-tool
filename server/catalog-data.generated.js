@@ -2355,7 +2355,7 @@ export default {
    "useCases": [
     "generate tileable 512–4k PBR maps from seeds",
     "swap heavy scans for tiny procedural shaders",
-    "bake weathered materials onto 3D meshes"
+    "bake worn materials onto 3D meshes"
    ],
    "install": "cargo run --release -- gen --out out/",
    "checkedAt": "2027-01-01",
