@@ -2304,6 +2304,63 @@ export default {
    "checkedAt": "2026-12-31",
    "collection": "20 repos so your AI agent does not build games from scratch",
    "added": "2026-12-31"
+  },
+  {
+   "repo": "Bndrwe/bob",
+   "name": "Bob",
+   "category": "games",
+   "what": "A tiny, zero-dependency 3D modeling, lighting and path-tracing engine built for AI agents.",
+   "bestFor": "AI agents building watertight 3D models, GLB/STL exports and renders from short scripts",
+   "tags": [
+    "3d",
+    "modeling",
+    "rendering",
+    "path tracing",
+    "mcp",
+    "ai agents",
+    "glb",
+    "stl",
+    "3D artist"
+   ],
+   "language": "Python",
+   "license": "MIT",
+   "useCases": [
+    "build GLB models for games or Blender",
+    "render studio shots and animations",
+    "export watertight STL parts for 3D printing"
+   ],
+   "install": "curl -fsSL https://raw.githubusercontent.com/bndrwe/bob/main/tools/install.sh | sh",
+   "checkedAt": "2027-01-01",
+   "collection": "3D modeling, rendering and procedural materials for AI agents",
+   "added": "2027-01-01"
+  },
+  {
+   "repo": "xirtus/Mapsynth",
+   "name": "MapSynth",
+   "category": "games",
+   "what": "Grows tileable, photoreal PBR materials (albedo, normal, roughness, height) from physical math instead of photo scans.",
+   "bestFor": "Developers and game engines needing lightweight procedural bark, rock, soil and surface textures",
+   "tags": [
+    "pbr",
+    "textures",
+    "materials",
+    "procedural",
+    "rust",
+    "wgsl",
+    "gamedev",
+    "Looks and effects"
+   ],
+   "language": "Rust",
+   "license": "MPL-2.0",
+   "useCases": [
+    "generate tileable 512–4k PBR maps from seeds",
+    "swap heavy scans for tiny procedural shaders",
+    "bake weathered materials onto 3D meshes"
+   ],
+   "install": "cargo run --release -- gen --out out/",
+   "checkedAt": "2027-01-01",
+   "collection": "3D modeling, rendering and procedural materials for AI agents",
+   "added": "2027-01-01"
   }
  ],
  "aiSkills": [
