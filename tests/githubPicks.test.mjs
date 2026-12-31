@@ -55,3 +55,7 @@ test('a pick shows its logo, or the symbol of its job or category', () => {
   assert.equal(lookOf({ repo: 'Klipper3d/klipper', category: 'hardware' }).badge, false);
   assert.equal(lookOf({ repo: 'someone/new', role: 'rigging', category: 'vfx' }).glyph, 'bone');
 });
+
+test('every category has its own icon file', () => {
+  for (const id of Object.keys(PICK_CATEGORIES)) assert.ok(existsSync(new URL(`../public/github/categories/${id}.webp`, import.meta.url)), id);
+});

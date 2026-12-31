@@ -65,12 +65,33 @@ interface Mark {
   symbolFirst?: boolean;
   /** The logo is a word, which a symbol over its corner would cover. */
   wordmark?: boolean;
+  /** The picture says it all: no second tile. */
+  alone?: boolean;
 }
 
 const add = (logo: string, glyph?: Glyph): Mark => ({ logo, glyph, symbolFirst: true });
+const only = (logo: string): Mark => ({ logo, alone: true });
 
 /** By "owner/repo" in lower case. A repo that is not here gets the symbol of its job or category. */
 export const MARKS: Record<string, Mark> = {
+  // Browser games
+  'mrdoob/three.js': only('threejs.svg'),
+  'babylonjs/babylon.js': only('babylonjs.webp'),
+  'playcanvas/engine': only('playcanvas.webp'),
+  'dimforge/rapier': only('rapier.webp'),
+  'sparkjsdev/spark': only('spark.webp'),
+  'killedbyapixel/littlejs': only('littlejs.webp'),
+  'patriciogonzalezvivo/lygia': only('lygia.webp'),
+  'paveldogreat/webgl-fluid-simulation': only('fluid.webp'),
+  'mxgmn/wavefunctioncollapse': only('map-tiles.webp'),
+  'dgreenheck/ez-tree': only('tree.webp'),
+  'zyfou/proceduralterrains': only('terrain.webp'),
+  '00vchannel/00gamedevs-vfx-library': only('explosion.webp'),
+  'phoboslab/q1k3': only('shooter.webp'),
+  'yomotsu/camera-controls': only('camera.webp'),
+  'yoannmoinet/nipplejs': only('joystick.webp'),
+  'dmotz/trystero': only('multiplayer.webp'),
+  'richardtallent/vite-plugin-singlefile': { logo: 'vite.webp' },
   // Games
   'donchitos/claude-code-game-studios': { logo: 'claude.svg' },
   'coplaydev/unity-mcp': { logo: 'unity.svg' },
@@ -104,7 +125,7 @@ export const MARKS: Record<string, Mark> = {
   'remotion-dev/skills': { logo: 'remotion.webp' },
   'tsparticles/tsparticles': { glyph: 'confetti' },
   // Sound
-  'killedbyapixel/zzfx': { glyph: 'wave-square' },
+  'killedbyapixel/zzfx': only('game-sound.webp'),
   'tonejs/tone.js': { logo: 'tone.webp' },
   'elemaudio/elementary': { logo: 'elementary.webp' },
   'goldfire/howler.js': { glyph: 'speaker-high' },
@@ -145,7 +166,7 @@ export const MARKS: Record<string, Mark> = {
   'franciscop/ola': { glyph: 'wave-sine' },
   'jeremyckahn/shifty': { glyph: 'arrows-left-right' },
   'jonobr1/two.js': { glyph: 'bounding-box' },
-  'juliangarnier/anime': { glyph: 'spiral' },
+  'juliangarnier/anime': only('anime.webp'),
   'konvajs/konva': { logo: 'konva.webp' },
   'lume/lume': { logo: 'lume.webp' },
   'motiondivision/motion': { logo: 'motion.webp' },
@@ -176,6 +197,6 @@ export const lookOf = (pick: Pick<GithubRepoPick, 'repo' | 'role' | 'category'>)
     logo: mark.logo && `/github/logos/${mark.logo}`,
     square: !!mark.logo?.endsWith('.webp'),
     symbolFirst: !mark.logo || !!mark.symbolFirst,
-    badge: !!mark.logo && !mark.wordmark,
+    badge: !!mark.logo && !mark.wordmark && !mark.alone,
   };
 };

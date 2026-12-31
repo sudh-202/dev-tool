@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react';
 import type { PickCategory } from '@/data/githubPicks';
 import { cn } from '@/lib/utils';
 import { GLYPHS, type Glyph } from './glyphs';
-import { CATEGORY_SIGN, lookOf } from './look';
+import { lookOf } from './look';
 import type { Pick } from './parts';
 
 const Symbol = ({ glyph, color, className }: { glyph: Glyph; color: string; className?: string }) => (
@@ -32,7 +32,9 @@ export function PickIcon({ pick, size, lazy }: { pick: Pick; size: number; lazy?
 export function CategoryIcon({ id }: { id: PickCategory }) {
   return (
     <span className="gp-mark gp-mark-small" aria-hidden="true">
-      <Symbol {...CATEGORY_SIGN[id]} className="gp-main" />
+      <span className="gp-logo gp-logo-square gp-main">
+        <img src={`/github/categories/${id}.webp`} alt="" decoding="async" draggable={false} />
+      </span>
     </span>
   );
 }
