@@ -46,7 +46,7 @@ test('offers the first, last and nearby pages, with a gap only where two or more
   assert.deepEqual(pageList(9, 9), [1, 0, 8, 9]);
 });
 
-test('cards per row follow the width, and a page holds full rows', () => {
-  assert.deepEqual([288, 328, 720, 975, 1135, 1450, 1792, 3000].map(columnsFor), [1, 1, 2, 3, 4, 5, 6, 8]);
-  for (let c = 1; c <= 8; c++) assert.equal(pageSizeFor(c) % c, 0, `${c}`);
+test('cards per row follow the width, cap at four, and a page holds full rows', () => {
+  assert.deepEqual([288, 328, 620, 940, 1260, 1800, 3000].map(columnsFor), [1, 1, 2, 3, 4, 4, 4]);
+  for (let c = 1; c <= 4; c++) assert.equal(pageSizeFor(c) % c, 0, `${c}`);
 });

@@ -4,6 +4,7 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/
 import { PICK_CATEGORIES, repoUrl } from '@/data/githubPicks';
 import { STATUS_LABEL } from '@/lib/submissions';
 import { cn } from '@/lib/utils';
+import { lookOf, previewOf } from './look';
 import { focusRing, jobOf, OwnerAvatar, type Pick } from './parts';
 import { PickIcon } from './PickIcon';
 import { formatStars } from './useLiveStars';
@@ -38,6 +39,8 @@ export function CopyButton({ label, text, icon: Icon }: { label: string; text: s
 export function PickDetails({ pick, stars, open, phone, onClose, returnTo }: { pick: Pick; stars?: number; open: boolean; phone: boolean; onClose: () => void; returnTo: RefObject<HTMLElement> }) {
   const titleRef = useRef<HTMLHeadingElement>(null);
   const url = repoUrl(pick.repo);
+  const preview = previewOf(pick.repo);
+  const look = lookOf(pick);
   const facts: [string, string | null | undefined][] = [
     ['Good for', pick.bestFor],
     ['Use it to', pick.useCases?.join(', ')],
@@ -64,9 +67,25 @@ export function PickDetails({ pick, stars, open, phone, onClose, returnTo }: { p
           phone ? 'max-h-[85dvh] rounded-t-2xl' : 'w-[440px] max-w-full sm:max-w-[440px]'
         )}
       >
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-6 pt-5 [overflow-wrap:anywhere] sm:px-6 sm:pt-6">
-          <PickIcon pick={pick} size={80} />
-          <SheetTitle ref={titleRef} tabIndex={-1} className="mt-7 text-[1.375rem] leading-tight tracking-tight focus:outline-none">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-6 [overflow-wrap:anywhere]">
+          {preview ? (
+            <div className="relative mb-12 aspect-[16/10] w-full bg-muted">
+              <img src={preview} alt={`${pick.name} preview`} decoding="async" draggable={false} className="h-full w-full object-cover" />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-black/20" aria-hidden="true" />
+              <div className="absolute -bottom-7 left-5 sm:left-6">
+                {look.logo ? (
+                  <span className={cn('grid h-14 min-w-14 place-items-center overflow-hidden rounded-2xl border-2 border-card bg-white px-2.5 shadow-lg', look.square && 'w-14 p-0')}>
+                    <img src={look.logo} alt="" decoding="async" draggable={false} className={cn('h-8 w-auto max-w-[96px] object-contain', look.square && 'h-full w-full object-cover')} />
+                  </span>
+                ) : (
+                  <PickIcon pick={pick} size={56} />
+                )}
+              </div>
+            </div>
+          ) : null}
+          <div className={cn('px-5 sm:px-6', !preview && 'pt-5 sm:pt-6')}>
+          {!preview && <PickIcon pick={pick} size={76} />}
+          <SheetTitle ref={titleRef} tabIndex={-1} className={cn('text-[1.375rem] leading-tight tracking-tight focus:outline-none', !preview && 'mt-6')}>
             {pick.name}
           </SheetTitle>
           <p className="mt-1 text-sm text-muted-foreground">
@@ -89,6 +108,7 @@ export function PickDetails({ pick, stars, open, phone, onClose, returnTo }: { p
                 )
             )}
           </dl>
+          </div>
         </div>
         <div className="flex shrink-0 flex-wrap gap-2 border-t border-border px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 sm:px-6">
           <a

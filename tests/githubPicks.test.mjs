@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readdirSync } from 'node:fs';
 import { GITHUB_COLLECTIONS, PICK_CATEGORIES, PICK_ROLES } from '../src/data/githubPicks.ts';
 import { GLYPHS } from '../src/components/github/glyphs.ts';
-import { CATEGORY_SIGN, lookOf, MARKS, ROLE_SIGN } from '../src/components/github/look.ts';
+import { CATEGORY_SIGN, lookOf, MARKS, previewOf, PREVIEWS, ROLE_SIGN } from '../src/components/github/look.ts';
 
 const repos = GITHUB_COLLECTIONS.flatMap((c) => c.repos);
 
@@ -58,4 +58,18 @@ test('a pick shows its logo, or the symbol of its job or category', () => {
 
 test('every category has its own icon file', () => {
   for (const id of Object.keys(PICK_CATEGORIES)) assert.ok(existsSync(new URL(`../public/github/categories/${id}.webp`, import.meta.url)), id);
+});
+
+test('previews: every name belongs to a listed repo, every file exists and is used', () => {
+  const listed = new Set(repos.map((r) => r.repo.toLowerCase()));
+  const used = new Set();
+  for (const [repo, file] of Object.entries(PREVIEWS)) {
+    assert.ok(listed.has(repo), `${repo} is not listed`);
+    used.add(file);
+  }
+  const folder = new URL('../public/github/previews/', import.meta.url);
+  assert.deepEqual([...used].filter((f) => !existsSync(new URL(f, folder))), []);
+  assert.deepEqual(readdirSync(folder).filter((f) => !f.startsWith('.') && !f.startsWith('Icon') && !used.has(f)), []);
+  assert.equal(previewOf('Bndrwe/bob'), '/github/previews/bob.webp');
+  assert.equal(previewOf('someone/new'), undefined);
 });

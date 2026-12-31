@@ -357,7 +357,7 @@ function GithubPicksView() {
         </button>
       </header>
 
-      <CategoryBoard selected={mine ? '' : category} counts={counts} onSelect={(id) => set(mine ? { cat: id, from: '' } : { cat: category === id ? '' : id })} />
+      <CategoryBoard selected={mine ? '' : category} counts={counts} onSelect={(id) => set(mine ? { cat: id, from: '' } : { cat: !id || category === id ? '' : id })} />
 
       <div ref={resultsRef} className="scroll-mt-4 pt-5">
         <h2 className="sr-only">Repos</h2>
@@ -411,14 +411,13 @@ function GithubPicksView() {
             <MySubmissionsSection title="Your repos" items={ownShown} />
           ) : (
             visible.length > 0 && (
-              <ul style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }} className={cn('grid gap-3.5', !searching && 'gp-rise')}>
+              <ul style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }} className={cn('grid gap-[18px]', !searching && 'gp-rise')}>
                 {visible.slice(start, end).map((p, i) => (
                   <PickCard
                     key={p.repo}
                     pick={p}
                     stars={starsOf(p.repo)}
                     index={i}
-                    row={columns === 1}
                     onOpen={(card) => {
                       openedFrom.current = card;
                       setDetails({ pick: p, open: true });

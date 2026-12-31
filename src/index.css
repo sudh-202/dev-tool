@@ -447,6 +447,15 @@ html body[data-scroll-locked] { margin-right: 0 !important; padding-right: 0 !im
 }
 .gp-page { color-scheme: light; }
 .dark .gp-page { color-scheme: dark; }
+.gp-scroll-hide { scrollbar-width: none; }
+.gp-scroll-hide::-webkit-scrollbar { display: none; }
+.gp-dot-grid {
+  background-image: radial-gradient(rgb(128 140 160 / 0.22) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+.dark .gp-dot-grid {
+  background-image: radial-gradient(rgb(255 255 255 / 0.12) 1px, transparent 1px);
+}
 /* The icon of a pick or category: a main tile and, on picks, a small one over its corner. */
 .gp-mark { --gp-size: 32px; position: relative; display: block; flex: none; width: var(--gp-size); height: var(--gp-size); }
 .gp-symbol, .gp-logo { position: absolute; display: grid; place-items: center; overflow: hidden; }

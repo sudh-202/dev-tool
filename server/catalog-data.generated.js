@@ -2309,8 +2309,8 @@ export default {
    "repo": "Bndrwe/bob",
    "name": "Bob",
    "category": "games",
-   "what": "A tiny, zero-dependency 3D modeling, lighting and path-tracing engine built for AI agents.",
-   "bestFor": "AI agents building watertight 3D models, GLB/STL exports and renders from short scripts",
+   "what": "A tiny, zero-dependency 3D modeling, lighting and path-tracing engine built for AI agents. Writes GLB, STL, OBJ, PNG and video from short scripts.",
+   "bestFor": "AI agents building 3D assets, product shots and printable parts",
    "tags": [
     "3d",
     "modeling",
@@ -2338,8 +2338,8 @@ export default {
    "repo": "xirtus/Mapsynth",
    "name": "MapSynth",
    "category": "games",
-   "what": "Grows tileable, photoreal PBR materials (albedo, normal, roughness, height) from physical math instead of photo scans.",
-   "bestFor": "Developers and game engines needing lightweight procedural bark, rock, soil and surface textures",
+   "what": "Grows tileable, photoreal PBR materials (albedo, normal, roughness, height) from physical math instead of heavy photo scans.",
+   "bestFor": "Game engines and artists needing lightweight procedural bark, rock and soil textures",
    "tags": [
     "pbr",
     "textures",

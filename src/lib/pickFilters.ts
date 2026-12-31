@@ -57,11 +57,11 @@ export const pageList = (page: number, pages: number): number[] => {
   });
 };
 
-const CARD_MIN = 262;
-const CARD_GAP = 14;
+const CARD_MIN = 300;
+const CARD_GAP = 18;
 
-/** Cards beside each other in a list this many pixels wide: one on a phone, four on a laptop, at most eight. */
-export const columnsFor = (width: number): number => Math.min(8, Math.max(1, Math.floor((width + CARD_GAP) / (CARD_MIN + CARD_GAP))));
+/** Cards beside each other in a list this many pixels wide: 1 on phones, 2 on tablets, 3 on laptops, max 4 on desktops so cards stay tall and scannable. */
+export const columnsFor = (width: number): number => Math.min(4, Math.max(1, Math.floor((width + CARD_GAP) / (CARD_MIN + CARD_GAP))));
 
-/** Repos on one page: always full rows. */
-export const pageSizeFor = (columns: number): number => (columns > 4 ? columns * 3 : 12);
+/** Repos on one page: always 12 (divisible by 1, 2, 3 and 4 full rows). */
+export const pageSizeFor = (_columns: number): number => 12;

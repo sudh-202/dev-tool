@@ -93,6 +93,7 @@ export const MARKS: Record<string, Mark> = {
   'dmotz/trystero': only('multiplayer.webp'),
   'richardtallent/vite-plugin-singlefile': { logo: 'vite.webp' },
   // Games
+  'bndrwe/bob': { logo: 'bob.svg', wordmark: true },
   'donchitos/claude-code-game-studios': { logo: 'claude.svg' },
   'coplaydev/unity-mcp': { logo: 'unity.svg' },
   'ahujasid/mcp-for-blender': { logo: 'blender.svg' },
@@ -175,6 +176,18 @@ export const MARKS: Record<string, Mark> = {
   'ifcopenshell/ifcopenshell': { logo: 'ifcopenshell.webp' },
   'build123d/build123d': { logo: 'build123d.webp' },
   'mozman/ezdxf': { glyph: 'ruler' },
+};
+
+/** Real showcase images stored in public/github/previews, keyed by "owner/repo" in lower case. */
+export const PREVIEWS: Record<string, string> = {
+  'bndrwe/bob': 'bob.webp',
+  'xirtus/mapsynth': 'mapsynth.webp',
+};
+
+/** Address of a repo's preview image when one is bundled. */
+export const previewOf = (repo: string): string | undefined => {
+  const file = PREVIEWS[repo.toLowerCase()];
+  return file ? `/github/previews/${file}` : undefined;
 };
 
 export interface PickLook extends Sign {
