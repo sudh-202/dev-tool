@@ -299,15 +299,15 @@ function GithubPicksView() {
   const emptyButton = cn('min-h-11 rounded-xl border border-border px-4 text-sm font-medium text-foreground transition-colors hover:bg-muted', focusRing);
 
   return (
-    <div className="w-full max-w-[2400px] px-5 pb-10 pt-12 sm:px-8 sm:pt-14 min-[900px]:pt-[62px]">
-      {/* Breathable single-row header with GitHub logo, full headroom for the bird mascot */}
+    <div className="w-full max-w-[2400px] px-5 pb-12 pt-6 sm:px-8 sm:pt-7 min-[900px]:pt-8">
+      {/* Breathable single-row header with GitHub logo */}
       <header className="flex flex-wrap items-center gap-x-4 gap-y-3">
         <div className="mr-auto flex min-w-0 items-center gap-3">
           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-foreground text-background shadow-sm" aria-hidden="true">
             <Github className="h-5 w-5" />
           </span>
           <div className="flex min-w-0 items-baseline gap-2.5">
-            <h1 className="text-[1.6rem] font-bold leading-tight tracking-tight text-foreground min-[900px]:text-[1.85rem]">GitHub picks</h1>
+            <h1 className="text-[1.6rem] font-bold leading-tight tracking-tight text-foreground min-[900px]:text-[1.85rem]">GitHub Picks</h1>
             <p ref={statusRef} role="status" tabIndex={-1} className="whitespace-nowrap text-xs font-medium text-muted-foreground focus:outline-none">
               {visible.length} {searching ? (visible.length === 1 ? 'match' : 'matches') : visible.length === 1 ? 'repo' : 'repos'}
             </p>
@@ -341,7 +341,6 @@ function GithubPicksView() {
           }}
           className="relative flex h-10 min-w-0 flex-1 items-center rounded-xl border border-input bg-card pl-3 transition-colors focus-within:border-ring focus-within:ring-1 focus-within:ring-ring min-[900px]:max-w-[260px]"
         >
-          <Bird />
           <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
           <input
             ref={searchRef}
@@ -489,6 +488,23 @@ function GithubPicksView() {
             </button>
           </nav>
         )}
+        <aside aria-label="Suggest a repository" className="relative mt-14 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-card px-5 py-4 sm:px-6 sm:py-5">
+          <Bird />
+          <div className="min-w-0 pr-16 sm:pr-20">
+            <p className="text-sm font-semibold text-foreground">Found a great open-source repo?</p>
+            <p className="mt-0.5 text-xs text-muted-foreground">Share it with the catalog so other builders and AI agents can use it too.</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => add()}
+            className={cn(
+              'inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-foreground px-4 text-xs font-semibold text-background transition-opacity hover:opacity-90',
+              focusRing
+            )}
+          >
+            <Plus className="h-3.5 w-3.5" aria-hidden="true" /> Suggest a repo
+          </button>
+        </aside>
       </div>
       {details && (
         <PickDetails
