@@ -1895,9 +1895,8 @@ export default {
    "language": "JavaScript",
    "license": "Zlib",
    "useCases": [
-    "add glow & bloom",
-    "depth of field blur",
-    "film colour grading"
+    "bloom glow",
+    "depth blur"
    ],
    "install": "npm install postprocessing",
    "checkedAt": "2026-12-31",
@@ -1922,9 +1921,8 @@ export default {
    "language": "GLSL",
    "license": "Prosperity 3.0",
    "useCases": [
-    "drop-in water & fog math",
-    "noise & SDF helpers",
-    "GLSL / HLSL / WGSL"
+    "GLSL shaders",
+    "water math"
    ],
    "install": "npm install lygia",
    "checkedAt": "2026-12-31",
@@ -1949,9 +1947,8 @@ export default {
    "language": "JavaScript",
    "license": "MIT",
    "useCases": [
-    "100+ code-only effects",
-    "explosions & lightning",
-    "zero texture files"
+    "100+ VFX",
+    "no textures"
    ],
    "install": "npm i github:00vchannel/00GameDevs-VFX-Library",
    "checkedAt": "2026-12-31",
@@ -1975,9 +1972,8 @@ export default {
    "language": "JavaScript",
    "license": "MIT",
    "useCases": [
-    "live smoke & ink trails",
-    "runs smoothly on phones",
-    "touch & pointer input"
+    "live smoke",
+    "mobile ready"
    ],
    "install": null,
    "checkedAt": "2026-12-31",
@@ -2001,9 +1997,8 @@ export default {
    "language": "C#",
    "license": "MIT",
    "useCases": [
-    "endless dungeon layouts",
-    "tile pattern synthesis",
-    "works from 1 tiny sample"
+    "tile maps",
+    "random levels"
    ],
    "install": null,
    "checkedAt": "2026-12-31",
@@ -2028,8 +2023,7 @@ export default {
    "language": "JavaScript",
    "license": "MIT",
    "useCases": [
-    "custom branch shapes",
-    "export GLB trees",
+    "GLB trees",
     "three.js ready"
    ],
    "install": "npm install @dgreenheck/ez-tree",
@@ -2055,9 +2049,8 @@ export default {
    "language": "TypeScript",
    "license": "MIT",
    "useCases": [
-    "infinite chunked worlds",
-    "mountain heightmaps",
-    "export tiles & meshes"
+    "open worlds",
+    "heightmaps"
    ],
    "install": "npm install procedural-terrains",
    "checkedAt": "2026-12-31",
@@ -2081,9 +2074,8 @@ export default {
    "language": "TypeScript",
    "license": "MIT",
    "useCases": [
-    "stream real-world scans",
-    "mix splats + 3D meshes",
-    "three.js integration"
+    "3D scans",
+    "splat scenes"
    ],
    "install": "npm install @sparkjsdev/spark",
    "checkedAt": "2026-12-31",
@@ -2107,9 +2099,8 @@ export default {
    "language": "JavaScript",
    "license": "MIT",
    "useCases": [
-    "WebGL & WebGPU scenes",
-    "GLTF models & shaders",
-    "huge plugin ecosystem"
+    "WebGL & WebGPU",
+    "GLTF models"
    ],
    "install": "npm install three",
    "checkedAt": "2026-12-31",
@@ -2133,9 +2124,8 @@ export default {
    "language": "TypeScript",
    "license": "Apache-2.0",
    "useCases": [
-    "built-in physics & GUI",
-    "visual inspector tools",
-    "WebGL2 & WebGPU"
+    "built-in physics",
+    "WebGPU ready"
    ],
    "install": "npm install @babylonjs/core",
    "checkedAt": "2026-12-31",
@@ -2375,9 +2365,8 @@ export default {
    "language": "Python",
    "license": "MIT",
    "useCases": [
-    "GLB, STL, OBJ & video",
-    "zero dependencies",
-    "built-in path tracer"
+    "GLB/STL export",
+    "path tracer"
    ],
    "install": "curl -fsSL https://raw.githubusercontent.com/bndrwe/bob/main/tools/install.sh | sh",
    "checkedAt": "2027-01-01",
@@ -2403,9 +2392,8 @@ export default {
    "language": "Rust",
    "license": "MPL-2.0",
    "useCases": [
-    "tileable 512–4k maps",
-    "albedo, normal & rough",
-    "tiny math, no scans"
+    "tileable PBR",
+    "no scans"
    ],
    "install": "cargo run --release -- gen --out out/",
    "checkedAt": "2027-01-01",
