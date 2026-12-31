@@ -22,6 +22,7 @@ import {
   Plus,
 } from 'lucide-react';
 import { AppLayout } from '@/components/AppLayout';
+import SkillAtlas from './SkillAtlas';
 import { AGENT_LABEL, AgentCycle, AgentMark, type Agent } from '@/components/skills/AgentMarks';
 import {
   AI_SKILLS,
@@ -280,11 +281,9 @@ function AiSkillsView() {
       {/* Hero: a greeting and a composer, the way the assistants greet you. */}
       <section className="mx-auto max-w-3xl text-center" aria-labelledby="skills-title">
         <AgentCycle size={60} className="mx-auto rounded-2xl" />
-        <h1 id="skills-title" className="mt-5 font-display text-4xl leading-[1.05] sm:text-6xl">
-          What should your agent learn next?
-        </h1>
+        <h1 id="skills-title" className="mt-4 font-display text-4xl leading-[1.05] sm:text-5xl">AI Skills</h1>
         <p className="mx-auto mt-3 max-w-xl text-[15px] text-muted-foreground">
-          {shared.length} skills, plugins and extensions for Claude, Codex and Gemini, each linked to its original source.
+          Explore {shared.length} skills, plugins and extensions for your agents, plus visual guides that show ideas in action.
         </p>
 
         <form
@@ -348,14 +347,14 @@ function AiSkillsView() {
         </button>
 
         {/* Starter chips, one per category. */}
-        <div className="mt-4 flex flex-wrap justify-center gap-2">
+        <div className="mt-4 flex gap-2 overflow-x-auto pb-2 [scrollbar-width:thin] [scrollbar-color:hsl(var(--border))_transparent] sm:justify-center sm:flex-wrap">
           {postCount > 0 && (
             <button
               type="button"
               aria-pressed={postOnly}
               onClick={() => { setPostOnly(!postOnly); jump(); }}
               className={cn(
-                'inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-sm font-medium',
+                'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3 text-sm font-medium',
                 postOnly ? `${ink} border-transparent` : 'border-border bg-card hover:border-foreground/30',
                 focus
               )}
@@ -373,7 +372,7 @@ function AiSkillsView() {
                 aria-pressed={on}
                 onClick={() => { setCategory(on ? '' : id); jump(); }}
                 className={cn(
-                  'inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-sm font-medium',
+                  'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3 text-sm font-medium',
                   on ? `${ink} border-transparent` : 'border-border bg-card hover:border-foreground/30',
                   focus
                 )}
@@ -387,46 +386,17 @@ function AiSkillsView() {
         </div>
       </section>
 
+      <nav aria-label="Explore skills" className="mt-8 flex flex-wrap justify-center gap-2 border-b border-border pb-5 text-sm font-semibold">
+        <a href="#visual-examples" className="rounded-full bg-muted px-4 py-2 hover:bg-muted/70">Visual guides</a>
+        <a href="#skill-catalog" className="rounded-full bg-muted px-4 py-2 hover:bg-muted/70">Skill catalog</a>
+        <a href="#install-title" className="rounded-full bg-muted px-4 py-2 hover:bg-muted/70">How to install</a>
+      </nav>
+
+      <div className="mt-10"><SkillAtlas /></div>
+
       {!filtered && <MySubmissionsSection title="Your skills" items={own} className="mt-10" />}
 
-      {/* Install, terminal style: one card per agent. */}
-      {SKILL_HOWTO.length > 0 && (
-        <section className="mt-14" aria-labelledby="install-title">
-          <h2 id="install-title" className="font-display text-2xl sm:text-3xl">Install a skill</h2>
-          <div className="mt-4 grid gap-3 md:grid-cols-3">
-            {SKILL_HOWTO.map((h) => (
-              <div key={h.agent} className="flex flex-col rounded-[24px] bg-[#0B1424] p-5 text-white">
-                <div className="flex items-center gap-2">
-                  <span className="grid h-8 w-8 place-items-center rounded-full bg-white">
-                    <AgentMark agent={h.agent} size={18} />
-                  </span>
-                  <h3 className="font-semibold">{h.title}</h3>
-                </div>
-                <ol className="mt-4 space-y-2 font-mono text-[12.5px] leading-relaxed text-[#a9e2ff]">
-                  {h.steps.map((s, i) => (
-                    <li key={i} className="flex gap-2">
-                      <span className="select-none text-white/35">{i + 1}</span>
-                      <span className="min-w-0 break-words">{s}</span>
-                    </li>
-                  ))}
-                </ol>
-                <a
-                  href={h.docsUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className={cn('mt-auto inline-flex items-center gap-1 pt-4 text-sm font-semibold text-white hover:underline', focus)}
-                >
-                  Official docs <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-                </a>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {!filtered && topSkills && topSkills.length > 0 && <SkillsShTop skills={topSkills} />}
-
-      <div ref={resultsRef} className="scroll-mt-20" />
+      <div id="skill-catalog" ref={resultsRef} className="scroll-mt-20" />
 
       {filtered ? (
         <section className="mt-14" aria-live="polite">
@@ -475,6 +445,43 @@ function AiSkillsView() {
         })
       )}
 
+      {/* Install, terminal style: one card per agent. */}
+      {SKILL_HOWTO.length > 0 && (
+        <section className="mt-14" aria-labelledby="install-title">
+          <h2 id="install-title" className="font-display text-2xl sm:text-3xl">Install a skill</h2>
+          <div className="mt-4 grid gap-3 md:grid-cols-3">
+            {SKILL_HOWTO.map((h) => (
+              <div key={h.agent} className="flex flex-col rounded-[24px] bg-[#0B1424] p-5 text-white">
+                <div className="flex items-center gap-2">
+                  <span className="grid h-8 w-8 place-items-center rounded-full bg-white">
+                    <AgentMark agent={h.agent} size={18} />
+                  </span>
+                  <h3 className="font-semibold">{h.title}</h3>
+                </div>
+                <ol className="mt-4 space-y-2 font-mono text-[12.5px] leading-relaxed text-[#a9e2ff]">
+                  {h.steps.map((s, i) => (
+                    <li key={i} className="flex gap-2">
+                      <span className="select-none text-white/35">{i + 1}</span>
+                      <span className="min-w-0 break-words">{s}</span>
+                    </li>
+                  ))}
+                </ol>
+                <a
+                  href={h.docsUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className={cn('mt-auto inline-flex items-center gap-1 pt-4 text-sm font-semibold text-white hover:underline', focus)}
+                >
+                  Official docs <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                </a>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {!filtered && topSkills && topSkills.length > 0 && <SkillsShTop skills={topSkills} />}
+
       {SKILL_SOURCES.length > 0 && (
         <section className="mt-16 rounded-[28px] border border-border bg-card p-6" aria-labelledby="more-title">
           <h2 id="more-title" className="font-display text-2xl">Where to find more</h2>
@@ -500,7 +507,7 @@ function AiSkillsView() {
 
 export default function AiSkills() {
   return (
-    <AppLayout>
+    <AppLayout contribute={false}>
       <AiSkillsView />
     </AppLayout>
   );

@@ -29,7 +29,7 @@ export default function SkillAtlasEntry() {
       <article className="mx-auto w-full max-w-4xl space-y-12 px-4 py-8">
         <header>
           <Link to="/skill-atlas" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-            <ArrowLeft className="h-4 w-4" /> Skill Atlas
+            <ArrowLeft className="h-4 w-4" /> AI Skills
           </Link>
           <div className="mt-4 grid items-center gap-6 md:grid-cols-2">
             <div>

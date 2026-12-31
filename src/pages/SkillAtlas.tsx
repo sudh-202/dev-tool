@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ChevronRight, Maximize2, Search } from 'lucide-react';
-import { AppLayout } from '@/components/AppLayout';
 import { Compare, CopyButton, SaveButton, useSaved } from '@/components/atlas/parts';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { ENTRIES, FIELDS, pic, type AtlasEntry } from '@/data/skillAtlas';
@@ -19,12 +18,12 @@ export default function SkillAtlas() {
   const shown = ENTRIES.filter(
     (e) => (!field || e.field === field) && (!onlySaved || saved.includes(e.id)) && (!words || `${e.name} ${e.line} ${e.field} ${e.about}`.toLowerCase().includes(words))
   );
-  const chip = (on: boolean) => cn('h-9 rounded-full border px-4 text-sm font-medium', on ? 'border-foreground bg-foreground text-background' : 'border-border bg-card hover:bg-muted');
+  const chip = (on: boolean) => cn('h-9 shrink-0 whitespace-nowrap rounded-full border px-4 text-sm font-medium', on ? 'border-foreground bg-foreground text-background' : 'border-border bg-card hover:bg-muted');
 
   return (
-    <AppLayout contribute={false}>
-      <div className="mx-auto w-full max-w-6xl px-4 py-8">
-        <h1 className="font-display text-4xl">Skill Atlas</h1>
+    <>
+      <section id="visual-examples" className="scroll-mt-20" aria-labelledby="atlas-title">
+        <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-[0.16em] text-[#0077a6] dark:text-[#7fd4ff]">Visual guides</p><h2 id="atlas-title" className="mt-1 font-display text-2xl sm:text-3xl">See skills in action</h2></div><span className="text-sm text-muted-foreground">{ENTRIES.length} examples</span></div>
         <div className="mt-4 flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 md:flex-row md:items-center md:justify-between">
           <div>
             <p className="text-lg font-semibold">See what a skill or a prompt word changes, then copy it.</p>
@@ -39,9 +38,9 @@ export default function SkillAtlas() {
 
         <label className="relative mt-4 block">
           <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search a skill or describe an effect" className="h-11 w-full rounded-full border border-border bg-card pl-11 pr-4 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+          <input aria-label="Search visual guides" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search a skill or describe an effect" className="h-11 w-full rounded-full border border-border bg-card pl-11 pr-4 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring" />
         </label>
-        <div className="mt-3 flex flex-wrap gap-2">
+        <div className="mt-3 flex gap-2 overflow-x-auto pb-2 [scrollbar-width:thin] [scrollbar-color:hsl(var(--border))_transparent]">
           {['', ...FIELDS].map((f) => (
             <button key={f} type="button" aria-pressed={field === f} onClick={() => setParams(f ? { field: f } : {})} className={chip(field === f)}>
               {f || 'All'}
@@ -65,7 +64,7 @@ export default function SkillAtlas() {
                   </button>
                 )}
               </div>
-              <ul className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <ul className="mt-3 grid grid-cols-2 gap-4 lg:grid-cols-4">
                 {list.map((e) => (
                   <li key={e.id}>
                     <button type="button" onClick={() => setOpen(e)} className="group block w-full overflow-hidden rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label={`Open ${e.name}`}>
@@ -83,7 +82,7 @@ export default function SkillAtlas() {
           );
         })}
         {!shown.length && <p className="mt-8 text-muted-foreground">Nothing matches. Try another word.</p>}
-      </div>
+      </section>
 
       <Dialog open={!!open} onOpenChange={(v) => !v && setOpen(null)}>
         {open && (
@@ -128,6 +127,6 @@ export default function SkillAtlas() {
           </DialogContent>
         )}
       </Dialog>
-    </AppLayout>
+    </>
   );
 }
