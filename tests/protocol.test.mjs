@@ -37,7 +37,7 @@ test('the older flow: initialized, ping, list, call', async () => {
   assert.deepEqual((await s.post(legacy('ping'), h)).json, { jsonrpc: '2.0', id: 1, result: {} });
   const list = await s.post(legacy('tools/list'), h);
   assert.match(list.headers['content-type'], /^application\/json/);
-  assert.equal(list.json.result.tools.length, 4);
+  assert.equal(list.json.result.tools.length, 5);
   assert.equal(list.json.result.resultType, undefined);
   const c = await s.post(legacy('tools/call', { name: 'list_categories', arguments: {} }, 'abc'), h);
   assert.equal(c.json.id, 'abc');
@@ -72,7 +72,7 @@ test('server/discover', async () => {
 
 test('tools/list and tools/call without a handshake', async () => {
   const l = (await send(modern('tools/list'))).json.result;
-  assert.deepEqual([l.resultType, l.cacheScope, l.tools.length], ['complete', 'public', 4]);
+  assert.deepEqual([l.resultType, l.cacheScope, l.tools.length], ['complete', 'public', 5]);
   const c = (await send(modern('tools/call', { name: 'find_tools', arguments: { need: 'icons' } }))).json.result;
   assert.equal(c.resultType, 'complete');
   assert.match(c.content[0].text, /Free Icons Co/);
