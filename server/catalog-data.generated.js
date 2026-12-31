@@ -1883,7 +1883,7 @@ export default {
    "name": "Postprocessing",
    "category": "webgames",
    "what": "Cinematic bloom, depth of field and colour grading for three.js.",
-   "bestFor": "Flat-looking 3D games",
+   "bestFor": "Polishing 3D web scenes",
    "tags": [
     "game development",
     "browser game",
@@ -1894,6 +1894,11 @@ export default {
    ],
    "language": "JavaScript",
    "license": "Zlib",
+   "useCases": [
+    "add glow & bloom",
+    "depth of field blur",
+    "film colour grading"
+   ],
    "install": "npm install postprocessing",
    "checkedAt": "2026-12-31",
    "collection": "20 repos so your AI agent does not build games from scratch",
@@ -1904,7 +1909,7 @@ export default {
    "name": "LYGIA",
    "category": "webgames",
    "what": "Water, lighting and material shader functions. Free for non-commercial use only; commercial use needs a paid licence.",
-   "bestFor": "Shader work in non-commercial games",
+   "bestFor": "Custom GLSL shaders",
    "tags": [
     "game development",
     "browser game",
@@ -1916,6 +1921,11 @@ export default {
    ],
    "language": "GLSL",
    "license": "Prosperity 3.0",
+   "useCases": [
+    "drop-in water & fog math",
+    "noise & SDF helpers",
+    "GLSL / HLSL / WGSL"
+   ],
    "install": "npm install lygia",
    "checkedAt": "2026-12-31",
    "collection": "20 repos so your AI agent does not build games from scratch",
@@ -1926,7 +1936,7 @@ export default {
    "name": "00GameDevs VFX",
    "category": "webgames",
    "what": "100+ explosion, lightning and magic effects for three.js, made in code with no image files.",
-   "bestFor": "Combat and spell effects",
+   "bestFor": "Combat & spell VFX",
    "tags": [
     "game development",
     "browser game",
@@ -1938,6 +1948,11 @@ export default {
    ],
    "language": "JavaScript",
    "license": "MIT",
+   "useCases": [
+    "100+ code-only effects",
+    "explosions & lightning",
+    "zero texture files"
+   ],
    "install": "npm i github:00vchannel/00GameDevs-VFX-Library",
    "checkedAt": "2026-12-31",
    "collection": "20 repos so your AI agent does not build games from scratch",
@@ -1948,7 +1963,7 @@ export default {
    "name": "WebGL Fluid Simulation",
    "category": "webgames",
    "what": "Real-time fluid and smoke that runs in the browser, on phones too.",
-   "bestFor": "Liquid and smoke backgrounds",
+   "bestFor": "Interactive fluid & smoke",
    "tags": [
     "game development",
     "browser game",
@@ -1959,6 +1974,11 @@ export default {
    ],
    "language": "JavaScript",
    "license": "MIT",
+   "useCases": [
+    "live smoke & ink trails",
+    "runs smoothly on phones",
+    "touch & pointer input"
+   ],
    "install": null,
    "checkedAt": "2026-12-31",
    "collection": "20 repos so your AI agent does not build games from scratch",
@@ -1969,7 +1989,7 @@ export default {
    "name": "WaveFunctionCollapse",
    "category": "webgames",
    "what": "The algorithm that generates endless maps and tiles from one small example.",
-   "bestFor": "Random levels and tile maps",
+   "bestFor": "Procedural tile maps",
    "tags": [
     "game development",
     "browser game",
@@ -1980,6 +2000,11 @@ export default {
    ],
    "language": "C#",
    "license": "MIT",
+   "useCases": [
+    "endless dungeon layouts",
+    "tile pattern synthesis",
+    "works from 1 tiny sample"
+   ],
    "install": null,
    "checkedAt": "2026-12-31",
    "collection": "20 repos so your AI agent does not build games from scratch",
@@ -2002,6 +2027,11 @@ export default {
    ],
    "language": "JavaScript",
    "license": "MIT",
+   "useCases": [
+    "custom branch shapes",
+    "export GLB trees",
+    "three.js ready"
+   ],
    "install": "npm install @dgreenheck/ez-tree",
    "checkedAt": "2026-12-31",
    "collection": "20 repos so your AI agent does not build games from scratch",
@@ -2012,7 +2042,7 @@ export default {
    "name": "Procedural Terrains",
    "category": "webgames",
    "what": "Generates mountains, tiles and endless terrain for three.js.",
-   "bestFor": "Open worlds and landscapes",
+   "bestFor": "Open-world landscapes",
    "tags": [
     "game development",
     "browser game",
@@ -2024,6 +2054,11 @@ export default {
    ],
    "language": "TypeScript",
    "license": "MIT",
+   "useCases": [
+    "infinite chunked worlds",
+    "mountain heightmaps",
+    "export tiles & meshes"
+   ],
    "install": "npm install procedural-terrains",
    "checkedAt": "2026-12-31",
    "collection": "20 repos so your AI agent does not build games from scratch",
@@ -2034,7 +2069,7 @@ export default {
    "name": "Spark",
    "category": "webgames",
    "what": "Shows photo-real 3D Gaussian splat scenes inside three.js.",
-   "bestFor": "Realistic scanned places",
+   "bestFor": "Scanned 3D worlds",
    "tags": [
     "game development",
     "browser game",
@@ -2045,6 +2080,11 @@ export default {
    ],
    "language": "TypeScript",
    "license": "MIT",
+   "useCases": [
+    "stream real-world scans",
+    "mix splats + 3D meshes",
+    "three.js integration"
+   ],
    "install": "npm install @sparkjsdev/spark",
    "checkedAt": "2026-12-31",
    "collection": "20 repos so your AI agent does not build games from scratch",
@@ -2055,7 +2095,7 @@ export default {
    "name": "Three.js",
    "category": "webgames",
    "what": "The standard library for 3D in the browser.",
-   "bestFor": "Most 3D web games",
+   "bestFor": "3D web apps & games",
    "tags": [
     "game development",
     "browser game",
@@ -2066,6 +2106,11 @@ export default {
    ],
    "language": "JavaScript",
    "license": "MIT",
+   "useCases": [
+    "WebGL & WebGPU scenes",
+    "GLTF models & shaders",
+    "huge plugin ecosystem"
+   ],
    "install": "npm install three",
    "checkedAt": "2026-12-31",
    "collection": "20 repos so your AI agent does not build games from scratch",
@@ -2076,7 +2121,7 @@ export default {
    "name": "Babylon.js",
    "category": "webgames",
    "what": "A complete 3D game engine for the web.",
-   "bestFor": "Larger 3D games that want physics, GUI and tools built in",
+   "bestFor": "Full 3D browser games",
    "tags": [
     "game development",
     "browser game",
@@ -2087,6 +2132,11 @@ export default {
    ],
    "language": "TypeScript",
    "license": "Apache-2.0",
+   "useCases": [
+    "built-in physics & GUI",
+    "visual inspector tools",
+    "WebGL2 & WebGPU"
+   ],
    "install": "npm install @babylonjs/core",
    "checkedAt": "2026-12-31",
    "collection": "20 repos so your AI agent does not build games from scratch",
@@ -2310,7 +2360,7 @@ export default {
    "name": "Bob",
    "category": "games",
    "what": "A tiny, zero-dependency 3D modeling, lighting and path-tracing engine built for AI agents. Writes GLB, STL, OBJ, PNG and video from short scripts.",
-   "bestFor": "AI agents building 3D assets, product shots and printable parts",
+   "bestFor": "AI agents & 3D prints",
    "tags": [
     "3d",
     "modeling",
@@ -2325,9 +2375,9 @@ export default {
    "language": "Python",
    "license": "MIT",
    "useCases": [
-    "build GLB models for games or Blender",
-    "render studio shots and animations",
-    "export watertight STL parts for 3D printing"
+    "GLB, STL, OBJ & video",
+    "zero dependencies",
+    "built-in path tracer"
    ],
    "install": "curl -fsSL https://raw.githubusercontent.com/bndrwe/bob/main/tools/install.sh | sh",
    "checkedAt": "2027-01-01",
@@ -2339,7 +2389,7 @@ export default {
    "name": "MapSynth",
    "category": "games",
    "what": "Grows tileable, photoreal PBR materials (albedo, normal, roughness, height) from physical math instead of heavy photo scans.",
-   "bestFor": "Game engines and artists needing lightweight procedural bark, rock and soil textures",
+   "bestFor": "Procedural PBR textures",
    "tags": [
     "pbr",
     "textures",
@@ -2353,9 +2403,9 @@ export default {
    "language": "Rust",
    "license": "MPL-2.0",
    "useCases": [
-    "generate tileable 512–4k PBR maps from seeds",
-    "swap heavy scans for tiny procedural shaders",
-    "bake worn materials onto 3D meshes"
+    "tileable 512–4k maps",
+    "albedo, normal & rough",
+    "tiny math, no scans"
    ],
    "install": "cargo run --release -- gen --out out/",
    "checkedAt": "2027-01-01",

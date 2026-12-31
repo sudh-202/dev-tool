@@ -182,12 +182,47 @@ export const MARKS: Record<string, Mark> = {
 export const PREVIEWS: Record<string, string> = {
   'bndrwe/bob': 'bob.webp',
   'xirtus/mapsynth': 'mapsynth.webp',
+  'pmndrs/postprocessing': 'postprocessing.webp',
+  'patriciogonzalezvivo/lygia': 'lygia.webp',
+  '00vchannel/00gamedevs-vfx-library': 'vfx-library.webp',
+  'paveldogreat/webgl-fluid-simulation': 'webgl-fluid.webp',
+  'mxgmn/wavefunctioncollapse': 'wfc.webp',
+  'dgreenheck/ez-tree': 'ez-tree.webp',
+  'zyfou/proceduralterrains': 'procedural-terrains.webp',
+  'sparkjsdev/spark': 'spark.webp',
+  'mrdoob/three.js': 'threejs.webp',
+  'babylonjs/babylon.js': 'babylonjs.webp',
+};
+
+/** 3D backdrop renders for each category, stored in public/github/previews, so every repo card has rich artwork. */
+export const CATEGORY_BACKDROPS: Record<PickCategory, string> = {
+  games: 'cat-games.webp',
+  webgames: 'cat-webgames.webp',
+  vfx: 'cat-vfx.webp',
+  sound: 'cat-sound.webp',
+  vision: 'cat-vision.webp',
+  agents: 'cat-agents.webp',
+  training: 'cat-training.webp',
+  simulation: 'cat-simulation.webp',
+  control: 'cat-control.webp',
+  hardware: 'cat-hardware.webp',
+  learning: 'cat-learning.webp',
+  design: 'cat-design.webp',
+  cad: 'cat-cad.webp',
+  other: 'cat-other.webp',
 };
 
 /** Address of a repo's preview image when one is bundled. */
 export const previewOf = (repo: string): string | undefined => {
   const file = PREVIEWS[repo.toLowerCase()];
   return file ? `/github/previews/${file}` : undefined;
+};
+
+/** Always returns an artwork backdrop for a pick: its bespoke preview image first, else its category's 3D backdrop. */
+export const backdropOf = (pick: Pick<GithubRepoPick, 'repo' | 'category'>): { src: string; specific: boolean } => {
+  const specific = previewOf(pick.repo);
+  if (specific) return { src: specific, specific: true };
+  return { src: `/github/previews/${CATEGORY_BACKDROPS[pick.category] ?? CATEGORY_BACKDROPS.other}`, specific: false };
 };
 
 export interface PickLook extends Sign {

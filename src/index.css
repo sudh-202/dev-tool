@@ -456,6 +456,9 @@ html body[data-scroll-locked] { margin-right: 0 !important; padding-right: 0 !im
 .dark .gp-dot-grid {
   background-image: radial-gradient(rgb(255 255 255 / 0.12) 1px, transparent 1px);
 }
+.gp-card-interactive:hover {
+  border-color: color-mix(in srgb, var(--gp-accent, hsl(var(--foreground))) 55%, hsl(var(--border)));
+}
 /* The icon of a pick or category: a main tile and, on picks, a small one over its corner. */
 .gp-mark { --gp-size: 32px; position: relative; display: block; flex: none; width: var(--gp-size); height: var(--gp-size); }
 .gp-symbol, .gp-logo { position: absolute; display: grid; place-items: center; overflow: hidden; }
