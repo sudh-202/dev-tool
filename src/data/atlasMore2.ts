@@ -1,0 +1,16 @@
+export const FIELDS_2 = ['Interior design', 'UI design', 'Art styles'] as const;
+
+export const TERMS_2: [id: string, name: string, field: string, line: string, prompt: string][] = [
+  ['japandi', 'Japandi', 'Interior design', 'A calm mix of Japanese and Scandinavian style with pale wood.', 'Restyle this living room in Japandi style: low pale-wood furniture, linen and muted neutrals. Keep the room layout, windows and camera angle.'],
+  ['wainscoting', 'Wainscoting', 'Interior design', 'Wood panelling that covers the lower part of an interior wall.', 'Add white wainscoting to the lower third of the dining room walls. Keep the furniture, floor, lighting and upper wall colour as they are.'],
+  ['herringbone-floor', 'Herringbone floor', 'Interior design', 'Short rectangular planks laid at right angles in a zigzag pattern.', 'Replace the hallway floor with an oak herringbone floor. Keep the walls, doors, furniture and perspective unchanged.'],
+  ['cove-lighting', 'Cove lighting', 'Interior design', 'Hidden lights in a ledge or recess that wash the ceiling or wall.', 'Add warm cove lighting around the edge of the bedroom ceiling, with the fixtures hidden. Keep the furniture, colours and layout.'],
+  ['bento-grid', 'Bento grid', 'UI design', 'A layout of different-sized tiles packed into one neat grid.', 'Arrange the features section of this landing page as a bento grid with one large tile and several small ones. Keep the copy, colours and fonts.'],
+  ['glassmorphism', 'Glassmorphism', 'UI design', 'Frosted, see-through panels that blur whatever is behind them.', 'Apply glassmorphism to the player card over the background image: frosted blur and a thin light border. Keep the layout and text, and keep it readable.'],
+  ['skeleton-screen', 'Skeleton screen', 'UI design', 'Grey placeholder shapes shown where content is still loading.', 'Design a skeleton screen for the loading state of this article list, matching the size and position of each image and text line. Keep the header as it is.'],
+  ['bottom-sheet', 'Bottom sheet', 'UI design', 'A panel that slides up from the bottom edge of a phone screen.', 'Show the filter options in this mobile app as a bottom sheet with a drag handle and a dimmed backdrop. Keep the existing screen and its styling behind it.'],
+  ['art-nouveau', 'Art Nouveau', 'Art styles', 'A style of flowing, plant-like lines and ornate frames from around 1900.', 'Redraw this portrait as an Art Nouveau poster with whiplash curves, flowers and a decorative frame. Keep the face, pose and clothing recognisable.'],
+  ['ukiyo-e', 'Ukiyo-e', 'Art styles', 'Japanese woodblock prints with flat colour and clear outlines.', 'Render this coastal photo in ukiyo-e style with flat colour, fine outlines and soft colour gradients in the sky. Keep the composition and horizon.'],
+  ['pointillism', 'Pointillism', 'Art styles', 'Painting built from many small separate dots of colour.', 'Repaint this park scene in pointillism, using small distinct dots across the whole canvas. Keep the figures, trees and layout where they are.'],
+  ['cubism', 'Cubism', 'Art styles', 'Subjects broken into flat facets seen from several angles at once.', 'Turn this still life into a Cubist painting with angular facets and several viewpoints at once. Keep the same objects and an earthy palette.'],
+];

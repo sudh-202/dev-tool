@@ -27,6 +27,7 @@ import {
   Github,
   PersonStanding, Braces, Lightbulb,
   Compass,
+  Images,
   Wrench,
   NotebookPen,
   Plug
@@ -49,6 +50,7 @@ const EXPLORE: NavItem[] = [
   { path: '/github', label: 'GitHub picks', mark: tile('bg-[#0B1424] text-white dark:bg-white dark:text-[#0B1424]', <Github className="h-4 w-4" />) },
   { path: '/animations', label: 'Animations', mark: tile('bg-[#F59E0B] text-[#0B1424]', <PersonStanding className="h-4 w-4" />) },
   { path: '/ai-skills', label: 'AI skills', mark: <AgentCycle size={24} filled /> },
+  { path: '/skill-atlas', label: 'Skill Atlas', mark: tile('bg-[#EC4899] text-white', <Images className="h-3.5 w-3.5" />) },
 ];
 
 const WORKSPACE: NavItem[] = [

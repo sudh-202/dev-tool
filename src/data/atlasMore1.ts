@@ -1,0 +1,88 @@
+export const FIELDS_1 = ['3D modelling', 'Animation', 'Game design'] as const;
+
+export const TERMS_1: [id: string, name: string, field: string, line: string, prompt: string][] = [
+  [
+    'low-poly',
+    'Low poly',
+    '3D modelling',
+    'A model built from few polygons, so its flat facets stay visible.',
+    'Restyle the trees and rocks in this scene as low poly models with flat-shaded facets; keep their positions, rough sizes, colours and the camera angle.',
+  ],
+  [
+    'extrude',
+    'Extrude',
+    '3D modelling',
+    'Pulling a face or outline out to give it new depth and side walls.',
+    'Extrude the top face of this cube upwards to form a short tower on it; keep the base size, the material and the viewing angle unchanged.',
+  ],
+  [
+    'bevel',
+    'Bevel',
+    '3D modelling',
+    'Cutting a sharp edge into a narrow sloped or rounded strip.',
+    'Add a small rounded bevel to every hard edge of this metal crate so the edges catch the light; keep its proportions, texture and lighting setup.',
+  ],
+  [
+    'subdivision-surface',
+    'Subdivision surface',
+    '3D modelling',
+    'Splitting a coarse mesh into more faces to make a smooth shape.',
+    'Apply a subdivision surface to this blocky chair model so the seat and back become smooth and soft; keep the overall design, size and leg placement.',
+  ],
+  [
+    'squash-and-stretch',
+    'Squash and stretch',
+    'Animation',
+    'Flattening and lengthening a shape to show weight, speed and impact.',
+    'Animate this bouncing ball with squash and stretch: stretched while moving fast, squashed on contact with the floor; keep its volume, colour and path.',
+  ],
+  [
+    'anticipation',
+    'Anticipation',
+    'Animation',
+    'A small opposite move that prepares the viewer for the main action.',
+    'Add anticipation before this character jumps: a brief crouch with the arms swung back; keep the character design, the jump height and the landing spot.',
+  ],
+  [
+    'onion-skinning',
+    'Onion skinning',
+    'Animation',
+    'Seeing faint copies of nearby frames to judge movement and spacing.',
+    'Show this walk cycle drawing with onion skinning: the previous and next poses faintly behind the current one; keep the line style and the character size.',
+  ],
+  [
+    'follow-through',
+    'Follow-through',
+    'Animation',
+    'Loose parts keep moving after the main body has already stopped.',
+    'Add follow-through when this running fox stops: the tail and ears swing forward, then settle; keep the body’s stopping pose, design and background.',
+  ],
+  [
+    'isometric-view',
+    'Isometric view',
+    'Game design',
+    'An angled view where all three axes are equally scaled, no vanishing.',
+    'Redraw this village map in isometric view, with parallel lines staying parallel; keep the layout of the houses and paths, the art style and the colours.',
+  ],
+  [
+    'parallax-scrolling',
+    'Parallax scrolling',
+    'Game design',
+    'Far layers scroll more slowly than near ones, which suggests depth.',
+    'Split this side-scrolling forest background into three layers for parallax scrolling, with far hills slowest; keep the palette and the ground line.',
+  ],
+  [
+    'hud',
+    'Heads-up display (HUD)',
+    'Game design',
+    'On-screen readouts such as health, ammo and map drawn over the game.',
+    'Add a clean HUD to this game screenshot: health bar top left, mini map top right, ammo bottom right; keep the scene itself and the centre of the view clear.',
+  ],
+  [
+    'hitbox',
+    'Hitbox',
+    'Game design',
+    'An invisible shape the game uses to decide whether a hit has landed.',
+    'Draw the hitboxes over this fighting game frame as see-through red rectangles around the striking fist and the opponent’s body; keep the artwork unchanged.',
+  ],
+];
