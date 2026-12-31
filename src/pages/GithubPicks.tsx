@@ -395,6 +395,15 @@ function GithubPicksView() {
           </div>
         </div>
         {!showingAll && !mine && <Credit collection={collection} />}
+        {category === 'webgames' && !mine && (
+          <p className="pt-3 text-sm text-muted-foreground">
+            For Claude, Codex and other agents:{' '}
+            <a href="/skills/browser-game-kit/SKILL.md" target="_blank" rel="noreferrer" className="font-medium text-foreground underline">
+              game kit SKILL.md
+            </a>{' '}
+            says how to use these together. Agents <a href="/connect" className="underline">connected to DevTools</a> get it on their own.
+          </p>
+        )}
 
         {/* A new key per filter, order and page: the list comes in once, and not on every letter typed. */}
         <div id="github-picks-board" key={[category, collection.id, sort, page].join('|')} className="gp-fade pt-4">

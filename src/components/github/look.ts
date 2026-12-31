@@ -9,6 +9,7 @@ interface Sign {
 }
 
 export const CATEGORY_SIGN: Record<PickCategory, Sign> = {
+  webgames: { glyph: 'joystick', color: '#D9484C' },
   games: { glyph: 'game-controller', color: '#D9484C' },
   vfx: { glyph: 'magic-wand', color: '#8A4DBF' },
   sound: { glyph: 'headphones', color: '#2F7FE0' },
@@ -25,6 +26,13 @@ export const CATEGORY_SIGN: Record<PickCategory, Sign> = {
 };
 
 export const ROLE_SIGN: Record<PickRole, Sign> = {
+  graphics: { glyph: 'sparkle', color: '#D9484C' },
+  engine: { glyph: 'cube', color: '#D9484C' },
+  physics: { glyph: 'barbell', color: '#D9484C' },
+  camera: { glyph: 'scan', color: '#D9484C' },
+  ui: { glyph: 'layout', color: '#D9484C' },
+  controls: { glyph: 'joystick', color: '#D9484C' },
+  publish: { glyph: 'package', color: '#D9484C' },
   director: { glyph: 'game-controller', color: '#D9484C' },
   unity: { glyph: 'code', color: '#3E5FD0' },
   godot: { glyph: 'code', color: '#3E5FD0' },

@@ -121,7 +121,7 @@ test('an unexpected failure shows no detail', async () => {
 test('instructions and definitions keep to the limits', () => {
   assert.ok(INSTRUCTIONS.length < 2000);
   assert.match(INSTRUCTIONS.slice(0, 300), /BEFORE|UI component/);
-  assert.deepEqual(TOOL_DEFS.map((t) => t.name), ['find_tools', 'find_components', 'get_tool', 'list_categories']);
+  assert.deepEqual(TOOL_DEFS.map((t) => t.name), ['find_tools', 'find_components', 'get_tool', 'game_dev_kit', 'list_categories']);
   for (const t of TOOL_DEFS) {
     assert.equal(t.annotations.readOnlyHint, true);
     assert.equal(t.inputSchema.additionalProperties, false);
