@@ -30,7 +30,7 @@ export default function SkillAtlas() {
             <p className="text-lg font-semibold">See what a skill or a prompt word changes, then copy it.</p>
             <p className="mt-1 text-sm text-muted-foreground">For AI video, game scenes and pictures. Example pictures are AI-generated.</p>
           </div>
-          <div className="flex gap-2" aria-hidden="true">
+          <div className="hidden gap-2 sm:flex" aria-hidden="true">
             {['frame', 'room', 'volumetric-light', 'cel-shading'].map((n) => (
               <img key={n} src={pic(n)} alt="" className="h-16 w-24 rounded-lg object-cover" />
             ))}
