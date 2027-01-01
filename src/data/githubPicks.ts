@@ -1553,4 +1553,25 @@ export const GITHUB_COLLECTIONS: GithubCollection[] = [
       },
     ],
   },
+  {
+    id: 'agent-skill-packs',
+    title: 'Skill packs for coding agents',
+    source: { url: '/github', author: 'DevTools', platform: 'DevTools' },
+    added: '2027-01-01',
+    repos: [
+      {
+        repo: 'affaan-m/ECC',
+        name: 'ECC',
+        category: 'agents',
+        what: 'A large pack of skills, agents, commands and optional hooks for Claude Code, Codex and other coding agents.',
+        bestFor: 'Ready-made agent workflows',
+        tags: ['ai agents', 'skills', 'claude code', 'codex', 'antigravity', 'subagents', 'hooks'],
+        language: 'JavaScript',
+        license: 'MIT',
+        useCases: ['agent skills', 'review agents'],
+        install: '/plugin install ecc@ecc',
+        checkedAt: '2027-01-01',
+      },
+    ],
+  },
 ];
