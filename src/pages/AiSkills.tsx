@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   Bookmark,
@@ -37,6 +37,8 @@ import {
   SKILL_HOWTO,
   SKILL_SOURCES,
   type AiSkill,
+  type SkillHowTo,
+  type SkillSource,
   type SkillCategory,
 } from '@/data/aiSkills';
 import { cn } from '@/lib/utils';
@@ -106,68 +108,12 @@ function PublisherAvatar({ skill }: { skill: AiSkill }) {
 
 const installsFmt = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
 
-function SkillsShRow({ skill, rank }: { skill: SkillsShSkill; rank: number }) {
-  const owner = skill.source.split('/')[0];
-  const [failed, setFailed] = useState(false);
-  const install = `npx skills add ${skill.source} --skill ${skill.skill}`;
-  return (
-    <li className="flex items-center gap-3 border-b border-border/60 py-3 last:border-b-0">
-      <span className="w-6 shrink-0 text-right font-mono text-sm tabular-nums text-muted-foreground">{rank}</span>
-      <span className="grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded-full bg-muted text-xs font-bold" aria-hidden="true">
-        {failed ? owner.charAt(0).toUpperCase() : (
-          <img src={`https://github.com/${owner}.png?size=64`} alt="" width={32} height={32} loading="lazy" onError={() => setFailed(true)} />
-        )}
-      </span>
-      <span className="min-w-0 flex-1">
-        <a href={skill.url} target="_blank" rel="noreferrer" className={cn('block truncate font-semibold hover:underline', focus)}>
-          {skill.name}
-        </a>
-        <span className="block truncate text-xs text-muted-foreground">{skill.source}</span>
-      </span>
-      <span className="shrink-0 text-right text-sm font-semibold tabular-nums" title={`${skill.installs.toLocaleString('en')} installs`}>
-        {installsFmt.format(skill.installs)}
-        <span className="block text-[11px] font-normal text-muted-foreground">installs</span>
-      </span>
-      <span className="shrink-0 rounded-lg bg-[#0B1424]">
-        <CopyButton text={install} label={`Copy the install command for ${skill.name}`} />
-      </span>
-    </li>
-  );
-}
-
-/** The most installed skills on skills.sh, refreshed every 6 hours. */
-function SkillsShTop({ skills }: { skills: SkillsShSkill[] }) {
-  const half = Math.ceil(skills.length / 2);
-  return (
-    <section className="mt-14" aria-labelledby="skills-sh-title">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 id="skills-sh-title" className="font-display text-2xl sm:text-3xl">Most installed on skills.sh</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            The top {skills.length} across every agent, updated a few times a day. The copy button gives you the{' '}
-            <code className="rounded bg-muted px-1 font-mono text-[12px]">npx skills</code> command.
-          </p>
-        </div>
-        <a
-          href="https://skills.sh"
-          target="_blank"
-          rel="noreferrer"
-          className={cn('inline-flex items-center gap-1 text-sm font-semibold text-[#0077a6] hover:underline dark:text-[#7fd4ff]', focus)}
-        >
-          Full leaderboard <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-        </a>
-      </div>
-      <div className="mt-5 grid gap-x-8 rounded-[24px] border border-border/70 bg-card px-5 py-1 md:grid-cols-2">
-        <ol>{skills.slice(0, half).map((s, i) => <SkillsShRow key={s.id} skill={s} rank={i + 1} />)}</ol>
-        <ol className="border-t border-border/60 md:border-t-0">
-          {skills.slice(half).map((s, i) => <SkillsShRow key={s.id} skill={s} rank={half + i + 1} />)}
-        </ol>
-      </div>
-    </section>
-  );
-}
-
-type LibraryItem = { kind: 'skill'; value: SkillItem } | { kind: 'guide'; value: AtlasEntry };
+type LibraryItem =
+  | { kind: 'skill'; value: SkillItem }
+  | { kind: 'guide'; value: AtlasEntry }
+  | { kind: 'install'; value: SkillHowTo }
+  | { kind: 'top'; value: SkillsShSkill; rank: number }
+  | { kind: 'source'; value: SkillSource };
 
 const SKILL_COVERS: Record<SkillCategory, string> = {
   design: 'design',
@@ -187,10 +133,90 @@ const VIEWS = [
   { id: 'skill', label: 'Skills' },
   { id: 'guide', label: 'Visual guides' },
   { id: 'saved', label: 'Saved' },
+  { id: 'install', label: 'Install' },
+  { id: 'top', label: 'Top installs' },
+  { id: 'sources', label: 'Sources' },
+  { id: 'yours', label: 'Your skills' },
 ] as const;
 const PAGE_SIZE = 8;
 const control = cn('h-10 rounded-xl border border-border bg-card px-3 text-sm hover:bg-muted', focus);
 const action = cn('grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-[#0B1424]/90 text-white hover:bg-[#0B1424]', focus);
+
+/** The one card every tab uses: picture with its buttons, title, two lines, and a foot row. */
+function Tile({ cover, emblem, badge, actions, title, text, foot, aside, href, onOpen }: {
+  cover: string;
+  emblem?: ReactNode;
+  badge: string;
+  actions?: ReactNode;
+  title: string;
+  text: string;
+  foot: string;
+  aside?: ReactNode;
+  href?: string;
+  onOpen?: (trigger: HTMLButtonElement) => void;
+}) {
+  const name = cn('line-clamp-2 text-left [overflow-wrap:anywhere] after:absolute after:inset-0 group-hover:underline', focus);
+  return (
+    <article className="group relative flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card transition-colors hover:border-primary/60 focus-within:border-primary">
+      <div className="relative aspect-[2/1] overflow-hidden bg-[#0B1424]">
+        <img src={cover} alt="" loading="lazy" className="h-full w-full object-cover motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-105" />
+        <div className="absolute inset-0 bg-gradient-to-b from-black/55 via-transparent to-black/30" aria-hidden="true" />
+        {emblem && <span className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2" aria-hidden="true">{emblem}</span>}
+        <span className="pointer-events-none absolute left-2 top-2 rounded-md bg-[#0B1424]/90 px-2 py-1 text-[11px] font-semibold text-white sm:left-3 sm:top-3">
+          {badge}
+        </span>
+        <div className="absolute bottom-2 right-2 z-10 flex gap-1">{actions}</div>
+      </div>
+      <div className="flex flex-1 flex-col gap-1.5 p-3 sm:p-4">
+        <h3 className="text-[15px] font-bold leading-tight sm:text-lg">
+          {href ? (
+            <a href={href} target="_blank" rel="noreferrer" className={name}>{title}</a>
+          ) : (
+            <button type="button" aria-label={`Open ${title}`} onClick={(e) => onOpen?.(e.currentTarget)} className={name}>{title}</button>
+          )}
+        </h3>
+        <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground [overflow-wrap:anywhere] sm:text-sm">{text}</p>
+        <div className="mt-auto flex min-w-0 items-center justify-between gap-1 border-t border-border/60 pt-2">
+          <span className="truncate text-[11px] font-medium text-muted-foreground" title={foot}>{foot}</span>
+          {aside}
+        </div>
+      </div>
+    </article>
+  );
+}
+
+const backdrop = (name: string) => `/github/previews/cat-${name}.webp`;
+
+function CopyAction({ text, label }: { text: string; label: string }) {
+  return <span className="grid place-items-center rounded-lg bg-[#0B1424]/90"><CopyButton text={text} label={label} /></span>;
+}
+
+function OpenAction({ href, label }: { href: string; label: string }) {
+  return (
+    <a href={href} target="_blank" rel="noreferrer" aria-label={label} className={action}>
+      <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+    </a>
+  );
+}
+
+function MarkEmblem({ agent }: { agent: SkillSource['agent'] }) {
+  return (
+    <span className="grid h-9 w-9 place-items-center rounded-full bg-white text-[#0B1424] shadow-lg sm:h-12 sm:w-12">
+      {agent === 'all' ? <Sparkles className="h-5 w-5" /> : <AgentMark agent={agent} size={22} />}
+    </span>
+  );
+}
+
+function OwnerEmblem({ owner }: { owner: string }) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <span className="grid h-9 w-9 place-items-center overflow-hidden rounded-full bg-white text-sm font-bold text-[#0B1424] shadow-lg sm:h-12 sm:w-12">
+      {failed ? owner.charAt(0).toUpperCase() : (
+        <img src={`https://github.com/${owner}.png?size=96`} alt="" width={48} height={48} loading="lazy" onError={() => setFailed(true)} />
+      )}
+    </span>
+  );
+}
 
 function LibraryCard({ item, saved, onSave, onOpen }: {
   item: LibraryItem;
@@ -198,45 +224,48 @@ function LibraryCard({ item, saved, onSave, onOpen }: {
   onSave: () => void;
   onOpen: (trigger: HTMLButtonElement) => void;
 }) {
-  const { value } = item;
-  const guide = item.kind === 'guide' ? item.value : null;
-  const skill = item.kind === 'skill' ? item.value : null;
-  const category = item.kind === 'guide' ? item.value.field : SKILL_CATEGORIES[item.value.category].label;
-  const cover = item.kind === 'guide' ? pic(item.value.image) : `/github/previews/cat-${SKILL_COVERS[item.value.category]}.webp`;
-  const Icon = skill ? CATEGORY_ICONS[skill.category] : null;
-
+  if (item.kind === 'guide') {
+    const guide = item.value;
+    return (
+      <Tile cover={pic(guide.image)} badge="Visual guide" title={guide.name} text={guide.line} foot={guide.field} onOpen={onOpen}
+        actions={<SaveButton className="h-9 w-9 rounded-lg bg-[#0B1424]/90 text-white hover:bg-[#0B1424] hover:text-white" on={saved} name={guide.name} onClick={onSave} />}
+        aside={guide.before && <span className="shrink-0 text-[11px] font-medium text-primary">Compare</span>} />
+    );
+  }
+  if (item.kind === 'install') {
+    const how = item.value;
+    return (
+      <Tile cover={backdrop('agents')} emblem={<MarkEmblem agent={how.agent} />} badge="Install" title={how.title} text={how.steps[0]}
+        foot={`${how.steps.length} ways to install`} onOpen={onOpen}
+        actions={<OpenAction href={how.docsUrl} label={`Official ${how.title} docs`} />} />
+    );
+  }
+  if (item.kind === 'top') {
+    const top = item.value;
+    return (
+      <Tile cover={backdrop('other')} emblem={<OwnerEmblem owner={top.source.split('/')[0]} />} badge={`Number ${item.rank}`} title={top.name} text={top.source}
+        foot={`${installsFmt.format(top.installs)} installs`} href={top.url}
+        actions={<CopyAction text={`npx skills add ${top.source} --skill ${top.skill}`} label={`Copy the install command for ${top.name}`} />} />
+    );
+  }
+  if (item.kind === 'source') {
+    const source = item.value;
+    return (
+      <Tile cover={backdrop('learning')} emblem={<MarkEmblem agent={source.agent} />} badge="Source" title={source.name} text={source.what}
+        foot={new URL(source.url).hostname.replace(/^www\./, '')} href={source.url}
+        actions={<OpenAction href={source.url} label={`Open ${source.name}`} />} />
+    );
+  }
+  const skill = item.value;
+  const Icon = CATEGORY_ICONS[skill.category];
   return (
-    <article className="group relative flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card transition-colors hover:border-primary/60 focus-within:border-primary">
-      <div className="relative aspect-[2/1] overflow-hidden bg-[#0B1424]">
-        <img src={cover} alt="" loading="lazy" className="h-full w-full object-cover motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-105" />
-        <div className="absolute inset-0 bg-gradient-to-b from-black/55 via-transparent to-black/30" aria-hidden="true" />
-        {Icon && <Icon className="absolute left-1/2 top-1/2 h-6 w-6 -translate-x-1/2 -translate-y-1/2 text-white drop-shadow-md sm:h-10 sm:w-10" aria-hidden="true" />}
-        <span className="pointer-events-none absolute left-2 top-2 rounded-md bg-[#0B1424]/90 px-2 py-1 text-[11px] font-semibold text-white sm:left-3 sm:top-3">
-          {guide ? 'Visual guide' : 'Skill'}
-        </span>
-        <div className="absolute bottom-2 right-2 z-10 flex gap-1">
-          {guide && <SaveButton className="h-9 w-9 rounded-lg bg-[#0B1424]/90 text-white hover:bg-[#0B1424] hover:text-white" on={saved} name={value.name} onClick={onSave} />}
-          {skill?.install && <span className="grid place-items-center rounded-lg bg-[#0B1424]/90"><CopyButton text={skill.install} label={`Copy the install command for ${value.name}`} /></span>}
-          {skill && (
-            <a href={skill.url} target="_blank" rel="noreferrer" aria-label={`Open the source for ${value.name}`} className={action}>
-              <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-            </a>
-          )}
-        </div>
-      </div>
-      <div className="flex flex-1 flex-col gap-1.5 p-3 sm:p-4">
-        <h3 className="text-[15px] font-bold leading-tight sm:text-lg">
-          <button type="button" aria-label={`Open ${value.name}`} onClick={(e) => onOpen(e.currentTarget)}
-            className={cn('line-clamp-2 text-left [overflow-wrap:anywhere] after:absolute after:inset-0 group-hover:underline', focus)}>{value.name}</button>
-        </h3>
-        <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground sm:text-sm">{item.kind === 'guide' ? item.value.line : item.value.what}</p>
-        <div className="mt-auto flex min-w-0 items-center justify-between gap-1 border-t border-border/60 pt-2">
-          <span className="truncate text-[11px] font-medium text-muted-foreground" title={category}>{category}</span>
-          {skill && <AgentBadges agents={skill.agents} />}
-          {guide?.before && <span className="shrink-0 text-[11px] font-medium text-primary">Compare</span>}
-        </div>
-      </div>
-    </article>
+    <Tile cover={backdrop(SKILL_COVERS[skill.category])} badge="Skill" title={skill.name} text={skill.what}
+      foot={SKILL_CATEGORIES[skill.category].label} aside={<AgentBadges agents={skill.agents} />} onOpen={onOpen}
+      emblem={<Icon className="h-6 w-6 text-white drop-shadow-md sm:h-10 sm:w-10" />}
+      actions={<>
+        {skill.install && <CopyAction text={skill.install} label={`Copy the install command for ${skill.name}`} />}
+        <OpenAction href={skill.url} label={`Open the source for ${skill.name}`} />
+      </>} />
   );
 }
 
@@ -261,6 +290,7 @@ function AiSkillsView() {
   const agent = params.get('agent') as Agent | null;
   const [openGuide, setOpenGuide] = useState<AtlasEntry | null>(null);
   const [openSkill, setOpenSkill] = useState<SkillItem | null>(null);
+  const [openHow, setOpenHow] = useState<SkillHowTo | null>(null);
   const { saved, toggle } = useSaved();
   const searchRef = useRef<HTMLInputElement>(null);
   const headerRef = useRef<HTMLElement>(null);
@@ -316,8 +346,8 @@ function AiSkillsView() {
   }, []);
 
   const [topicKind, topicName] = topic.split(':');
-  const showSkills = view !== 'guide' && view !== 'saved' && topicKind !== 'guide';
-  const showGuides = view !== 'skill' && topicKind !== 'skill' && !agent;
+  const showSkills = (view === 'all' || view === 'skill') && topicKind !== 'guide';
+  const showGuides = (view === 'all' || view === 'guide' || view === 'saved') && topicKind !== 'skill' && !agent;
   const skillItems: Extract<LibraryItem, { kind: 'skill' }>[] = showSkills
     ? [...skills].sort((a, b) => Number(!!b.mine) - Number(!!a.mine))
         .filter((skill) => (!agent || skill.agents.includes(agent)) &&
@@ -341,15 +371,27 @@ function AiSkillsView() {
   }
   const orderedSkills = [...firstSkills, ...otherSkills];
   const mixedCount = Math.min(orderedSkills.length, guideItems.length);
+  const extras: LibraryItem[] =
+    view === 'install' ? SKILL_HOWTO.map((value) => ({ kind: 'install', value }))
+    : view === 'top' ? (topSkills ?? []).map((value, i) => ({ kind: 'top', value, rank: i + 1 }))
+    : view === 'sources' ? SKILL_SOURCES.map((value) => ({ kind: 'source', value }))
+    : [];
   const items = [
+    ...extras,
     ...orderedSkills.slice(0, mixedCount).flatMap((skill, index) => [guideItems[index], skill]),
     ...guideItems.slice(mixedCount),
     ...orderedSkills.slice(mixedCount),
   ];
-  const results = searchItems(query, items, (item) => item.kind === 'guide'
-    ? { names: [item.value.name], text: [item.value.field, item.value.line, item.value.about, item.value.prompt] }
-    : { repo: item.value.repo, names: [item.value.name], text: [item.value.what, item.value.bestFor, item.value.publisher, SKILL_CATEGORIES[item.value.category].label] });
-
+  const results = searchItems(query, items, (item) => {
+    switch (item.kind) {
+      case 'guide': return { names: [item.value.name], text: [item.value.field, item.value.line, item.value.about, item.value.prompt] };
+      case 'skill': return { repo: item.value.repo, names: [item.value.name], text: [item.value.what, item.value.bestFor, item.value.publisher, SKILL_CATEGORIES[item.value.category].label] };
+      case 'install': return { names: [item.value.title], text: item.value.steps };
+      case 'top': return { repo: item.value.source, names: [item.value.name], text: [] };
+      case 'source': return { names: [item.value.name], text: [item.value.what] };
+    }
+  });
+  const tabs = VIEWS.filter(({ id }) => (id !== 'top' || !!topSkills?.length) && (id !== 'yours' || own.length > 0));
   const totalPages = Math.max(1, Math.ceil(results.length / PAGE_SIZE));
   const page = Math.min(totalPages, Math.max(1, Number.parseInt(params.get('page') ?? '1', 10) || 1));
   const goTo = (next: number) => {
@@ -364,7 +406,8 @@ function AiSkillsView() {
   const showItem = (item: LibraryItem, trigger: HTMLButtonElement) => {
     openedFrom.current = trigger;
     if (item.kind === 'guide') setOpenGuide(item.value);
-    else setOpenSkill(item.value);
+    else if (item.kind === 'skill') setOpenSkill(item.value);
+    else if (item.kind === 'install') setOpenHow(item.value);
   };
 
   return (
@@ -395,8 +438,8 @@ function AiSkillsView() {
 
       <section aria-label="Browse skills and guides" className="mt-4 sm:mt-5">
         <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-border pb-3">
-          <div role="group" aria-label="Entry type" className="flex max-w-full items-center gap-0.5 rounded-xl border border-border bg-muted/55 p-0.5">
-            {VIEWS.map(({ id, label }) => (
+          <div role="group" aria-label="Entry type" className="flex max-w-full items-center gap-0.5 overflow-x-auto rounded-xl border border-border bg-muted/55 p-0.5 [scrollbar-width:none]">
+            {tabs.map(({ id, label }) => (
               <button key={id} type="button" aria-pressed={id === view} onClick={() => pickView(id)}
                 className={cn('inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2 text-xs font-semibold sm:px-3 sm:text-sm',
                   id === view ? 'bg-foreground text-background' : 'text-muted-foreground hover:bg-card hover:text-foreground', focus)}>
@@ -406,7 +449,7 @@ function AiSkillsView() {
             ))}
           </div>
 
-          <div className="flex min-w-0 max-w-full items-center gap-2">
+          {(view === 'all' || view === 'skill' || view === 'guide' || view === 'saved') && <div className="flex min-w-0 max-w-full items-center gap-2">
             <label className="relative min-w-0">
               <SlidersHorizontal className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-muted-foreground" aria-hidden="true" />
               <span className="sr-only">Topic</span>
@@ -437,9 +480,12 @@ function AiSkillsView() {
                 </select>
               </label>
             )}
-          </div>
+          </div>}
         </div>
 
+        {view === 'yours' ? (
+          <MySubmissionsSection title="Your skills" items={own} className="mt-4" />
+        ) : (<>
         <div className="flex min-h-9 items-center justify-between gap-3 text-xs text-muted-foreground">
           <p role="status">{results.length} {results.length === 1 ? 'result' : 'results'}</p>
           {(query || agent || topic) && (
@@ -450,7 +496,7 @@ function AiSkillsView() {
         {results.length ? (
           <div className="grid grid-cols-2 gap-2.5 min-[850px]:grid-cols-3 min-[1200px]:grid-cols-4 sm:gap-4">
             {results.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((item) => (
-              <LibraryCard key={item.kind === 'guide' ? `guide:${item.value.id}` : `skill:${item.value.url}:${item.value.name}`}
+              <LibraryCard key={`${item.kind}:${'id' in item.value ? item.value.id : 'url' in item.value ? item.value.url + item.value.name : item.value.title}`}
                 item={item} saved={item.kind === 'guide' && saved.includes(item.value.id)}
                 onSave={() => { if (item.kind === 'guide') toggle(item.value.id); }}
                 onOpen={(trigger) => showItem(item, trigger)} />
@@ -473,68 +519,8 @@ function AiSkillsView() {
             </button>
           </nav>
         )}
+        </>)}
       </section>
-
-      <MySubmissionsSection title="Your skills" items={own} className="mt-6" />
-
-      <details className="mt-6 rounded-xl border border-border bg-card px-4 pb-1">
-        <summary className={cn('cursor-pointer rounded-md py-3 text-sm font-semibold', focus)}>Installation help and skill sources</summary>
-        {/* Install, terminal style: one card per agent. */}
-        {SKILL_HOWTO.length > 0 && (
-          <section className="mt-6" aria-labelledby="install-title">
-            <h2 id="install-title" className="font-display text-2xl sm:text-3xl">Install a skill</h2>
-            <div className="mt-4 grid gap-3 md:grid-cols-3">
-              {SKILL_HOWTO.map((h) => (
-                <div key={h.agent} className="flex flex-col rounded-[24px] bg-[#0B1424] p-5 text-white">
-                  <div className="flex items-center gap-2">
-                    <span className="grid h-8 w-8 place-items-center rounded-full bg-white">
-                      <AgentMark agent={h.agent} size={18} />
-                    </span>
-                    <h3 className="font-semibold">{h.title}</h3>
-                  </div>
-                  <ol className="mt-4 space-y-2 font-mono text-[12.5px] leading-relaxed text-[#a9e2ff]">
-                    {h.steps.map((s, i) => (
-                      <li key={i} className="flex gap-2">
-                        <span className="select-none text-white/35">{i + 1}</span>
-                        <span className="min-w-0 break-words">{s}</span>
-                      </li>
-                    ))}
-                  </ol>
-                  <a
-                    href={h.docsUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className={cn('mt-auto inline-flex items-center gap-1 pt-4 text-sm font-semibold text-white hover:underline', focus)}
-                  >
-                    Official docs <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-                  </a>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {topSkills && topSkills.length > 0 && <SkillsShTop skills={topSkills} />}
-
-        {SKILL_SOURCES.length > 0 && (
-          <section className="mt-6 rounded-[28px] border border-border bg-card p-6" aria-labelledby="more-title">
-            <h2 id="more-title" className="font-display text-2xl">Where to find more</h2>
-            <ul className="mt-4 grid gap-x-6 gap-y-3 sm:grid-cols-2">
-              {SKILL_SOURCES.map((s) => (
-                <li key={s.url} className="flex items-start gap-3">
-                  <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-muted">
-                    {s.agent === 'all' ? <Sparkles className="h-4 w-4" aria-hidden="true" /> : <AgentMark agent={s.agent} size={15} />}
-                  </span>
-                  <span className="min-w-0">
-                    <a href={s.url} target="_blank" rel="noreferrer" className={cn('font-semibold hover:underline', focus)}>{s.name}</a>
-                    <span className="block text-sm text-muted-foreground">{s.what}</span>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-      </details>
 
       <AtlasPreview open={openGuide} saved={saved} toggle={toggle} onSelect={setOpenGuide} onClose={() => setOpenGuide(null)} onCloseAutoFocus={restoreFocus} />
       <Dialog open={!!openSkill} onOpenChange={(shown) => { if (!shown) setOpenSkill(null); }}>
@@ -556,6 +542,22 @@ function AiSkillsView() {
             )}
             <a href={openSkill.url} target="_blank" rel="noreferrer" className={cn('inline-flex w-fit items-center gap-1 text-sm font-semibold text-primary hover:underline', focus)}>
               Open the source <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+            </a>
+          </DialogContent>
+        )}
+      </Dialog>
+      <Dialog open={!!openHow} onOpenChange={(shown) => { if (!shown) setOpenHow(null); }}>
+        {openHow && (
+          <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] overflow-y-auto rounded-2xl" onCloseAutoFocus={restoreFocus}>
+            <DialogTitle className="pr-6 text-2xl font-bold">Install in {openHow.title}</DialogTitle>
+            <DialogDescription className="sr-only">Ways to add a skill to {openHow.title}.</DialogDescription>
+            <ul className="space-y-2">
+              {openHow.steps.map((step) => (
+                <li key={step} className="rounded-xl bg-muted p-3 text-sm [overflow-wrap:anywhere]">{step}</li>
+              ))}
+            </ul>
+            <a href={openHow.docsUrl} target="_blank" rel="noreferrer" className={cn('inline-flex w-fit items-center gap-1 text-sm font-semibold text-primary hover:underline', focus)}>
+              Official docs <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
             </a>
           </DialogContent>
         )}

@@ -276,6 +276,7 @@ check('skill: send, the admin rejects it, it stays yours', async (p, shot, other
   assert.equal((await row('SELECT id FROM ai_skills')).length, 0);
   await p.goto('/ai-skills');
   await p.see('Not accepted');
+  await p.click('button', 'Your skills');
   await p.evaluate(`document.querySelector('[aria-label="Your skills"]').scrollIntoView({ block: 'center' })`);
   await shot('your-skills');
 });
@@ -470,7 +471,7 @@ check('before the SQL file is run: pages work and Add says it is not switched on
   await shot('not-switched-on');
   await p.key('Escape');
   await p.goto('/ai-skills');
-  await p.see('What should your agent learn');
+  await p.see('AI Skills');
   const admin = await other('admin');
   await admin.goto('/admin');
   await admin.see('People cannot send repos and skills yet');
