@@ -176,7 +176,7 @@ export const neighbour = (list: Model3D[], id: string, step: 1 | -1): Model3D | 
 
 export const modelFile = (id: string) => `/models/${id}.glb`;
 /** Browsers keep these files for a week: raise the number when existing models or their pictures change. */
-const FILES_VERSION = 3;
+const FILES_VERSION = 4;
 /** What the page itself loads; links and code use the plain address. */
 export const modelSource = (id: string) => `${modelFile(id)}?v=${FILES_VERSION}`;
 export const posterFile = (id: string) => `/models/posters/${id}.webp?v=${FILES_VERSION}`;
