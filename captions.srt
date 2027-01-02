@@ -1,0 +1,269 @@
+1
+00:00:01,300 --> 00:00:05,208
+This is DevTools, a hub for
+developer tools. Four of
+
+2
+00:00:05,248 --> 00:00:07,410
+its pages are new or
+updated.
+
+3
+00:00:08,550 --> 00:00:12,559
+GitHub Picks for code.
+Animations for movement. 3D
+
+4
+00:00:12,599 --> 00:00:16,770
+Models for your scene. And AI
+Skills for your agent.
+
+5
+00:00:17,260 --> 00:00:20,900
+Here is what each one offers,
+and how to use it.
+
+6
+00:00:22,183 --> 00:00:27,373
+First, GitHub Picks. Open source
+projects, sorted by the job they do.
+
+7
+00:00:28,567 --> 00:00:33,897
+Choose a category, or search by name or
+topic. Let's type three.js.
+
+8
+00:00:34,387 --> 00:00:39,087
+Each card shows the job, the language,
+and what it is best for.
+
+9
+00:00:39,577 --> 00:00:44,487
+Open one to see its uses and its
+licence. Then press Copy install.
+
+10
+00:00:45,583 --> 00:00:49,506
+Paste it in your terminal.
+Import the library in your
+
+11
+00:00:49,546 --> 00:00:51,973
+code, and you have a first
+scene.
+
+12
+00:00:55,017 --> 00:01:00,067
+Next, Animations. More than six hundred
+clips of people and animals.
+
+13
+00:01:01,250 --> 00:01:05,893
+Hover over a card, and it plays.
+Filter by body, or press 3D
+
+14
+00:01:05,933 --> 00:01:10,030
+Download to see only the clips you
+can take with you.
+
+15
+00:01:10,520 --> 00:01:15,570
+Search for a sprint, open it, and turn
+the figure to see every side.
+
+16
+00:01:16,667 --> 00:01:21,760
+There are two downloads. Model plus
+animation is a figure that already
+
+17
+00:01:21,800 --> 00:01:25,867
+moves. Animation only is the motion,
+without the figure.
+
+18
+00:01:27,500 --> 00:01:32,620
+In Three.js, load both files, and play
+the motion on the figure.
+
+19
+00:01:33,110 --> 00:01:37,234
+The bones must have the same
+names. So download a figure
+
+20
+00:01:37,274 --> 00:01:40,060
+once, then add more moves made
+for it.
+
+21
+00:01:41,700 --> 00:01:46,488
+The biggest new page is 3D
+Models. More than two hundred and
+
+22
+00:01:46,528 --> 00:01:50,270
+seventy, each one a GLB file,
+free to download.
+
+23
+00:01:51,367 --> 00:01:55,221
+People, animals, vehicles,
+buildings, trees, and the
+
+24
+00:01:55,261 --> 00:01:57,617
+small things that make a
+street.
+
+25
+00:01:59,550 --> 00:02:05,556
+Choose a category, or type a name. Animated
+shows models with motions. Rigged shows
+
+26
+00:02:05,596 --> 00:02:10,510
+models with a skeleton. For a light page,
+choose under one megabyte.
+
+27
+00:02:11,700 --> 00:02:15,450
+Open a model, and turn it
+around. Dan the robot has
+
+28
+00:02:15,490 --> 00:02:18,720
+twenty motions. He can run,
+wave, and think.
+
+29
+00:02:21,167 --> 00:02:25,018
+Beside him are the facts:
+size in metres, triangles,
+
+30
+00:02:25,058 --> 00:02:27,487
+file size, skeleton and
+textures.
+
+31
+00:02:28,583 --> 00:02:32,055
+Vehicles move too. Wheels
+turn, the bus sign changes,
+
+32
+00:02:32,095 --> 00:02:34,043
+and the train opens its
+doors.
+
+33
+00:02:36,583 --> 00:02:42,389
+Press Download GLB, and put the file
+in your public folder. Then copy the
+
+34
+00:02:42,429 --> 00:02:46,633
+code, for Three.js, React Three Fiber,
+or plain HTML.
+
+35
+00:02:48,067 --> 00:02:53,677
+It loads the file, adds the model to your
+scene, and plays the first motion.
+
+36
+00:02:54,167 --> 00:02:57,807
+Want another one? Ask for it
+by name. Here, Run.
+
+37
+00:03:00,050 --> 00:03:03,939
+And read the licence. Some
+models ask you to name the
+
+38
+00:03:03,979 --> 00:03:07,350
+author. A few are for
+non-commercial use only.
+
+39
+00:03:08,633 --> 00:03:13,958
+Last, AI Skills. A skill is a set of
+instructions that teaches an agent,
+
+40
+00:03:13,998 --> 00:03:17,833
+such as Claude, Codex or Gemini, to do
+one job well.
+
+41
+00:03:19,017 --> 00:03:24,837
+Find skills, visual guides and top installs.
+Filter by topic, or by your agent.
+
+42
+00:03:25,327 --> 00:03:31,147
+Open a skill to see who made it and what it is
+best for. Then copy the command.
+
+43
+00:03:32,233 --> 00:03:36,649
+Run it in your project. A skill
+is only a folder with a text
+
+44
+00:03:36,689 --> 00:03:39,323
+file, so your whole team can
+use it.
+
+45
+00:03:40,417 --> 00:03:44,277
+Visual guides explain an
+idea with pictures. Compare
+
+46
+00:03:44,317 --> 00:03:46,527
+the two, then copy the
+prompt.
+
+47
+00:03:48,167 --> 00:03:51,107
+Now use all four in one
+small project.
+
+48
+00:03:51,597 --> 00:03:57,139
+Three.js from GitHub Picks. A street
+from 3D Models. A sprint from
+
+49
+00:03:57,179 --> 00:04:01,367
+Animations. And the Three.js skill
+for your agent.
+
+50
+00:04:02,450 --> 00:04:05,460
+Then say what you want, in
+plain words.
+
+51
+00:04:10,600 --> 00:04:14,460
+And there it is. A small
+world that moves, made from
+
+52
+00:04:14,500 --> 00:04:16,710
+files you can open and
+change.
+
+53
+00:04:21,550 --> 00:04:26,070
+Code, motion, models and skills,
+in one place. Open DevTools,
+
+54
+00:04:26,110 --> 00:04:29,060
+pick one thing, and build with
+it today.

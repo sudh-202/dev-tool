@@ -1,0 +1,9 @@
+node_modules/
+frames/
+stills/
+vo/
+*.wav
+*.mp4
+*.part
+.DS_Store
+cues.json

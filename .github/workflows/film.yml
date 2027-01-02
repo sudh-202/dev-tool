@@ -1,0 +1,79 @@
+name: explainer film
+on: { push: { branches: [film/explainer] } }
+concurrency: { group: explainer-film, cancel-in-progress: true }
+permissions: { contents: read }
+jobs:
+  voice:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs: { stage: "${{ steps.s.outputs.stage }}", parts: "${{ steps.s.outputs.parts }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/cache@v4
+        with: { path: kokoro, key: kokoro-v1.0 }
+      - run: |
+          mkdir -p kokoro && cd kokoro
+          for f in kokoro-v1.0.onnx voices-v1.0.bin; do [ -s $f ] || curl -fsSL -o $f https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/$f; done
+      - run: pip install -q -r requirements.txt && python vo.py --models kokoro && node tools/plan.mjs
+      - id: s
+        run: |
+          s=$(cat STAGE); echo "stage=$s" >> $GITHUB_OUTPUT
+          n=6; [ $s = render ] && n=20; echo "parts=$(node -p "JSON.stringify([...Array($n).keys()])")" >> $GITHUB_OUTPUT
+      - uses: actions/upload-artifact@v4
+        with: { name: plan, retention-days: 7, path: "vo\nplan.js\nplan.json\ncaptions.srt\n" }
+  stills:
+    needs: voice
+    if: needs.voice.outputs.stage == 'stills'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy: { fail-fast: false, matrix: { part: "${{ fromJson(needs.voice.outputs.parts) }}" } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: plan, path: . }
+      - run: npm install --silent
+      - run: |
+          T=$(node -p "const p=JSON.parse(require('fs').readFileSync('plan.json'));p.shots.flatMap(s=>[.25,.55,.88].map(k=>s.start+(s.end-s.start)*k)).filter((_,i)=>i%6==${{ matrix.part }}).map(x=>x.toFixed(3)).join(' ')" --input-type=commonjs)
+          time node stills.mjs $T --out stills --gl swiftshader
+          if [ ${{ matrix.part }} = 0 ]; then node stills.mjs --same 42 110 150 --gl swiftshader; fi
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "stills-${{ matrix.part }}", path: stills, retention-days: 5 }
+  frames:
+    needs: voice
+    if: needs.voice.outputs.stage == 'render'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy: { fail-fast: false, matrix: { part: "${{ fromJson(needs.voice.outputs.parts) }}" } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: plan, path: . }
+      - run: npm install --silent
+      - run: |
+          F=$(node -p "const p=JSON.parse(require('fs').readFileSync('plan.json'));const n=Math.round(p.duration*p.fps),i=${{ matrix.part }};'--from '+Math.floor(n*i/20)+' --to '+Math.floor(n*(i+1)/20)" --input-type=commonjs)
+          node render.mjs $F --out frames --workers 3 --gl swiftshader
+      - uses: actions/upload-artifact@v4
+        with: { name: "frames-${{ matrix.part }}", path: "frames/*.jpg", retention-days: 2, compression-level: 0 }
+  film:
+    needs: [voice, frames]
+    if: needs.voice.outputs.stage == 'render'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: plan, path: . }
+      - uses: actions/download-artifact@v4
+        with: { pattern: "frames-*", path: frames, merge-multiple: true }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: |
+          npm install --silent; pip install -q -r requirements.txt; which ffmpeg || { sudo apt-get update -q && sudo apt-get install -yq ffmpeg; }
+          node render.mjs --cues --gl swiftshader && python audio.py
+          node render.mjs --join --out frames --audio mix.wav --video devtools-explainer.mp4 2>&1 | tail -5
+          ffprobe -hide_banner devtools-explainer.mp4 2>&1 | tail -6; ffmpeg -hide_banner -i devtools-explainer.mp4 -af loudnorm=print_format=summary -vn -f null - 2>&1 | tail -12
+      - uses: actions/upload-artifact@v4
+        with: { name: film, path: "devtools-explainer.mp4\ncaptions.srt\nmix.wav\n", retention-days: 7, compression-level: 0 }

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DevTools: four pages explained</title>
+<link rel="stylesheet" href="film.css">
+<script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
+</head>
+<body>
+<div id="stage">
+  <div id="bg"><div class="glow g1"></div><div class="glow g2"></div><div class="glow g3"></div><div id="dots"></div></div>
+  <div id="shots"></div>
+  <div id="foot"></div>
+  <div id="caps"></div>
+  <div id="bar"></div>
+  <div id="fade"></div>
+</div>
+<script src="config.js"></script>
+<script src="data.js"></script>
+<script src="plan.js"></script>
+<script src="vendor/gsap.min.js"></script>
+<script src="js/lib.js"></script>
+<script src="js/ui.js"></script>
+<script type="module" src="js/three-stage.js"></script>
+<script src="js/scenes-a.js"></script>
+<script src="js/scenes-b.js"></script>
+<script src="js/film.js"></script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+{
+  "name": "devtools-explainer",
+  "private": true,
+  "type": "module",
+  "scripts": { "plan": "node tools/plan.mjs", "stills": "node stills.mjs --shots", "render": "node render.mjs", "join": "node render.mjs --join" },
+  "dependencies": { "playwright-core": "^1.50.0" }
+}
