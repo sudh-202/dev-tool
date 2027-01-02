@@ -501,3 +501,54 @@ html body[data-scroll-locked] { margin-right: 0 !important; padding-right: 0 !im
 @media (prefers-reduced-motion: reduce) {
   .gp-land, .gp-fade, .gp-rise > .gp-card { animation: none; }
 }
+
+/* ---- 3D models: each category has its own flat stage colour; the header is a wall and a floor.
+   Mid tones in both modes: many models are nearly white and some are nearly black. ---- */
+.m3-stage { --m3-h: 222; --m3-s: 36%; background-color: hsl(var(--m3-h) var(--m3-s) 86%); }
+.dark .m3-stage { --m3-s: 14%; background-color: hsl(var(--m3-h) var(--m3-s) 36%); }
+.m3-stage[data-category='vehicles'] { --m3-h: 46; }
+.m3-stage[data-category='people'] { --m3-h: 258; }
+.m3-stage[data-category='buildings'] { --m3-h: 24; }
+.m3-stage[data-category='animals'] { --m3-h: 158; }
+.m3-stage[data-category='nature'] { --m3-h: 196; }
+.m3-stage[data-category='street'] { --m3-h: 222; }
+.m3-stage[data-category='park'] { --m3-h: 96; }
+.m3-stage[data-category='props'] { --m3-h: 332; }
+/* The chosen backdrop of the 3D view. */
+.m3-stage.m3-on-dark { background-color: #16191f; }
+.m3-stage.m3-on-light { background-color: #f1f3f6; }
+
+.m3-room { background: linear-gradient(to top, hsl(222 36% 79%) 80px, hsl(222 40% 87%) 80px); }
+.dark .m3-room { background: linear-gradient(to top, hsl(222 20% 23%) 80px, hsl(222 18% 31%) 80px); }
+.m3-standing { flex: var(--m3-w) 0 calc(var(--m3-w) * 92px); min-width: calc(var(--m3-w) * 92px); max-width: calc(var(--m3-w) * 170px); }
+
+/* One thing moves when a card is pointed at: the model is picked up a little. */
+.m3-lift { transition: transform 0.18s ease-out; }
+.m3-card:hover .m3-lift { transform: translateY(-4px); }
+@media (prefers-reduced-motion: reduce) {
+  .m3-lift { transition: none; }
+  .m3-card:hover .m3-lift { transform: none; }
+}
+.m3-open:focus { outline: none; }
+.m3-open::after { content: ''; position: absolute; inset: 0; border-radius: 0.75rem; }
+.m3-open:focus-visible::after { outline: 2px solid hsl(var(--ring)); outline-offset: 3px; }
+
+.m3-tile { flex: 1 0 92px; max-width: 168px; min-width: 0; text-align: left; border-radius: 0.5rem; }
+.m3-tile[aria-pressed='true'] .m3-tile-stage { box-shadow: inset 0 0 0 2px hsl(var(--foreground)); }
+.m3-tile:focus { outline: none; }
+.m3-tile:focus-visible .m3-tile-stage { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
+
+/* The open model: picture above, facts below; side by side where there is room, also on a phone held sideways. */
+.m3-dialog { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; overflow: hidden; }
+.m3-dialog:focus { outline: none; }
+.m3-view { display: flex; flex: none; flex-direction: column; height: 58vh; height: 58dvh; min-height: 300px; min-width: 0; }
+.m3-view:fullscreen { width: 100vw; height: 100vh; }
+.m3-facts { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: env(safe-area-inset-bottom); }
+@media (min-width: 900px), (min-width: 600px) and (orientation: landscape) {
+  .m3-dialog { flex-direction: row; }
+  .m3-view { flex: 1; height: auto; min-height: 0; }
+  .m3-facts { flex: 0 0 min(370px, 44%); }
+}
+@media (min-width: 900px) and (min-height: 560px) {
+  .m3-dialog { inset: 50% auto auto 50%; transform: translate(-50%, -50%); width: min(1360px, calc(100vw - 48px)); height: min(820px, calc(100vh - 48px)); border-radius: 1rem; }
+}

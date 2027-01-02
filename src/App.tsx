@@ -17,6 +17,7 @@ const SkillLibrary = lazy(() => import("./pages/SkillLibrary"));
 const GithubPicks = lazy(() => import("./pages/GithubPicks"));
 const AiSkills = lazy(() => import("./pages/AiSkills"));
 const Animations = lazy(() => import("./pages/Animations"));
+const Models = lazy(() => import("./pages/Models"));
 const SkillAtlasEntry = lazy(() => import("./pages/SkillAtlasEntry"));
 const SuggestTool = lazy(() => import("./pages/SuggestTool"));
 const Utilities = lazy(() => import("./pages/Utilities"));
@@ -284,6 +285,7 @@ const App = () => {
             <Route path="/skills" element={<SkillLibrary />} />
             <Route path="/github" element={<GithubPicks />} />
             <Route path="/animations" element={<Animations />} />
+            <Route path="/models" element={<Models />} />
             <Route path="/skill-atlas" element={<AiSkills />} />
             <Route path="/skill-atlas/:id" element={<SkillAtlasEntry />} />
             <Route path="/suggest" element={<SuggestTool />} />
