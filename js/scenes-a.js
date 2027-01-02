@@ -122,6 +122,7 @@
       [found - 0.1, [700, 420], 1.2, 1],
       [g3 - 0.5, first, 2.45, 1.2],
       [panelAt, [1215, 560], 1.7, 1.2],
+      [copy - 1.1, [1215, 665], 1.7, 0.9],
     ]);
     pointer(v, [
       [cat, pill('games')], [cat + 0.45, pill('vfx')], [cat + 0.9, pill('sound')],

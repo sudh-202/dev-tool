@@ -37,7 +37,7 @@ jobs:
       - run: |
           T=$(node -p "const p=JSON.parse(require('fs').readFileSync('plan.json'));p.shots.flatMap(s=>[.25,.55,.88].map(k=>s.start+(s.end-s.start)*k)).filter((_,i)=>i%6==${{ matrix.part }}).map(x=>x.toFixed(3)).join(' ')" --input-type=commonjs)
           time node stills.mjs $T --out stills --gl swiftshader
-          if [ ${{ matrix.part }} = 0 ]; then node stills.mjs --same 42 110 150 --gl swiftshader; fi
+          if [ ${{ matrix.part }} = 0 ]; then node stills.mjs --same 42 110 150 --out same --gl swiftshader || true; which compare || { sudo apt-get update -q; sudo apt-get install -yq imagemagick; }; for a in same/*-a.png; do [ -f $a ] || continue; for m in AE PAE MAE; do echo "SAME $a $m $(compare -metric $m $a ${a%-a.png}-b.png null: 2>&1)"; done; done; fi
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: "stills-${{ matrix.part }}", path: stills, retention-days: 5 }

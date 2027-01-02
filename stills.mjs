@@ -30,9 +30,10 @@ try {
   if (o.same) {
     const hash = (b) => createHash('sha256').update(b).digest('hex');
     for (const t of list) {
-      const a = hash(await take(t));
+      const first = await take(t), a = hash(first);
       for (const other of [0, length * 0.3, length * 0.9, t + 1, t - 1]) await take(Math.min(length, Math.max(0, other)));
-      const b = hash(await take(t));
+      const second = await take(t), b = hash(second);
+      if (a !== b) { fs.writeFileSync(path.join(out, `same-${t}-a.png`), first); fs.writeFileSync(path.join(out, `same-${t}-b.png`), second); }
       console.log(`${t.toFixed(2)} s ${shotAt(t)}: ${a === b ? 'the same' : 'DIFFERENT'}`);
       if (a !== b) bad++;
     }

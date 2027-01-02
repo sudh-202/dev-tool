@@ -100,7 +100,7 @@
     const secs = dlg.querySelector('.secs'), track = dlg.querySelector('.track');
     tick((t) => { const k = now(t), d = CLIPS[list[k][0]], x = (t - (k ? list[k][1] : 0)) % d; track.style.setProperty('--v', (x / d).toFixed(4)); secs.textContent = `${x.toFixed(1)} / ${d.toFixed(1)} s`; });
     list.slice(1).forEach(([, t]) => cue(t, 'tick'));
-    camera(v, [[0, [700, 420], 1.16], [turn - 0.5, [520, 420], 1.24, 1.1], [run - 0.6, [505, 490], 1.42, 1.1]]);
+    camera(v, [[0, [700, 530], 1.12], [turn - 0.5, [520, 545], 1.16, 1.1], [run - 0.6, [505, 575], 1.22, 1.1]]);
     pointer(v, [[turn, [330, 470]], [turn + 1.9, [720, 455]], [run, dlg.querySelector('.dock .sel'), 'click']], think + 0.9);
     caption(s.start + 0.5, run - 0.7, 'Open a model and turn it around');
     caption(run - 0.5, s.end, `${dan.name}: ${dan.clips} motions in the file`);
@@ -241,11 +241,13 @@
   shot('s-title', (root, s) => {
     chapter(root, s, 'skills', 'Instructions that teach an agent one job');
     ['claude', 'codex', 'gemini'].forEach((a, i) => {
-      const t = word('s1', UI.AGENT[a]) - 0.15;
+      const t = s.start + 1.1 + i * 0.22, named = word('s1', UI.AGENT[a]);
       const row = el(`<div class="abs" style="left:1210px;top:${170 + i * 230}px;display:flex;align-items:center;gap:44px"><span style="width:170px;height:170px;border-radius:44px;background:#fff;display:grid;place-items:center">${UI.agent(a, 112)}</span><span style="font-size:60px;font-weight:600">${UI.AGENT[a]}</span></div>`);
       root.append(row);
       pop(row, t);
       cue(t, 'pop');
+      an(row, named - 0.1, 0.25, { s: [1, 1.07] });
+      an(row, named + 0.55, 0.3, { s: [1.07, 1] });
     });
   });
 
@@ -386,7 +388,7 @@
     root.append(c);
     tick((t) => G3.street(c, t - s.start, s.end - s.start));
     cue(s.start, 'shimmer');
-    const by = el(`<div class="credit" style="right:96px;top:44px;color:#0B1F36;text-align:right;line-height:1.4">${esc(creditLine('dog'))}<br>${esc(creditLine('blue-butterfly'))}</div>`);
+    const by = el(`<div class="credit" style="right:96px;top:40px;padding:10px 18px;border-radius:12px;background:rgba(8,18,34,.78);color:#EAF4FF;text-align:right;line-height:1.4">${esc(creditLine('dog'))}<br>${esc(creditLine('blue-butterfly'))}</div>`);
     root.append(by);
     show(by, s.start + 1);
     caption(s.start + 1, s.end, 'A small world that moves');
