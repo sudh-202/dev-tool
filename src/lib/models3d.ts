@@ -203,10 +203,65 @@ export const clipLabel = (name: string, index: number): string => {
   return !words || /\d{4,}/.test(words) ? `Motion ${index + 1}` : sentence(words);
 };
 
-/** The clip to start with: standing still if there is one. */
-export const firstClip = (names: string[]): number => {
-  const exact = names.findIndex((n) => /^idle$/i.test(n));
-  return Math.max(0, exact >= 0 ? exact : names.findIndex((n) => /idle/i.test(n)));
+/** The labels of all clips of one file; a name that comes twice gets a number. */
+export const clipLabels = (names: string[]): string[] => {
+  const seen = new Map<string, number>();
+  return names.map((name, i) => {
+    const label = clipLabel(name, i);
+    const times = (seen.get(label) ?? 0) + 1;
+    seen.set(label, times);
+    return times > 1 ? `${label} (${times})` : label;
+  });
+};
+
+const CALM = [/^idle$/, /\bidle\b/, /\bsway/, /\bwind\b/, /\bdrive\b/];
+
+/** The calmest clip: standing still, swaying or driving before anything livelier, else the first one. */
+export const calmClip = (names: string[]): number => {
+  const labels = names.map((name, i) => clipLabel(name, i).toLowerCase());
+  for (const calm of CALM) {
+    const at = labels.findIndex((label) => calm.test(label));
+    if (at >= 0) return at;
+  }
+  return 0;
+};
+
+/** What moves a model: a clip from its file, or a motion that only the viewer makes. */
+export type PreviewMotion = 'turntable' | 'float' | 'pop';
+export type Motion = PreviewMotion | `clip:${number}`;
+
+export const PREVIEW_MOTIONS: { id: PreviewMotion; label: string }[] = [
+  { id: 'turntable', label: 'Turntable' },
+  { id: 'float', label: 'Float' },
+  { id: 'pop', label: 'Pop in' },
+];
+
+export const MOTION_SPEEDS = [0.5, 1, 2];
+
+/** The number of the clip in the file, or -1 for a motion of the viewer. */
+export const clipOf = (motion: Motion): number => (motion.startsWith('clip:') ? Number(motion.slice(5)) : -1);
+
+/** How a model starts: its calmest clip, playing; without clips the turntable, off. Nothing starts by itself for people who asked for less motion. */
+export const startMotion = (names: string[], reduced: boolean): { motion: Motion; on: boolean } => ({
+  motion: names.length ? `clip:${calmClip(names)}` : 'turntable',
+  on: names.length > 0 && !reduced,
+});
+
+const TURN_SECONDS = 14;
+const FLOAT_SECONDS = 3.2;
+const POP_SECONDS = 0.7;
+const POP_AGAIN = 3;
+const OVERSHOOT = 1.2;
+/** The most a popping model grows past its size, as a share of it; the camera leaves this room. */
+export const POP_ROOM = 0.06;
+
+/** Where a viewer motion is after some seconds: turned (radians), lifted (0 to 1) and scaled. */
+export const previewPose = (motion: PreviewMotion, seconds: number): { turn: number; lift: number; scale: number } => {
+  if (motion === 'turntable') return { turn: ((seconds % TURN_SECONDS) / TURN_SECONDS) * Math.PI * 2, lift: 0, scale: 1 };
+  if (motion === 'float') return { turn: 0, lift: (1 - Math.cos((seconds / FLOAT_SECONDS) * Math.PI * 2)) / 2, scale: 1 };
+  // Grows a little too far and settles, stands for a while, then comes again.
+  const back = Math.min(1, (seconds % POP_AGAIN) / POP_SECONDS) - 1;
+  return { turn: 0, lift: 0, scale: Math.max(0.001, 1 + (OVERSHOOT + 1) * back ** 3 + OVERSHOOT * back ** 2) };
 };
 
 const componentName = (id: string) =>

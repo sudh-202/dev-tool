@@ -2,12 +2,14 @@ import assert from 'node:assert/strict';
 import { closeSync, existsSync, openSync, readFileSync, readSync, statSync } from 'node:fs';
 import { test } from 'node:test';
 import {
+  calmClip,
   clipLabel,
+  clipLabels,
+  clipOf,
   countByCategory,
   featuredOrder,
   fiberSnippet,
   filtersFrom,
-  firstClip,
   formatBytes,
   inCategory,
   isFiltered,
@@ -19,9 +21,13 @@ import {
   modelPages,
   MODELS_PER_PAGE,
   neighbour,
+  POP_ROOM,
   posterFile,
+  PREVIEW_MOTIONS,
+  previewPose,
   shortCount,
   SHOWCASE,
+  startMotion,
   threeSnippet,
 } from '../src/lib/models3d.ts';
 
@@ -198,10 +204,57 @@ test('numbers and clip names read well', () => {
   assert.equal(clipLabel('human_000093', 0), 'Motion 1');
   assert.equal(clipLabel('Native Walk', 3), 'Native walk');
   assert.equal(clipLabel('', 1), 'Motion 2');
-  assert.equal(firstClip(['Eating', 'Idle_2_HeadLow', 'Idle']), 2);
-  assert.equal(firstClip(['Walk', 'IdleCat']), 1);
-  assert.equal(firstClip(['Walk']), 0);
-  assert.equal(firstClip([]), 0);
+  assert.equal(clipLabel('PropSpin', 0), 'Prop spin');
+  assert.deepEqual(clipLabels(['Walk', 'A|Walk', 'Run', 'human_000093']), ['Walk', 'Walk (2)', 'Run', 'Motion 4']);
+});
+
+test('the calmest clip comes first', () => {
+  const cases = [
+    [['Eating', 'Idle_2_HeadLow', 'Idle'], 2],
+    [['Native Idle', 'Walk', 'Idle'], 2],
+    [['Walk', 'Cat.001|IdleCat'], 1],
+    [['Flap', 'Sway'], 1],
+    [['Doors', 'Drive'], 1],
+    [['Drive', 'Idle'], 1],
+    [['Run', 'Walk'], 0],
+    [['human_000093'], 0],
+    [[], 0],
+  ];
+  for (const [names, at] of cases) assert.equal(calmClip(names), at, names.join());
+});
+
+test('a model with clips starts moving, one without does not, and less motion means none', () => {
+  assert.deepEqual(startMotion(['Walk', 'Idle'], false), { motion: 'clip:1', on: true });
+  assert.deepEqual(startMotion(['Walk', 'Idle'], true), { motion: 'clip:1', on: false });
+  assert.deepEqual(startMotion([], false), { motion: 'turntable', on: false });
+  assert.deepEqual(startMotion([], true), { motion: 'turntable', on: false });
+  assert.equal(clipOf('clip:12'), 12);
+  for (const { id } of PREVIEW_MOTIONS) assert.equal(clipOf(id), -1);
+});
+
+test('the motions of the viewer start at rest and stay within the room the camera leaves', () => {
+  for (const id of ['turntable', 'float']) assert.deepEqual(previewPose(id, 0), { turn: 0, lift: 0, scale: 1 }, id);
+  assert.ok(Math.abs(previewPose('turntable', 7).turn - Math.PI) < 1e-9);
+  assert.ok(previewPose('pop', 0).scale < 0.01);
+  assert.equal(previewPose('pop', 2).scale, 1);
+  for (const { id } of PREVIEW_MOTIONS) {
+    for (let t = 0; t < 30; t += 0.02) {
+      const { turn, lift, scale } = previewPose(id, t);
+      assert.ok(turn >= 0 && turn < Math.PI * 2, `${id} at ${t}`);
+      assert.ok(lift >= 0 && lift <= 1, `${id} at ${t}`);
+      assert.ok(scale > 0 && scale <= 1 + POP_ROOM, `${id} at ${t}`);
+    }
+  }
+});
+
+test('every clip in the files has a readable name of its own', () => {
+  for (const m of MODELS.filter((x) => x.clips > 0)) {
+    const data = readFileSync(at(modelFile(m.id)));
+    const gltf = JSON.parse(data.toString('utf8', 20, 20 + data.readUInt32LE(12)));
+    const labels = clipLabels(gltf.animations.map((a) => a.name ?? ''));
+    assert.equal(new Set(labels).size, labels.length, m.id);
+    for (const label of labels) assert.doesNotMatch(label, /\d{4}|[_|]/, `${m.id}: ${label}`);
+  }
 });
 
 test('the code to copy names the file, and plays an animation only when there is one', () => {

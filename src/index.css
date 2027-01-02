@@ -533,7 +533,7 @@ html body[data-scroll-locked] { margin-right: 0 !important; padding-right: 0 !im
 .m3-open::after { content: ''; position: absolute; inset: 0; border-radius: 0.75rem; }
 .m3-open:focus-visible::after { outline: 2px solid hsl(var(--ring)); outline-offset: 3px; }
 
-.m3-tile { flex: 1 0 92px; max-width: 168px; min-width: 0; text-align: left; border-radius: 0.5rem; }
+.m3-tile { position: relative; display: flex; flex-direction: column; align-items: stretch; flex: 1 0 92px; max-width: 168px; min-width: 0; text-align: left; border-radius: 0.5rem; }
 .m3-tile[aria-pressed='true'] .m3-tile-stage { box-shadow: inset 0 0 0 2px hsl(var(--foreground)); }
 .m3-tile:focus { outline: none; }
 .m3-tile:focus-visible .m3-tile-stage { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }

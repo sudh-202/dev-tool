@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
-import { Check, ChevronLeft, ChevronRight, Code, Download, Grid3x3, Link, Maximize, Minimize, Pause, Play, Rotate3d, RotateCcw, X } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Code, Download, Grid3x3, Link, Maximize, Minimize, Pause, Play, RotateCcw, X } from 'lucide-react';
 import { focusRing } from '@/components/github/parts';
 import { reducedMotion } from '@/components/github/motion';
 import { Dialog, DialogDescription, DialogOverlay, DialogPortal, DialogTitle } from '@/components/ui/dialog';
-import { categoryLabel, clipLabel, fiberSnippet, firstClip, formatBytes, metres, modelFile, threeSnippet, type Model3D } from '@/lib/models3d';
+import { categoryLabel, fiberSnippet, formatBytes, metres, modelFile, startMotion, threeSnippet, type Model3D, type Motion } from '@/lib/models3d';
 import { cn } from '@/lib/utils';
+import { AnimationPanel } from './AnimationPanel';
 import { Poster } from './Poster';
 import type { ModelViewer } from './viewer3d';
 
@@ -74,7 +75,7 @@ function Facts({ model }: { model: Model3D }) {
     ['Triangles', model.tris.toLocaleString('en')],
     ['File size', formatBytes(model.size)],
     ['Skeleton', model.rigged ? 'Rigged' : 'None'],
-    ['Animations', model.clips ? String(model.clips) : 'None'],
+    ['Animations in the file', model.clips ? String(model.clips) : 'None'],
     ['Textures', model.textured ? 'Included' : 'None, plain colours'],
   ];
   return (
@@ -152,9 +153,10 @@ export function ModelDialog({
   const [status, setStatus] = useState<Status>('loading');
   const [percent, setPercent] = useState(0);
   const [clips, setClips] = useState<string[]>([]);
-  const [clip, setClip] = useState(0);
-  const [paused, setPaused] = useState(reducedMotion);
-  const [turning, setTurning] = useState(() => !reducedMotion());
+  const [motion, setMotion] = useState<Motion>('turntable');
+  const [on, setOn] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const [speed, setSpeed] = useState(1);
   const [wireframe, setWireframe] = useState(false);
   const [backdrop, setBackdrop] = useState<Backdrop>('studio');
   const [full, setFull] = useState(false);
@@ -199,6 +201,8 @@ export function ModelDialog({
     setStatus('loading');
     setPercent(0);
     setClips([]);
+    setOn(false);
+    setPaused(false);
     const stop = () => {
       gone = true;
       abort.abort();
@@ -223,7 +227,6 @@ export function ModelDialog({
       const loaded = await made.load(modelFile(id), {
         bytes: size,
         signal: abort.signal,
-        pick: firstClip,
         onProgress: (part) => {
           if (!gone) setPercent(Math.floor(part * 100));
         },
@@ -231,7 +234,11 @@ export function ModelDialog({
       if (gone || making.current !== making3d) return;
       window.clearTimeout(timer);
       setClips(loaded.clips);
-      setClip(firstClip(loaded.clips));
+      // Started here already, so that the first thing seen is not the rest pose.
+      const start = startMotion(loaded.clips, reducedMotion());
+      made.setMotion(start.on ? start.motion : null);
+      setMotion(start.motion);
+      setOn(start.on);
       setStatus('ready');
     };
     show().catch(fail);
@@ -239,8 +246,11 @@ export function ModelDialog({
   }, [id, size, attempt]);
 
   useEffect(() => {
-    viewer?.setAutoRotate(turning);
-  }, [viewer, turning]);
+    viewer?.setMotion(on ? motion : null);
+  }, [viewer, on, motion]);
+  useEffect(() => {
+    viewer?.setSpeed(speed);
+  }, [viewer, speed]);
   useEffect(() => {
     viewer?.setWireframe(wireframe);
   }, [viewer, wireframe]);
@@ -360,36 +370,12 @@ export function ModelDialog({
             </div>
 
             <div role="group" aria-label="View controls" className="flex flex-wrap items-center gap-x-1 border-t border-border px-2 py-1">
-              {model.clips > 0 && (
-                <div className="flex min-w-0 items-center gap-1 pr-1">
-                  <Tool label={paused ? 'Play animation' : 'Pause animation'} disabled={!ready} onClick={() => setPaused(!paused)}>
-                    {paused ? <Play className="h-5 w-5" aria-hidden="true" /> : <Pause className="h-5 w-5" aria-hidden="true" />}
-                  </Tool>
-                  {clips.length > 1 && (
-                    <select
-                      aria-label="Animation"
-                      value={clip}
-                      disabled={!ready}
-                      onChange={(e) => {
-                        const next = Number(e.target.value);
-                        setClip(next);
-                        setPaused(false);
-                        viewer?.play(next);
-                      }}
-                      className={cn('h-10 min-w-0 max-w-[150px] cursor-pointer rounded-lg border border-input bg-card px-2 text-base text-foreground sm:text-sm', focusRing)}
-                    >
-                      {clips.map((name, i) => (
-                        <option key={`${name}-${i}`} value={i}>
-                          {clipLabel(name, i)}
-                        </option>
-                      ))}
-                    </select>
-                  )}
-                </div>
+              {/* In full screen the Animation section is out of sight. */}
+              {full && on && (
+                <Tool label={paused ? 'Play' : 'Pause'} disabled={!ready} onClick={() => setPaused(!paused)}>
+                  {paused ? <Play className="h-5 w-5" aria-hidden="true" /> : <Pause className="h-5 w-5" aria-hidden="true" />}
+                </Tool>
               )}
-              <Tool label="Turn by itself" pressed={turning} disabled={!ready} onClick={() => setTurning(!turning)}>
-                <Rotate3d className="h-5 w-5" aria-hidden="true" />
-              </Tool>
               <Tool label="Wireframe" pressed={wireframe} disabled={!ready} onClick={() => setWireframe(!wireframe)}>
                 <Grid3x3 className="h-5 w-5" aria-hidden="true" />
               </Tool>
@@ -428,7 +414,29 @@ export function ModelDialog({
                 <X className="h-5 w-5" aria-hidden="true" />
               </DialogPrimitive.Close>
             </div>
-            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+            {status !== 'no-webgl' && (
+              <AnimationPanel
+                clips={clips}
+                expectsClips={model.clips > 0}
+                ready={ready}
+                on={on}
+                motion={motion}
+                paused={paused}
+                speed={speed}
+                onSwitch={() => {
+                  setOn(!on);
+                  setPaused(false);
+                }}
+                onMotion={(next) => {
+                  setMotion(next);
+                  setOn(true);
+                  setPaused(false);
+                }}
+                onPaused={setPaused}
+                onSpeed={setSpeed}
+              />
+            )}
+            <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
               Drag to turn, scroll or pinch to zoom.
               <span className="hidden md:inline"> Keys: left and right change the model, Shift with an arrow turns it, plus and minus zoom.</span>
             </p>

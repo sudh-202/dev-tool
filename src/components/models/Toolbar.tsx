@@ -103,7 +103,7 @@ export function Toolbar({ filters, compact, set }: { filters: ModelFilters; comp
         </Toggle>
       </div>
 
-      <div className="flex min-w-0 flex-1 flex-wrap gap-2 sm:flex-none">
+      <div className="flex min-w-0 basis-full flex-wrap gap-2 sm:basis-auto">
         <Choice label="Weight" value={filters.weight} options={MODEL_WEIGHTS} onChange={(weight) => set({ weight })} />
         <Choice label="Sort by" value={filters.sort} options={MODEL_SORTS} onChange={(sort) => set({ sort: sort === 'featured' ? '' : sort })} />
         <div role="group" aria-label="Card size" className={cn(control, 'flex shrink-0 overflow-hidden p-0.5 hover:border-input')}>

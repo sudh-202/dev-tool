@@ -3,17 +3,19 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { calmClip, clipOf, POP_ROOM, previewPose, type Motion, type PreviewMotion } from '@/lib/models3d';
 
 export interface LoadedModel {
   clips: string[];
 }
 
 export interface ModelViewer {
-  /** Takes the old model away and shows this one. `pick` chooses the first clip from their names. */
-  load: (url: string, options: { bytes: number; signal: AbortSignal; pick: (clips: string[]) => number; onProgress: (part: number) => void }) => Promise<LoadedModel>;
-  play: (clip: number) => void;
+  /** Takes the old model away and shows this one, in its rest pose. */
+  load: (url: string, options: { bytes: number; signal: AbortSignal; onProgress: (part: number) => void }) => Promise<LoadedModel>;
+  /** Starts a motion in place of the one before. Null puts the model back in its rest pose. Asking for the one that runs changes nothing. */
+  setMotion: (motion: Motion | null) => void;
   setPaused: (paused: boolean) => void;
-  setAutoRotate: (on: boolean) => void;
+  setSpeed: (speed: number) => void;
   setWireframe: (on: boolean) => void;
   reset: () => void;
   /** Turns the camera, in radians. */
@@ -27,16 +29,24 @@ interface Shown {
   root: THREE.Object3D;
   clips: THREE.AnimationClip[];
   mixer: THREE.AnimationMixer;
-  action: THREE.AnimationAction | null;
+  motion: Motion | null;
+  /** Seconds into a motion of the viewer. */
+  seconds: number;
+  /** Turns the model and its shadow about the middle of its foot; the viewer's motions move only these groups, never the model. */
+  turner: THREE.Group;
+  /** Lifts and scales the model alone. */
+  lifter: THREE.Group;
+  /** How high "Float" lifts, in metres. */
+  rise: number;
+  /** Room for the rest pose, every clip and every motion of the viewer, so the camera can stay where it is. */
   box: THREE.Box3;
+  radius: number;
   shadow: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
   azimuth: number;
   elevation: number;
 }
 
 const FOV = 26;
-const SAMPLES = 12;
-const VERTICES_PER_MESH = 1500;
 const UP = new THREE.Vector3(0, 1, 0);
 
 const meshesOf = (root: THREE.Object3D): THREE.Mesh[] => {
@@ -68,32 +78,36 @@ const distanceFor = (box: THREE.Box3, elevation: number, aspect: number): number
       distance = Math.max(distance, corner.dot(direction) + side);
     }
   }
-  return distance * 1.08 || 1;
+  return distance * 1.05 || 1;
 };
 
-/** The room the model takes, over the whole clip when it moves. */
-const measure = (root: THREE.Object3D, mixer: THREE.AnimationMixer, action: THREE.AnimationAction | null): THREE.Box3 => {
-  if (!action) {
-    root.updateMatrixWorld(true);
-    return new THREE.Box3().setFromObject(root, true);
-  }
-  const box = new THREE.Box3();
+const SAMPLES = 10;
+/** Points looked at for all clips together, so that a model with twenty clips does not hold up the page. */
+const POINTS = 200_000;
+
+/** Calls `visit` with the room the model takes in each clip; the model is back in its rest pose afterwards. */
+const measureClips = (root: THREE.Object3D, mixer: THREE.AnimationMixer, clips: THREE.AnimationClip[], visit: (index: number, box: THREE.Box3) => void) => {
   const point = new THREE.Vector3();
   const meshes = meshesOf(root);
-  const length = action.getClip().duration;
-  for (let i = 0; i < SAMPLES; i++) {
-    action.time = (length * i) / SAMPLES;
-    mixer.update(0);
-    root.updateMatrixWorld(true);
-    for (const mesh of meshes) {
-      const count = mesh.geometry.attributes.position.count;
-      const step = Math.max(1, Math.floor(count / VERTICES_PER_MESH));
-      for (let v = 0; v < count; v += step) box.expandByPoint(mesh.getVertexPosition(v, point).applyMatrix4(mesh.matrixWorld));
+  const perMesh = THREE.MathUtils.clamp(Math.floor(POINTS / (clips.length * SAMPLES * meshes.length || 1)), 40, 1500);
+  clips.forEach((clip, index) => {
+    const box = new THREE.Box3();
+    const action = mixer.clipAction(clip).play();
+    for (let i = 0; i < SAMPLES; i++) {
+      action.time = (clip.duration * i) / SAMPLES;
+      mixer.update(0);
+      root.updateMatrixWorld(true);
+      for (const mesh of meshes) {
+        const count = mesh.geometry.attributes.position.count;
+        const step = Math.max(1, Math.ceil(count / perMesh));
+        for (let v = 0; v < count; v += step) box.expandByPoint(mesh.getVertexPosition(v, point).applyMatrix4(mesh.matrixWorld));
+      }
     }
-  }
-  action.time = 0;
-  mixer.update(0);
-  return box;
+    // Stopping puts every moved part back exactly where the file has it.
+    mixer.stopAllAction();
+    if (!box.isEmpty()) visit(index, box);
+  });
+  root.updateMatrixWorld(true);
 };
 
 const freeModel = (root: THREE.Object3D) => {
@@ -189,7 +203,6 @@ export function createViewer(host: HTMLElement, onLost: () => void): ModelViewer
   const controls = new OrbitControls(camera, canvas);
   controls.enableDamping = true;
   controls.dampingFactor = 0.12;
-  controls.autoRotateSpeed = 1.6;
 
   const blob = shadowTexture();
   const loader = new GLTFLoader();
@@ -197,6 +210,7 @@ export function createViewer(host: HTMLElement, onLost: () => void): ModelViewer
   let fit = 1;
   let aspect = 1;
   let paused = false;
+  let speed = 1;
   let wireframe = false;
   let dirty = true;
   let disposed = false;
@@ -232,14 +246,37 @@ export function createViewer(host: HTMLElement, onLost: () => void): ModelViewer
   const seen = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(resize);
   seen?.observe(host);
 
+  const place = (model: Shown, motion: PreviewMotion) => {
+    const { turn, lift, scale } = previewPose(motion, model.seconds);
+    model.turner.rotation.y = turn;
+    model.lifter.position.y = lift * model.rise;
+    model.lifter.scale.setScalar(scale);
+    // Smaller under a model that is up in the air.
+    model.shadow.scale.setScalar(scale * (1 - lift * 0.15));
+  };
+
+  const rest = (model: Shown) => {
+    model.mixer.stopAllAction();
+    model.motion = null;
+    model.seconds = 0;
+    model.turner.rotation.y = 0;
+    model.lifter.position.y = 0;
+    model.lifter.scale.setScalar(1);
+    model.shadow.scale.setScalar(1);
+  };
+
   const tick = (now: number) => {
     frame = requestAnimationFrame(tick);
     const seconds = last ? Math.min(0.1, (now - last) / 1000) : 0;
     last = now;
     if (!shown) return;
     if (controls.update(seconds)) dirty = true;
-    if (shown.action && !paused) {
-      shown.mixer.update(seconds);
+    if (shown.motion && !paused) {
+      if (clipOf(shown.motion) >= 0) shown.mixer.update(seconds * speed);
+      else {
+        shown.seconds += seconds * speed;
+        place(shown, shown.motion as PreviewMotion);
+      }
       dirty = true;
     }
     if (dirty) render();
@@ -247,8 +284,7 @@ export function createViewer(host: HTMLElement, onLost: () => void): ModelViewer
 
   const reset = () => {
     if (!shown) return;
-    const { box, azimuth, elevation } = shown;
-    const radius = box.getSize(new THREE.Vector3()).length() / 2 || 1;
+    const { box, radius, azimuth, elevation } = shown;
     fit = distanceFor(box, elevation, aspect);
     camera.near = radius / 100;
     camera.far = fit * 3 + radius * 4;
@@ -277,7 +313,7 @@ export function createViewer(host: HTMLElement, onLost: () => void): ModelViewer
     if (!shown) return;
     shown.mixer.stopAllAction();
     shown.mixer.uncacheRoot(shown.root);
-    scene.remove(shown.root, shown.shadow);
+    scene.remove(shown.turner);
     freeModel(shown.root);
     shown.shadow.geometry.dispose();
     shown.shadow.material.dispose();
@@ -289,7 +325,7 @@ export function createViewer(host: HTMLElement, onLost: () => void): ModelViewer
   frame = requestAnimationFrame(tick);
 
   return {
-    async load(url, { bytes, signal, pick, onProgress }) {
+    async load(url, { bytes, signal, onProgress }) {
       clear();
       const response = await fetch(url, { signal });
       if (!response.ok) throw new Error(`${url}: ${response.status}`);
@@ -301,49 +337,79 @@ export function createViewer(host: HTMLElement, onLost: () => void): ModelViewer
       }
       clear();
       // A moving skeleton can carry a mesh away from where its culling sphere was measured.
-      for (const mesh of meshesOf(root)) if ((mesh as THREE.SkinnedMesh).isSkinnedMesh) mesh.frustumCulled = false;
+      for (const mesh of meshesOf(root)) if ((mesh as THREE.SkinnedMesh).isSkinnedMesh || mesh.morphTargetInfluences) mesh.frustumCulled = false;
 
       const clips = gltf.animations;
       const names = clips.map((c) => c.name);
       const mixer = new THREE.AnimationMixer(root);
-      const clip = clips[pick(names)];
-      const action = clip ? mixer.clipAction(clip).play() : null;
-      const box = measure(root, mixer, action);
-      if (box.isEmpty()) box.set(new THREE.Vector3(-0.5, 0, -0.5), new THREE.Vector3(0.5, 1, 0.5));
+      root.updateMatrixWorld(true);
+      const still = new THREE.Box3().setFromObject(root, true);
+      if (still.isEmpty()) still.set(new THREE.Vector3(-0.5, 0, -0.5), new THREE.Vector3(0.5, 1, 0.5));
+      /** As it stands at the start; the rest pose of people has the arms spread out. */
+      let stand = still;
+      const all = still.clone();
+      measureClips(root, mixer, clips, (index, room) => {
+        all.union(room);
+        if (index === calmClip(names)) stand = room;
+      });
 
-      const size = box.getSize(new THREE.Vector3());
-      const center = box.getCenter(new THREE.Vector3());
+      const size = stand.getSize(new THREE.Vector3());
+      const center = stand.getCenter(new THREE.Vector3());
+      const foot = new THREE.Vector3(center.x, stand.min.y, center.z);
+      const radius = size.length() / 2 || 1;
+      const rise = radius * 0.14;
+      // The same room on both sides of the foot, since the model turns about it.
+      const halfX = Math.max(all.max.x - foot.x, foot.x - all.min.x) * (1 + POP_ROOM);
+      const halfZ = Math.max(all.max.z - foot.z, foot.z - all.min.z) * (1 + POP_ROOM);
+      const top = all.max.y + Math.max(rise, (all.max.y - foot.y) * POP_ROOM);
+      const box = new THREE.Box3(new THREE.Vector3(foot.x - halfX, all.min.y, foot.z - halfZ), new THREE.Vector3(foot.x + halfX, top, foot.z + halfZ));
+
       const shadow = new THREE.Mesh(
         new THREE.PlaneGeometry(size.x * 1.5, size.z * 1.5),
         new THREE.MeshBasicMaterial({ map: blob, transparent: true, depthWrite: false, toneMapped: false })
       );
       shadow.rotation.x = -Math.PI / 2;
-      shadow.position.set(center.x, box.min.y - size.length() * 0.002, center.z);
+      shadow.position.y = -radius * 0.004;
       shadow.renderOrder = -1;
+
+      const turner = new THREE.Group();
+      const lifter = new THREE.Group();
+      const back = new THREE.Group();
+      turner.position.copy(foot);
+      back.position.copy(foot).negate();
+      turner.add(shadow, lifter);
+      lifter.add(back);
+      back.add(root);
 
       // The view of the card's picture: long things from the side, flat things from above.
       const flat = size.y < Math.max(size.x, size.z) * 0.12;
-      shown = { root, clips, mixer, action, box, shadow, azimuth: size.z > size.x * 2 ? 1.05 : 0.6, elevation: flat ? 0.75 : 0.3 };
-      scene.add(root, shadow);
+      shown = { root, clips, mixer, motion: null, seconds: 0, turner, lifter, rise, box, radius, shadow, azimuth: size.z > size.x * 2 ? 1.05 : 0.6, elevation: flat ? 0.75 : 0.3 };
+      scene.add(turner);
       applyWireframe();
       reset();
       render();
       return { clips: names };
     },
 
-    play(index) {
-      const clip = shown?.clips[index];
-      if (!shown || !clip) return;
-      shown.mixer.stopAllAction();
-      shown.action = shown.mixer.clipAction(clip).reset().play();
-      shown.mixer.update(0);
+    setMotion(motion) {
+      if (!shown || shown.motion === motion) return;
+      rest(shown);
       dirty = true;
+      if (!motion) return;
+      const index = clipOf(motion);
+      if (index >= 0) {
+        const clip = shown.clips[index];
+        if (!clip) return;
+        shown.mixer.clipAction(clip).reset().play();
+        shown.mixer.update(0);
+      } else place(shown, motion as PreviewMotion);
+      shown.motion = motion;
     },
     setPaused(next) {
       paused = next;
     },
-    setAutoRotate(on) {
-      controls.autoRotate = on;
+    setSpeed(next) {
+      speed = next;
     },
     setWireframe(on) {
       wireframe = on;

@@ -91,9 +91,10 @@ function ModelsView() {
   const openModel = useCallback(
     (id: string, from: HTMLElement) => {
       opener.current = from;
-      setParams((now) => withParams(now, { model: id }), { state: { modelOpenedHere: true } });
+      // Nothing is open here, so a model in the address is one that does not exist: it is replaced, not kept for Back.
+      setParams((now) => withParams(now, { model: id }), modelId ? { replace: true } : { state: { modelOpenedHere: true } });
     },
-    [setParams]
+    [modelId, setParams]
   );
   const step = (by: 1 | -1) => {
     const next = open && neighbour(around, open.id, by);
@@ -115,7 +116,7 @@ function ModelsView() {
   const solidButton = cn('min-h-11 rounded-lg border border-foreground/60 px-4 text-sm font-semibold text-foreground transition-colors hover:bg-muted', focusRing);
 
   return (
-    <div className="w-full max-w-[2400px]">
+    <main className="w-full max-w-[2400px]">
       <Showcase models={MODELS} onOpen={openModel} />
 
       <div className="px-5 pb-12 pt-4 sm:px-8">
@@ -209,7 +210,7 @@ function ModelsView() {
       </div>
 
       {open && <ModelDialog model={open} position={around.indexOf(open) + 1} count={around.length} onStep={step} onClose={close} returnTo={opener} />}
-    </div>
+    </main>
   );
 }
 
