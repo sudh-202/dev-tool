@@ -54,13 +54,16 @@ try {
     console.log(`${todo.length} of ${to - from} frames to make (film: ${TOTAL})`);
     const began = Date.now();
     let next = 0, done = 0;
+    // long unbroken runs: the browser draws a picture a little differently after a jump
+    const long = Math.max(60, Math.ceil(todo.length / Number(o.workers ?? 3)));
     await Promise.all(Array.from({ length: Math.min(Number(o.workers ?? 3), todo.length) }, async () => {
       const { page, seek } = await open(browser, server.address);
       // neighbours go to the same worker in small runs
       for (;;) {
-        const run = todo.slice(next, next + 30);
-        next += 30;
+        const run = todo.slice(next, next + long);
+        next += long;
         if (!run.length) break;
+        for (let f = Math.max(0, run[0] - 12); f < run[0]; f++) { await seek(f / FPS); await page.screenshot({ type: 'jpeg', quality: 20 }); }
         for (const f of run) {
           await seek(f / FPS);
           const part = `${name(f)}.part`;
