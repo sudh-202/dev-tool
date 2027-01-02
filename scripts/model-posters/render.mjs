@@ -6,6 +6,8 @@ import { extname, join, normalize } from 'node:path';
 import { chromium } from 'playwright';
 
 const [shard = 0, shards = 1] = process.argv.slice(2).map(Number);
+// ONLY: ids separated by spaces; empty draws all.
+const only = (process.env.ONLY ?? '').split(/\s+/).filter(Boolean);
 const root = process.cwd();
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.glb': 'model/gltf-binary' };
 const server = createServer((req, res) => {
@@ -16,7 +18,7 @@ const server = createServer((req, res) => {
     res.writeHead(404).end();
   }
 }).listen(0);
-const list = JSON.parse(readFileSync('src/data/models3d.json', 'utf8')).filter((_, i) => i % shards === shard);
+const list = JSON.parse(readFileSync('src/data/models3d.json', 'utf8')).filter((m) => !only.length || only.includes(m.id)).filter((_, i) => i % shards === shard);
 mkdirSync('public/models/posters', { recursive: true });
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await browser.newPage();
