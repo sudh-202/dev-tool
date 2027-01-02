@@ -1,0 +1,34 @@
+# Draws the pictures of the 3D models when a model or the drawing script changes. Download them with `gh run download`.
+name: model posters
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]
+    paths: ['public/models/*.glb', 'scripts/model-posters/**', '.github/workflows/model-posters.yml']
+permissions:
+  contents: read
+concurrency:
+  group: posters-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  draw:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: mkdir /tmp/tools && cd /tmp/tools && npm init -y >/dev/null && npm i three@0.188.0 playwright && mv node_modules "$GITHUB_WORKSPACE/"
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: node scripts/model-posters/render.mjs ${{ matrix.shard }} 6
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: posters-${{ matrix.shard }}
+          path: public/models/posters
+          retention-days: 3
