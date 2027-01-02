@@ -351,7 +351,7 @@ export default function Login() {
                   >
                     <span className="chip" key={pops[t.slug] || 0} data-pop={pops[t.slug] ? 'on' : 'off'}>
                       <img
-                        src={`https://cdn.simpleicons.org/${t.slug}`}
+                        src={`/logos/${t.slug}.svg`}
                         alt=""
                         width={24}
                         height={24}

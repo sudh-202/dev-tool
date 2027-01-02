@@ -18,7 +18,7 @@ export const LoadingAnimation = ({ label = 'Loading your toolbox', inline = fals
             className="bl-chip"
             style={{ ['--a' as string]: `${(360 / CHIPS.length) * i}deg`, ['--d' as string]: `${i * 0.18}s` }}
           >
-            <img src={`https://cdn.simpleicons.org/${slug}`} alt="" width={18} height={18} onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }} />
+            <img src={`/logos/${slug}.svg`} alt="" width={18} height={18} onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }} />
           </span>
         ))}
       </div>

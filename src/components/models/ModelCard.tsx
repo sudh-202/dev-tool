@@ -14,7 +14,7 @@ export const ModelCard = memo(function ModelCard({ model, compact, onOpen }: { m
         <div data-live-host="" className="absolute inset-0" />
         <span aria-hidden="true" className="m3-loading" />
         {model.clips > 0 && (
-          <span className="absolute bottom-2 left-2.5 inline-flex items-center gap-1.5 text-xs font-medium tabular-nums text-[color:var(--m3-ink)]">
+          <span className="absolute bottom-2 left-2 inline-flex items-center gap-1.5 rounded-md bg-background/80 px-1.5 py-0.5 text-xs font-medium tabular-nums text-foreground">
             <Play className="h-2.5 w-2.5 fill-current" aria-hidden="true" />
             {model.clips} {model.clips === 1 ? 'motion' : 'motions'}
           </span>
