@@ -1,6 +1,6 @@
 // Models that move on the page itself: one canvas that lies exactly over a model's picture and starts from the same view. Loaded late, because it brings three.js.
 import * as THREE from 'three';
-import { calmClip, liveTurn, modelFile, posterClip } from '@/lib/models3d';
+import { calmClip, liveTurn, modelSource, posterClip } from '@/lib/models3d';
 import { createStudio, directionOf, fetchModel, FOV, freeModel, meshesOf, UP, viewOf, type Shadow } from './scene3d';
 
 export interface LiveStage {
@@ -244,7 +244,7 @@ export function createLiveStage(keep: number, onLost: () => void): LiveStage | n
       hide();
       let model = kept.get(id);
       if (!model) {
-        const gltf = await fetchModel(modelFile(id), { bytes, signal, onProgress: onProgress ?? (() => undefined) });
+        const gltf = await fetchModel(modelSource(id), { bytes, signal, onProgress: onProgress ?? (() => undefined) });
         if (disposed) {
           freeModel(gltf.scene);
           throw new Error('No longer wanted');

@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { focusRing } from '@/components/github/parts';
 import { reducedMotion } from '@/components/github/motion';
 import { Dialog, DialogDescription, DialogOverlay, DialogPortal, DialogTitle } from '@/components/ui/dialog';
-import { categoryLabel, formatBytes, modelFile, startMotion, type Model3D, type Motion } from '@/lib/models3d';
+import { categoryLabel, formatBytes, modelSource, startMotion, type Model3D, type Motion } from '@/lib/models3d';
 import { cn } from '@/lib/utils';
 import { Dock } from './Dock';
 import { Facts } from './Facts';
@@ -118,7 +118,7 @@ export function ModelDialog({
         setStatus('no-webgl');
         return;
       }
-      const loaded = await made.load(modelFile(id), {
+      const loaded = await made.load(modelSource(id), {
         bytes: size,
         signal: abort.signal,
         onProgress: (part) => {
