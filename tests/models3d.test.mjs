@@ -92,10 +92,10 @@ test('credits are complete and link to the right licence', () => {
     if (!credit) continue;
     for (const key of ['title', 'author', 'licence', 'url', 'licenceUrl']) assert.ok(credit[key]?.trim(), `${id}: ${key}`);
     assert.ok(credit.url.startsWith('https://') && credit.licenceUrl.startsWith('https://'), id);
-    const version = credit.licence.match(/^CC BY (\d\.\d)$/)?.[1];
+    const [, kind, version] = credit.licence.match(/^CC (BY(?:-NC)?(?:-SA)?) (\d\.\d)$/) ?? [];
     if (credit.licence.startsWith('CC BY')) {
       assert.ok(version, `${id}: ${credit.licence}`);
-      assert.ok(credit.licenceUrl.startsWith(`https://creativecommons.org/licenses/by/${version}/`), id);
+      assert.ok(credit.licenceUrl.startsWith(`https://creativecommons.org/licenses/${kind.toLowerCase()}/${version}/`), id);
     }
   }
 });
