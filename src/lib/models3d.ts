@@ -188,7 +188,8 @@ export const shortCount = (n: number): string => (n < 1000 ? String(n) : n < 995
 
 export const metres = (n: number): string => String(Number(n.toFixed(n < 10 ? 2 : 1)));
 
-const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
+/** "LED" and other short names in capitals stay as they are. */
+const sentence = (s: string) => (/^[A-Z]{2,4}$/.test(s) ? s : s.charAt(0).toUpperCase() + s.slice(1).toLowerCase());
 
 /** Clip names as people read them: "Cat.001|IdleCat" -> "Idle cat". A name that is only a number becomes "Motion 1". */
 export const clipLabel = (name: string, index: number): string => {
@@ -211,9 +212,9 @@ export const clipLabels = (names: string[]): string[] => {
   });
 };
 
-const CALM = [/^idle$/, /\bidle\b/, /\bsway/, /\bwind\b/, /\bdrive\b/];
+const CALM = [/^led$/, /^idle$/, /\bidle\b/, /\bsway/, /\bwind\b/, /\bdrive\b/];
 
-/** The calmest clip: standing still, swaying or driving before anything livelier, else the first one. */
+/** The calmest clip: a lit sign that changes, standing still, swaying or driving before anything livelier, else the first one. */
 export const calmClip = (names: string[]): number => {
   const labels = names.map((name, i) => clipLabel(name, i).toLowerCase());
   for (const calm of CALM) {

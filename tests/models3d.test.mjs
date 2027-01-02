@@ -213,6 +213,7 @@ test('numbers and clip names read well', () => {
   assert.equal(clipLabel('Cat.001|IdleCat', 0), 'Idle cat');
   assert.equal(clipLabel('human_000093', 0), 'Motion 1');
   assert.equal(clipLabel('Native Walk', 3), 'Native walk');
+  assert.equal(clipLabel('LED', 0), 'LED');
   assert.equal(clipLabel('', 1), 'Motion 2');
   assert.equal(clipLabel('PropSpin', 0), 'Prop spin');
   assert.deepEqual(clipLabels(['Walk', 'A|Walk', 'Run', 'human_000093']), ['Walk', 'Walk (2)', 'Run', 'Motion 4']);
