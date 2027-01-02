@@ -11,9 +11,13 @@ import {
   fiberSnippet,
   filtersFrom,
   formatBytes,
+  formatSeconds,
+  htmlSnippet,
   inCategory,
   isFiltered,
+  isNonCommercial,
   LEADS,
+  liveTurn,
   matchModels,
   metres,
   MODEL_CATEGORIES,
@@ -22,9 +26,11 @@ import {
   MODELS_PER_PAGE,
   neighbour,
   POP_ROOM,
+  posterClip,
   posterFile,
   PREVIEW_MOTIONS,
   previewPose,
+  restBefore,
   shortCount,
   SHOWCASE,
   startMotion,
@@ -92,18 +98,22 @@ test('credits are complete and link to the right licence', () => {
     if (!credit) continue;
     for (const key of ['title', 'author', 'licence', 'url', 'licenceUrl']) assert.ok(credit[key]?.trim(), `${id}: ${key}`);
     assert.ok(credit.url.startsWith('https://') && credit.licenceUrl.startsWith('https://'), id);
-    const version = credit.licence.match(/^CC BY (\d\.\d)$/)?.[1];
     if (credit.licence.startsWith('CC BY')) {
+      const [, kind, version] = credit.licence.match(/^CC (BY(?:-NC)?(?:-SA)?) (\d\.\d)$/) ?? [];
       assert.ok(version, `${id}: ${credit.licence}`);
-      assert.ok(credit.licenceUrl.startsWith(`https://creativecommons.org/licenses/by/${version}/`), id);
+      assert.ok(credit.licenceUrl.startsWith(`https://creativecommons.org/licenses/${kind.toLowerCase()}/${version}/`), id);
+      assert.equal(isNonCommercial(credit), kind.includes('NC'), id);
     }
   }
 });
 
 test('models named in the code exist, in the right category', () => {
   const find = new Map(MODELS.map((m) => [m.id, m]));
-  for (const { id } of SHOWCASE) assert.ok(find.has(id), id);
-  for (const { id, cover } of MODEL_CATEGORIES) assert.equal(find.get(cover)?.category, id, cover);
+  for (const id of SHOWCASE) {
+    assert.ok(find.has(id), id);
+    assert.ok(find.get(id).size < 3_200_000, `${id} is too large to load by itself`);
+  }
+  assert.equal(new Set(SHOWCASE).size, SHOWCASE.length);
   for (const [category, leads] of Object.entries(LEADS)) for (const id of leads) assert.equal(find.get(id)?.category, category, id);
 });
 
@@ -267,4 +277,39 @@ test('the code to copy names the file, and plays an animation only when there is
   assert.match(fiberSnippet(still), /export function CityTaxi\(props\)/);
   assert.doesNotMatch(fiberSnippet(still), /useAnimations/);
   assert.match(fiberSnippet(moving), /export function DanTheRobot\(props\)[\s\S]*useAnimations|useAnimations[\s\S]*DanTheRobot/);
+});
+
+test('the HTML code names the file, escapes the name, and plays only what moves', () => {
+  const moving = htmlSnippet({ id: 'dan-the-robot', name: 'Dan the robot', clips: 20 });
+  assert.match(moving, /src="dan-the-robot\.glb"/);
+  assert.match(moving, /alt="Dan the robot"/);
+  assert.match(moving, /\n {2}autoplay\n/);
+  const still = htmlSnippet({ id: 'sign', name: 'A "big" <sign> & post', clips: 0 });
+  assert.doesNotMatch(still, /autoplay/);
+  assert.match(still, /alt="A &quot;big&quot; &lt;sign> &amp; post"/);
+});
+
+test('non-commercial licences are told apart', () => {
+  for (const licence of ['CC BY-NC 4.0', 'CC BY-NC-SA 4.0']) assert.equal(isNonCommercial({ licence }), true, licence);
+  for (const licence of ['CC BY 4.0', 'CC BY 3.0', 'CC0', 'MIT']) assert.equal(isNonCommercial({ licence }), false, licence);
+});
+
+test('live models start exactly as their picture shows them', () => {
+  for (const sway of [true, false]) {
+    assert.equal(liveTurn(0, sway), 0);
+    // No jerk in the first frame, none when the gentle start ends.
+    assert.ok(Math.abs(liveTurn(0.016, sway)) < 0.002);
+    for (let t = 0; t < 40; t += 0.02) assert.ok(Math.abs(liveTurn(t + 0.02, sway) - liveTurn(t, sway)) < 0.02, `${sway} at ${t}`);
+  }
+  for (let t = 0; t < 60; t += 0.1) assert.ok(Math.abs(liveTurn(t, true)) <= 0.55);
+  assert.ok(liveTurn(17, false) > Math.PI * 2);
+  assert.equal(posterClip(['Walk', 'Cat.001|IdleCat', 'Idle']), 1);
+  assert.equal(posterClip(['Walk', 'Run']), 0);
+  assert.equal(posterClip([]), 0);
+});
+
+test('large files wait longer under the mouse, and times read well', () => {
+  assert.equal(restBefore(900_000), 250);
+  assert.equal(restBefore(4_000_001), 700);
+  assert.deepEqual([0, 1.26, 12].map(formatSeconds), ['0.0 s', '1.3 s', '12.0 s']);
 });

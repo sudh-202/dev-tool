@@ -502,53 +502,110 @@ html body[data-scroll-locked] { margin-right: 0 !important; padding-right: 0 !im
   .gp-land, .gp-fade, .gp-rise > .gp-card { animation: none; }
 }
 
-/* ---- 3D models: each category has its own flat stage colour; the header is a wall and a floor.
-   Mid tones in both modes: many models are nearly white and some are nearly black. ---- */
-.m3-stage { --m3-h: 222; --m3-s: 36%; background-color: hsl(var(--m3-h) var(--m3-s) 86%); }
-.dark .m3-stage { --m3-s: 14%; background-color: hsl(var(--m3-h) var(--m3-s) 36%); }
-.m3-stage[data-category='vehicles'] { --m3-h: 46; }
-.m3-stage[data-category='people'] { --m3-h: 258; }
-.m3-stage[data-category='buildings'] { --m3-h: 24; }
-.m3-stage[data-category='animals'] { --m3-h: 158; }
-.m3-stage[data-category='nature'] { --m3-h: 196; }
-.m3-stage[data-category='street'] { --m3-h: 222; }
-.m3-stage[data-category='park'] { --m3-h: 96; }
-.m3-stage[data-category='props'] { --m3-h: 332; }
-/* The chosen backdrop of the 3D view. */
-.m3-stage.m3-on-dark { background-color: #16191f; }
-.m3-stage.m3-on-light { background-color: #f1f3f6; }
+/* ---- 3D models: a photographer's studio. One neutral backdrop, one accent; the other colours are those of the models. ---- */
+.m3 { --m3-blue: #006a94; --m3-tint: #e0f3fc; }
+.dark .m3 { --m3-blue: #5ccbf5; --m3-tint: rgb(0 168 232 / 0.18); }
 
-.m3-room { background: linear-gradient(to top, hsl(222 36% 79%) 80px, hsl(222 40% 87%) 80px); }
-.dark .m3-room { background: linear-gradient(to top, hsl(222 20% 23%) 80px, hsl(222 18% 31%) 80px); }
-.m3-standing { flex: var(--m3-w) 0 calc(var(--m3-w) * 92px); min-width: calc(var(--m3-w) * 92px); max-width: calc(var(--m3-w) * 170px); }
-
-/* One thing moves when a card is pointed at: the model is picked up a little. */
-.m3-lift { transition: transform 0.18s ease-out; }
-.m3-card:hover .m3-lift { transform: translateY(-4px); }
-@media (prefers-reduced-motion: reduce) {
-  .m3-lift { transition: none; }
-  .m3-card:hover .m3-lift { transform: none; }
+/* Paper behind and under the model: lit behind it, darker to the edges, with a soft fold where the floor begins.
+   White models have to stand out on the light one and black models on the dark one. --m3-x is where the light falls. */
+.m3-stage,
+.dark .m3-stage.m3-on-light {
+  --m3-pool: hsl(216 16% 88%); --m3-mid: hsl(216 14% 83%); --m3-edge: hsl(216 12% 75%);
+  --m3-floor: rgb(255 255 255 / 0.3); --m3-fold: rgb(40 52 72 / 0.07);
+  --m3-ink: hsl(217 16% 24%); --m3-thumb: rgb(255 255 255 / 0.4);
 }
+.dark .m3-stage,
+.m3-stage.m3-on-dark {
+  --m3-pool: hsl(217 11% 35%); --m3-mid: hsl(218 13% 22%); --m3-edge: hsl(220 16% 12%);
+  --m3-floor: rgb(255 255 255 / 0.07); --m3-fold: rgb(0 0 0 / 0.16);
+  --m3-ink: hsl(216 14% 86%); --m3-thumb: rgb(255 255 255 / 0.08);
+}
+.m3-stage {
+  background:
+    radial-gradient(ellipse 42% 15% at var(--m3-x, 50%) 84%, var(--m3-floor), transparent),
+    linear-gradient(transparent 62%, var(--m3-fold) 74%, transparent),
+    radial-gradient(ellipse 68% 82% at var(--m3-x, 50%) 46%, var(--m3-pool), var(--m3-mid) 55%, var(--m3-edge));
+}
+
+.m3-solid { border-radius: 8px; background-color: #00a8e8; color: #0b1424; transition: background-color 0.15s; }
+.m3-solid:hover { background-color: #33bcf0; }
+.m3-outline { border: 1px solid hsl(var(--foreground) / 0.5); border-radius: 8px; color: hsl(var(--foreground)); transition: background-color 0.15s; }
+.m3-outline:hover { background-color: hsl(var(--foreground) / 0.07); }
+
+/* The header stage. */
+.m3-hero { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: 'text' 'model' 'bar'; }
+.m3-hero-text { grid-area: text; }
+.m3-hero-model { grid-area: model; min-width: 0; min-height: 0; }
+.m3-hero-bar { grid-area: bar; position: relative; min-width: 0; }
+.m3-feature { position: relative; height: 200px; aspect-ratio: 4 / 3; margin: 0 auto; }
+.m3-thumb { flex: none; width: 58px; height: 46px; overflow: hidden; border: 2px solid transparent; border-radius: 8px; background-color: var(--m3-thumb); transition: border-color 0.15s; }
+.m3-thumb:hover { border-color: hsl(var(--foreground) / 0.3); }
+.m3-thumb[aria-pressed='true'] { border-color: var(--m3-blue); }
+@media (min-width: 640px) { .m3-feature { height: 250px; } }
+@media (min-width: 1024px) {
+  .m3-hero { --m3-x: 70%; height: clamp(340px, 42vh, 400px); grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-rows: minmax(0, 1fr) auto; grid-template-areas: 'text model' 'bar bar'; }
+  /* The pictures have empty room below the model. */
+  .m3-feature { height: calc(100% + 24px); }
+}
+@media (min-width: 1280px) {
+  .m3-hero { --m3-x: 69%; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); grid-template-areas: 'text model' 'text bar'; }
+}
+
+.m3-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+
+/* Tabs: the categories, and the kinds of code. */
+.m3-tab { position: relative; display: inline-flex; flex: none; align-items: center; gap: 7px; height: 48px; padding: 0 12px; font-size: 14px; font-weight: 500; white-space: nowrap; color: hsl(var(--muted-foreground)); transition: color 0.15s; }
+.m3-tab:hover { color: hsl(var(--foreground)); }
+.m3-tab[aria-pressed='true'], .m3-tab[data-state='active'] { color: hsl(var(--foreground)); font-weight: 600; }
+.m3-tab[aria-pressed='true']::after, .m3-tab[data-state='active']::after { content: ''; position: absolute; inset: auto 12px 0; height: 2px; background-color: var(--m3-blue); }
+.m3-tab-small { height: 44px; padding: 0 10px; font-size: 13px; }
+.m3-tab-small[data-state='active']::after { inset-inline: 10px; }
+
+/* Cards. useLiveCards sets data-live and --m3-part. The change between picture and canvas has no fade: both show the same. */
+.m3-open { scroll-margin: 420px 0 110px; }
 .m3-open:focus { outline: none; }
-.m3-open::after { content: ''; position: absolute; inset: 0; border-radius: 0.75rem; }
+.m3-open::after { content: ''; position: absolute; inset: 0; border-radius: 10px; }
 .m3-open:focus-visible::after { outline: 2px solid hsl(var(--ring)); outline-offset: 3px; }
+.m3-card:hover .m3-open { text-decoration: underline; text-underline-offset: 3px; }
+.m3-card[data-live='live'] .m3-poster { opacity: 0; }
+.m3-loading { position: absolute; inset: auto 0 0; height: 2px; transform: scaleX(var(--m3-part, 0)); transform-origin: left; background-color: var(--m3-blue); visibility: hidden; }
+.m3-card[data-live='loading'] .m3-loading { visibility: visible; }
 
-.m3-tile { position: relative; display: flex; flex-direction: column; align-items: stretch; flex: 1 0 92px; max-width: 168px; min-width: 0; text-align: left; border-radius: 0.5rem; }
-.m3-tile[aria-pressed='true'] .m3-tile-stage { box-shadow: inset 0 0 0 2px hsl(var(--foreground)); }
-.m3-tile:focus { outline: none; }
-.m3-tile:focus-visible .m3-tile-stage { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
-
-/* The open model: picture above, facts below; side by side where there is room, also on a phone held sideways. */
+/* The open model: view above, facts below; side by side where there is room, also on a phone held sideways. */
 .m3-dialog { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; overflow: hidden; }
 .m3-dialog:focus { outline: none; }
-.m3-view { display: flex; flex: none; flex-direction: column; height: 58vh; height: 58dvh; min-height: 300px; min-width: 0; }
+.m3-view { position: relative; flex: none; height: 60vh; height: 60dvh; min-height: 340px; min-width: 0; overflow: hidden; }
 .m3-view:fullscreen { width: 100vw; height: 100vh; }
 .m3-facts { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: env(safe-area-inset-bottom); }
 @media (min-width: 900px), (min-width: 600px) and (orientation: landscape) {
   .m3-dialog { flex-direction: row; }
   .m3-view { flex: 1; height: auto; min-height: 0; }
-  .m3-facts { flex: 0 0 min(370px, 44%); }
+  .m3-facts { flex: 0 0 min(390px, 44%); }
 }
 @media (min-width: 900px) and (min-height: 560px) {
-  .m3-dialog { inset: 50% auto auto 50%; transform: translate(-50%, -50%); width: min(1360px, calc(100vw - 48px)); height: min(820px, calc(100vh - 48px)); border-radius: 1rem; }
+  .m3-dialog { inset: 50% auto auto 50%; transform: translate(-50%, -50%); width: min(1400px, calc(100vw - 48px)); height: min(840px, calc(100vh - 48px)); border-radius: 14px; }
 }
+
+/* The controls over the lower edge of the view: three rows, or one where the view is wide. */
+.m3-dock { pointer-events: auto; display: grid; flex: none; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'switch tools' 'play play' 'time time'; align-items: center; column-gap: 4px; width: 100%; padding: 2px 4px; border-top: 1px solid hsl(var(--border)); background-color: hsl(var(--card)); }
+.m3-dock-switch { grid-area: switch; justify-self: start; }
+.m3-dock-play { grid-area: play; padding: 0 4px; }
+.m3-dock-time { grid-area: time; min-height: 44px; }
+.m3-dock-tools { grid-area: tools; justify-self: end; }
+@media (min-width: 900px) {
+  .m3-dock { width: calc(100% - 32px); max-width: 420px; margin-bottom: 16px; padding: 5px 6px; border: 1px solid hsl(var(--border)); border-radius: 12px; }
+  .m3-dock-time { min-height: 36px; }
+}
+@media (min-width: 1240px) {
+  .m3-dock { grid-template-columns: auto auto minmax(0, 1fr) auto; grid-template-areas: 'switch play time tools'; max-width: 880px; }
+}
+
+.m3-range { --m3-at: 0%; flex: 1; min-width: 0; height: 44px; margin: 0; appearance: none; background: transparent; cursor: pointer; touch-action: none; }
+.m3-range:focus { outline: none; }
+.m3-range::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, var(--m3-blue) var(--m3-at), hsl(var(--foreground) / 0.22) var(--m3-at)); }
+.m3-range::-moz-range-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, var(--m3-blue) var(--m3-at), hsl(var(--foreground) / 0.22) var(--m3-at)); }
+.m3-range::-webkit-slider-thumb { appearance: none; width: 14px; height: 14px; margin-top: -5px; border-radius: 50%; background-color: var(--m3-blue); }
+.m3-range::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background-color: var(--m3-blue); }
+.m3-range:focus-visible::-webkit-slider-thumb { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
+.m3-range:focus-visible::-moz-range-thumb { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
+@media (min-width: 900px) { .m3-range { height: 36px; } }

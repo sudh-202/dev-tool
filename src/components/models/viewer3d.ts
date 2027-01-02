@@ -1,9 +1,8 @@
 // The 3D view of the models page. Loaded only when a model is opened, so three.js stays out of the page's first download.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { calmClip, clipOf, POP_ROOM, previewPose, type Motion, type PreviewMotion } from '@/lib/models3d';
+import { createStudio, directionOf, fetchModel, FOV, freeModel, materialsOf, meshesOf, UP, viewOf, type LoadOptions, type Shadow } from './scene3d';
 
 export interface LoadedModel {
   clips: string[];
@@ -11,9 +10,13 @@ export interface LoadedModel {
 
 export interface ModelViewer {
   /** Takes the old model away and shows this one, in its rest pose. */
-  load: (url: string, options: { bytes: number; signal: AbortSignal; onProgress: (part: number) => void }) => Promise<LoadedModel>;
+  load: (url: string, options: LoadOptions) => Promise<LoadedModel>;
   /** Starts a motion in place of the one before. Null puts the model back in its rest pose. Asking for the one that runs changes nothing. */
   setMotion: (motion: Motion | null) => void;
+  /** Where the running clip of the file is, in seconds. Null while none runs. */
+  clipTime: () => { at: number; length: number } | null;
+  /** Moves the running clip to a part of its length, 0 to 1. */
+  seek: (part: number) => void;
   setPaused: (paused: boolean) => void;
   setSpeed: (speed: number) => void;
   setWireframe: (on: boolean) => void;
@@ -41,26 +44,10 @@ interface Shown {
   /** Room for the rest pose, every clip and every motion of the viewer, so the camera can stay where it is. */
   box: THREE.Box3;
   radius: number;
-  shadow: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
+  shadow: Shadow;
   azimuth: number;
   elevation: number;
 }
-
-const FOV = 26;
-const UP = new THREE.Vector3(0, 1, 0);
-
-const meshesOf = (root: THREE.Object3D): THREE.Mesh[] => {
-  const out: THREE.Mesh[] = [];
-  root.traverse((node) => {
-    if ((node as THREE.Mesh).isMesh) out.push(node as THREE.Mesh);
-  });
-  return out;
-};
-
-const materialsOf = (mesh: THREE.Mesh): THREE.Material[] => [mesh.material].flat();
-
-const directionOf = (azimuth: number, elevation: number) =>
-  new THREE.Vector3(Math.sin(azimuth) * Math.cos(elevation), Math.sin(elevation), Math.cos(azimuth) * Math.cos(elevation));
 
 /** How far the camera must stand so that the box stays in the picture while it turns all the way round. */
 const distanceFor = (box: THREE.Box3, elevation: number, aspect: number): number => {
@@ -110,90 +97,16 @@ const measureClips = (root: THREE.Object3D, mixer: THREE.AnimationMixer, clips: 
   root.updateMatrixWorld(true);
 };
 
-const freeModel = (root: THREE.Object3D) => {
-  for (const mesh of meshesOf(root)) {
-    mesh.geometry.dispose();
-    (mesh as THREE.SkinnedMesh).skeleton?.dispose();
-    for (const material of materialsOf(mesh)) {
-      for (const value of Object.values(material)) if ((value as THREE.Texture | null)?.isTexture) (value as THREE.Texture).dispose();
-      material.dispose();
-    }
-  }
-};
-
-const readAll = async (response: Response, bytes: number, onProgress: (part: number) => void): Promise<ArrayBuffer> => {
-  if (!response.body) return response.arrayBuffer();
-  const reader = response.body.getReader();
-  const parts: Uint8Array[] = [];
-  let length = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    parts.push(value);
-    length += value.length;
-    onProgress(Math.min(1, length / bytes));
-  }
-  const all = new Uint8Array(length);
-  let at = 0;
-  for (const part of parts) {
-    all.set(part, at);
-    at += part.length;
-  }
-  return all.buffer;
-};
-
-/** A soft round shadow as a picture, so that the model stands on something. */
-const shadowTexture = (): THREE.CanvasTexture => {
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 128;
-  const context = canvas.getContext('2d');
-  if (context) {
-    const fade = context.createRadialGradient(64, 64, 0, 64, 64, 64);
-    fade.addColorStop(0, 'rgba(0,0,0,0.42)');
-    fade.addColorStop(0.55, 'rgba(0,0,0,0.2)');
-    fade.addColorStop(1, 'rgba(0,0,0,0)');
-    context.fillStyle = fade;
-    context.fillRect(0, 0, 128, 128);
-  }
-  return new THREE.CanvasTexture(canvas);
-};
-
-/** Puts a canvas into the host element. Null when this browser gives no WebGL. */
-export function createViewer(host: HTMLElement, onLost: () => void): ModelViewer | null {
-  let renderer: THREE.WebGLRenderer;
-  try {
-    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-  } catch {
-    return null;
-  }
+/** Puts a canvas into the host element. `dock` lies over its lower edge: the model is shown in the part above it. Null when this browser gives no WebGL. */
+export function createViewer(host: HTMLElement, dock: HTMLElement | null, onLost: () => void): ModelViewer | null {
+  const studio = createStudio(onLost);
+  if (!studio) return null;
+  const { renderer, scene, camera, sun } = studio;
   const canvas = renderer.domElement;
   canvas.className = 'absolute inset-0 h-full w-full cursor-grab active:cursor-grabbing';
-  canvas.setAttribute('aria-hidden', 'true');
   host.append(canvas);
 
-  // The same light and film curve as the pictures on the cards, so a model keeps its colours when it opens.
-  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
-  renderer.setClearColor(0x000000, 0);
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
-  const lost = (event: Event) => {
-    event.preventDefault();
-    onLost();
-  };
-  canvas.addEventListener('webglcontextlost', lost);
-
-  const scene = new THREE.Scene();
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const room = new RoomEnvironment();
-  const surroundings = pmrem.fromScene(room, 0.04);
-  room.dispose();
-  pmrem.dispose();
-  scene.environment = surroundings.texture;
-  scene.environmentIntensity = 0.75;
-
-  const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 100);
   camera.position.set(0, 0, 5);
-  const sun = new THREE.DirectionalLight(0xffffff, 2.2);
   // The light goes round with the camera, so no side is ever dark.
   sun.position.set(-0.7, 1.1, 1);
   camera.add(sun, sun.target);
@@ -204,8 +117,6 @@ export function createViewer(host: HTMLElement, onLost: () => void): ModelViewer
   controls.enableDamping = true;
   controls.dampingFactor = 0.12;
 
-  const blob = shadowTexture();
-  const loader = new GLTFLoader();
   let shown: Shown | null = null;
   let fit = 1;
   let aspect = 1;
@@ -227,9 +138,11 @@ export function createViewer(host: HTMLElement, onLost: () => void): ModelViewer
     const height = host.clientHeight;
     if (disposed || !width || !height) return;
     renderer.setSize(width, height, false);
-    aspect = width / height;
-    camera.aspect = aspect;
-    camera.updateProjectionMatrix();
+    // The picture is composed for the part above the dock and goes on below it.
+    const covered = dock ? Math.max(0, host.getBoundingClientRect().bottom - dock.getBoundingClientRect().top) : 0;
+    const open = Math.max(height * 0.4, height - covered);
+    aspect = width / open;
+    camera.setViewOffset(width, open, 0, 0, width, height);
     if (shown) {
       // Keep the zoom the person chose, in the new shape.
       const next = distanceFor(shown.box, shown.elevation, aspect);
@@ -245,6 +158,7 @@ export function createViewer(host: HTMLElement, onLost: () => void): ModelViewer
   };
   const seen = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(resize);
   seen?.observe(host);
+  if (dock) seen?.observe(dock);
 
   const place = (model: Shown, motion: PreviewMotion) => {
     const { turn, lift, scale } = previewPose(motion, model.seconds);
@@ -325,19 +239,15 @@ export function createViewer(host: HTMLElement, onLost: () => void): ModelViewer
   frame = requestAnimationFrame(tick);
 
   return {
-    async load(url, { bytes, signal, onProgress }) {
+    async load(url, options) {
       clear();
-      const response = await fetch(url, { signal });
-      if (!response.ok) throw new Error(`${url}: ${response.status}`);
-      const gltf = await loader.parseAsync(await readAll(response, bytes, onProgress), '');
+      const gltf = await fetchModel(url, options);
       const root = gltf.scene;
-      if (disposed || signal.aborted) {
+      if (disposed) {
         freeModel(root);
         throw new Error('No longer wanted');
       }
       clear();
-      // A moving skeleton can carry a mesh away from where its culling sphere was measured.
-      for (const mesh of meshesOf(root)) if ((mesh as THREE.SkinnedMesh).isSkinnedMesh || mesh.morphTargetInfluences) mesh.frustumCulled = false;
 
       const clips = gltf.animations;
       const names = clips.map((c) => c.name);
@@ -364,13 +274,8 @@ export function createViewer(host: HTMLElement, onLost: () => void): ModelViewer
       const top = all.max.y + Math.max(rise, (all.max.y - foot.y) * POP_ROOM);
       const box = new THREE.Box3(new THREE.Vector3(foot.x - halfX, all.min.y, foot.z - halfZ), new THREE.Vector3(foot.x + halfX, top, foot.z + halfZ));
 
-      const shadow = new THREE.Mesh(
-        new THREE.PlaneGeometry(size.x * 1.5, size.z * 1.5),
-        new THREE.MeshBasicMaterial({ map: blob, transparent: true, depthWrite: false, toneMapped: false })
-      );
-      shadow.rotation.x = -Math.PI / 2;
+      const shadow = studio.makeShadow(size.x, size.z);
       shadow.position.y = -radius * 0.004;
-      shadow.renderOrder = -1;
 
       const turner = new THREE.Group();
       const lifter = new THREE.Group();
@@ -381,9 +286,7 @@ export function createViewer(host: HTMLElement, onLost: () => void): ModelViewer
       lifter.add(back);
       back.add(root);
 
-      // The view of the card's picture: long things from the side, flat things from above.
-      const flat = size.y < Math.max(size.x, size.z) * 0.12;
-      shown = { root, clips, mixer, motion: null, seconds: 0, turner, lifter, rise, box, radius, shadow, azimuth: size.z > size.x * 2 ? 1.05 : 0.6, elevation: flat ? 0.75 : 0.3 };
+      shown = { root, clips, mixer, motion: null, seconds: 0, turner, lifter, rise, box, radius, shadow, ...viewOf(size) };
       scene.add(turner);
       applyWireframe();
       reset();
@@ -404,6 +307,20 @@ export function createViewer(host: HTMLElement, onLost: () => void): ModelViewer
         shown.mixer.update(0);
       } else place(shown, motion as PreviewMotion);
       shown.motion = motion;
+    },
+    clipTime() {
+      const index = shown?.motion ? clipOf(shown.motion) : -1;
+      if (!shown || index < 0) return null;
+      const clip = shown.clips[index];
+      return { at: shown.mixer.clipAction(clip).time, length: clip.duration };
+    },
+    seek(part) {
+      const index = shown?.motion ? clipOf(shown.motion) : -1;
+      if (!shown || index < 0) return;
+      const clip = shown.clips[index];
+      shown.mixer.clipAction(clip).time = THREE.MathUtils.clamp(part, 0, 0.9999) * clip.duration;
+      shown.mixer.update(0);
+      dirty = true;
     },
     setPaused(next) {
       paused = next;
@@ -434,15 +351,10 @@ export function createViewer(host: HTMLElement, onLost: () => void): ModelViewer
       if (disposed) return;
       cancelAnimationFrame(frame);
       seen?.disconnect();
-      canvas.removeEventListener('webglcontextlost', lost);
       clear();
       disposed = true;
       controls.dispose();
-      surroundings.dispose();
-      blob.dispose();
-      renderer.dispose();
-      renderer.forceContextLoss();
-      canvas.remove();
+      studio.dispose();
     },
   };
 }

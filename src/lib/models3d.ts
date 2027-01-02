@@ -27,32 +27,25 @@ export interface Model3D {
   credit: ModelCredit | null;
 }
 
-/** In the order of the category row. `cover` is the model on its tile. */
-export const MODEL_CATEGORIES: { id: ModelCategory; label: string; cover: string }[] = [
-  { id: 'vehicles', label: 'Vehicles', cover: 'delivery-scooter' },
-  { id: 'people', label: 'People', cover: 'grandmother' },
-  { id: 'buildings', label: 'Buildings', cover: 'bookshop-building' },
-  { id: 'animals', label: 'Animals', cover: 'shiba-inu' },
-  { id: 'nature', label: 'Nature', cover: 'ginkgo-tree' },
-  { id: 'street', label: 'Street', cover: 'traffic-light' },
-  { id: 'park', label: 'Park', cover: 'playground-slide' },
-  { id: 'props', label: 'Props and wearables', cover: 'straw-hat' },
+/** In the order of the category row. */
+export const MODEL_CATEGORIES: { id: ModelCategory; label: string }[] = [
+  { id: 'vehicles', label: 'Vehicles' },
+  { id: 'people', label: 'People' },
+  { id: 'buildings', label: 'Buildings' },
+  { id: 'animals', label: 'Animals' },
+  { id: 'nature', label: 'Nature' },
+  { id: 'street', label: 'Street' },
+  { id: 'park', label: 'Park' },
+  { id: 'props', label: 'Props and wearables' },
 ];
 
 const LABELS = new Map<string, string>(MODEL_CATEGORIES.map((c) => [c.id, c.label]));
 export const categoryLabel = (id: string): string => LABELS.get(id) ?? id;
 
-/** The models that stand in the header, and how wide each is drawn. */
-export const SHOWCASE: { id: string; width: number }[] = [
-  { id: 'izakaya-and-ramen-building', width: 1.45 },
-  { id: 'dan-the-robot', width: 0.9 },
-  { id: 'commuter-train-cab', width: 1.45 },
-  { id: 'torii-gate', width: 1.15 },
-  { id: 'city-taxi', width: 1.1 },
-  { id: 'calico-cat', width: 0.8 },
-];
+/** The models of the header stage, the first one shown first. Loaded without being asked for, so none is much over 3 MB. */
+export const SHOWCASE = ['dan-the-robot', 'city-taxi', 'calico-cat', 'izakaya-and-ramen-building', 'retro-bicycle', 'torii-gate'];
 
-/** Shown first within their category. The ones from the header come later, so the first page adds something new. */
+/** Shown first within their category. Most from the header come later, so the first page adds something new. */
 export const LEADS: Record<ModelCategory, string[]> = {
   vehicles: ['passenger-jet', 'compact-kei-car', 'retro-bicycle', 'commuter-train-cab', 'city-taxi'],
   people: ['ramen-chef', 'police-officer', 'grandfather', 'dan-the-robot', 'construction-worker'],
@@ -226,6 +219,23 @@ export const calmClip = (names: string[]): number => {
   return 0;
 };
 
+/** The clip that the pictures on the cards were taken from; scripts/model-posters/render.html chooses the same way. */
+export const posterClip = (names: string[]): number => Math.max(0, names.findIndex((name) => /idle/i.test(name)));
+
+/** How long the mouse rests on a card before its model loads, in milliseconds. Large files wait longer. */
+export const restBefore = (bytes: number): number => (bytes > 4_000_000 ? 700 : 250);
+
+const ROUND_SECONDS = 16;
+
+/** How far a live model is turned (radians). It sets off gently from its picture: all the way round, or a little to both sides. */
+export const liveTurn = (seconds: number, sway: boolean): number => {
+  if (sway) return Math.sin(seconds * 0.45) * 0.55 * Math.min(1, seconds);
+  return ((seconds < 1 ? (seconds * seconds) / 2 : seconds - 0.5) / ROUND_SECONDS) * Math.PI * 2;
+};
+
+/** 3.25 -> "3.3 s" */
+export const formatSeconds = (seconds: number): string => `${seconds.toFixed(1)} s`;
+
 /** What moves a model: a clip from its file, or a motion that only the viewer makes. */
 export type PreviewMotion = 'turntable' | 'float' | 'pop';
 export type Motion = PreviewMotion | `clip:${number}`;
@@ -314,3 +324,22 @@ export function ${name}(props) {
 
 useGLTF.preload(${file});`;
 };
+
+const inAttribute = (text: string) => text.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+
+export const htmlSnippet = (m: Pick<Model3D, 'id' | 'name' | 'clips'>): string =>
+  [
+    `<!-- Put ${m.id}.glb next to this page. -->`,
+    '<script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.4.0/model-viewer.min.js"></script>',
+    '',
+    '<model-viewer',
+    `  src="${m.id}.glb"`,
+    `  alt="${inAttribute(m.name)}"`,
+    '  camera-controls',
+    ...(m.clips ? ['  autoplay'] : []),
+    '  style="width: 100%; height: 400px"',
+    '></model-viewer>',
+  ].join('\n');
+
+/** "CC BY-NC 4.0" and the like: not for work that earns money. */
+export const isNonCommercial = (credit: ModelCredit): boolean => /\bNC\b/.test(credit.licence);

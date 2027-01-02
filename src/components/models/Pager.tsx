@@ -4,7 +4,7 @@ import { pageList } from '@/lib/pickFilters';
 import { cn } from '@/lib/utils';
 
 const button = cn(
-  'grid h-11 min-w-11 place-items-center rounded-lg px-2 text-sm font-medium tabular-nums text-foreground transition-colors hover:bg-muted aria-disabled:cursor-default aria-disabled:opacity-40 aria-disabled:hover:bg-transparent sm:h-10 sm:min-w-10',
+  'grid h-11 min-w-11 place-items-center rounded-[8px] px-2 text-sm font-medium tabular-nums text-foreground transition-colors hover:bg-muted aria-disabled:cursor-default aria-disabled:opacity-40 aria-disabled:hover:bg-transparent sm:h-9 sm:min-w-9',
   focusRing
 );
 
@@ -19,12 +19,12 @@ export function Pager({ page, to, pages, more, onPage, onMore }: { page: number;
   };
   return (
     // Without scroll anchoring, so that new cards push this down and the list stays where it is.
-    <nav aria-label="Pages" className="flex flex-col items-center gap-4 pt-9 [overflow-anchor:none]">
+    <nav aria-label="Pages" className="flex flex-col items-center gap-5 border-t border-border pt-7 [overflow-anchor:none]">
       {more > 0 && (
         <button
           type="button"
           onClick={onMore}
-          className={cn('min-h-12 w-full max-w-[280px] rounded-lg border border-foreground/60 px-6 text-sm font-semibold text-foreground transition-colors hover:bg-muted', focusRing)}
+          className={cn('m3-outline h-11 w-full max-w-[280px] px-6 text-sm font-semibold', focusRing)}
         >
           Load {more} more
         </button>
@@ -41,7 +41,7 @@ export function Pager({ page, to, pages, more, onPage, onMore }: { page: number;
               aria-label={n >= page && n < to ? `Page ${n}, shown above` : `Page ${n}`}
               aria-current={n === to ? 'page' : undefined}
               onClick={() => go(n)}
-              className={cn(button, n >= page && n < to && 'bg-muted', n === to && 'bg-foreground text-background hover:bg-foreground')}
+              className={cn(button, n >= page && n < to && 'bg-muted', n === to && 'bg-[#00A8E8] text-[#0B1424] hover:bg-[#00A8E8]')}
             >
               {n}
             </button>

@@ -3,6 +3,7 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { AppLayout } from '@/components/AppLayout';
 import { focusRing } from '@/components/github/parts';
 import { reducedMotion } from '@/components/github/motion';
+import { useLiveCards } from '@/components/models/live';
 import { CategoryRow } from '@/components/models/CategoryRow';
 import { ModelCard } from '@/components/models/ModelCard';
 import { ModelDialog } from '@/components/models/ModelDialog';
@@ -18,6 +19,7 @@ import {
   filtersFrom,
   inCategory,
   isFiltered,
+  isNonCommercial,
   matchModels,
   modelPages,
   MODELS_PER_PAGE,
@@ -65,6 +67,12 @@ function ModelsView() {
     (changes: Record<string, string>, replace = false) => {
       const keep = Object.keys(changes).every((key) => key === 'size');
       setParams((now) => withParams(now, keep ? changes : { page: '', to: '', ...changes }), { replace });
+      // Asked for from the bar that stays on screen: the new list is shown from its start.
+      if (!keep && !('page' in changes))
+        requestAnimationFrame(() => {
+          const el = results.current;
+          if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: 'start' });
+        });
     },
     [setParams]
   );
@@ -111,22 +119,28 @@ function ModelsView() {
     closing.current = false;
   }, [modelId]);
 
+  const live = useLiveCards(results, !!open);
   const filtered = isFiltered(filters);
-  const textButton = cn('inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-foreground underline underline-offset-4 hover:no-underline sm:min-h-8', focusRing);
-  const solidButton = cn('min-h-11 rounded-lg border border-foreground/60 px-4 text-sm font-semibold text-foreground transition-colors hover:bg-muted', focusRing);
+  const textButton = cn('inline-flex min-h-11 items-center rounded-[8px] px-3 text-sm font-medium text-foreground underline underline-offset-4 hover:no-underline sm:min-h-8', focusRing);
+  const solidButton = cn('m3-outline min-h-11 px-4 text-sm font-semibold sm:min-h-10', focusRing);
 
   return (
     <main className="w-full max-w-[2400px]">
-      <Showcase models={MODELS} onOpen={openModel} />
+      <Showcase models={MODELS} quiet={!!open} onOpen={openModel} />
 
-      <div className="px-5 pb-12 pt-4 sm:px-8">
+      <div className="relative px-5 pb-12 sm:px-8">
         <h2 className="sr-only">Browse the models</h2>
-        <CategoryRow selected={filters.category} counts={counts} total={matches.length} onSelect={(category) => set({ category })} />
-        <div className="mt-3">
-          <Toolbar filters={filters} compact={compact} set={set} />
+        {/* On wide screens the tabs and the tools stay on top together; below that this box has no box of its own, and only the tabs stay. */}
+        <div className="contents xl:sticky xl:top-0 xl:z-20 xl:-mx-8 xl:block xl:border-b xl:border-border xl:bg-background">
+          <div className="sticky top-0 z-20 -mx-5 border-b border-border bg-background sm:-mx-8 xl:static xl:mx-0">
+            <CategoryRow selected={filters.category} counts={counts} total={matches.length} onSelect={(category) => set({ category })} />
+          </div>
+          <div className="pt-3 xl:px-8 xl:pb-3">
+            <Toolbar filters={filters} compact={compact} set={set} />
+          </div>
         </div>
 
-        <section ref={results} aria-label="Models" className="scroll-mt-3 pt-2">
+        <section ref={results} aria-label="Models" className="scroll-mt-[49px] pt-2 xl:scroll-mt-[110px]" {...live}>
           <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-4 sm:min-h-8">
             <p role="status" className="text-sm tabular-nums text-muted-foreground">
               {visible.length ? `Showing ${start + 1} to ${end} of ${visible.length}` : 'No models found'}
@@ -139,7 +153,7 @@ function ModelsView() {
           </div>
 
           {modelId && !open && (
-            <div role="alert" className="mb-4 mt-1 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg bg-muted px-4 py-2 text-sm text-foreground">
+            <div role="alert" className="mb-4 mt-1 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-[10px] bg-muted px-4 py-2 text-sm text-foreground">
               <span>There is no model at this link. It may have been renamed or removed.</span>
               <button type="button" onClick={() => setParams((now) => withParams(now, { model: '' }), { replace: true })} className={cn(textButton, '-mr-3')}>
                 Close this message
@@ -148,7 +162,7 @@ function ModelsView() {
           )}
 
           {visible.length === 0 ? (
-            <div className="rounded-xl bg-muted px-5 py-12 text-center">
+            <div className="rounded-[10px] bg-muted px-5 py-12 text-center">
               <p className="mx-auto max-w-[52ch] text-[15px] text-foreground">
                 {matches.length && filters.category
                   ? `Nothing in ${categoryLabel(filters.category)} fits, but ${matches.length} in other categories ${matches.length === 1 ? 'does' : 'do'}.`
@@ -172,8 +186,8 @@ function ModelsView() {
               className={cn(
                 'mt-1 grid',
                 compact
-                  ? 'grid-cols-2 gap-x-3 gap-y-5 min-[600px]:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6'
-                  : 'grid-cols-1 gap-x-5 gap-y-7 min-[480px]:grid-cols-2 min-[1000px]:grid-cols-3 xl:grid-cols-4 min-[2000px]:grid-cols-6'
+                  ? 'grid-cols-2 gap-x-3 gap-y-6 min-[600px]:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6'
+                  : 'grid-cols-1 gap-x-5 gap-y-8 min-[480px]:grid-cols-2 min-[1000px]:grid-cols-3 xl:grid-cols-4 min-[2000px]:grid-cols-6'
               )}
             >
               {visible.slice(start, end).map((model) => (
@@ -190,7 +204,7 @@ function ModelsView() {
           {CREDITS.length > 0 && (
             <details className="mt-2">
               <summary className={cn('inline-flex min-h-11 cursor-pointer items-center rounded-sm font-medium text-foreground underline underline-offset-4 sm:min-h-8', focusRing)}>Credits and licences</summary>
-              <p className="mt-1">Some models are changed versions of work by these authors. Each one is named on its model too.</p>
+              <p className="mt-1">Some models are changed versions of work by these authors. Each one is named on its model too.{CREDITS.some(isNonCommercial) && ' The ones with NC in the licence are for non-commercial use only.'}</p>
               <ul className="mt-2 grid gap-1.5">
                 {CREDITS.map((c) => (
                   <li key={`${c.url} ${c.licence}`}>
@@ -216,7 +230,7 @@ function ModelsView() {
 
 export default function Models() {
   return (
-    <AppLayout contribute={false} contentClassName="gp-page overflow-x-clip bg-background text-foreground">
+    <AppLayout contribute={false} contentClassName="gp-page m3 overflow-x-clip bg-background text-foreground">
       <ModelsView />
     </AppLayout>
   );
