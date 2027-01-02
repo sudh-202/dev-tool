@@ -175,7 +175,8 @@ export const neighbour = (list: Model3D[], id: string, step: 1 | -1): Model3D | 
 };
 
 export const modelFile = (id: string) => `/models/${id}.glb`;
-export const posterFile = (id: string) => `/models/posters/${id}.webp`;
+/** Browsers keep a picture for a week: raise the number when pictures of existing models change. */
+export const posterFile = (id: string) => `/models/posters/${id}.webp?v=2`;
 
 export const formatBytes = (bytes: number): string => (bytes < 999_500 ? `${Math.max(1, Math.round(bytes / 1000))} KB` : `${(bytes / 1_000_000).toFixed(1)} MB`);
 

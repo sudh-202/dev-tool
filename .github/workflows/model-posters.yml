@@ -20,6 +20,11 @@ jobs:
         shard: [0, 1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      # Only the models of the last commit; all of them when it changed none (the drawing script, or a manual run).
+      - if: github.event_name == 'push'
+        run: echo "ONLY=$(git diff --name-only --diff-filter=AM HEAD~1 -- 'public/models/*.glb' | xargs -rn1 basename -s .glb | tr '\n' ' ')" >> "$GITHUB_ENV"
       - uses: actions/setup-node@v4
         with:
           node-version: 24
